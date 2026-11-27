@@ -28,6 +28,7 @@ const E_MIN_REF = 0.003;
 const E_MAX_REF = 100.0;
 const LOG_E_MIN = Math.log10(E_MIN_REF);
 const LOG_E_SPAN = Math.log10(E_MAX_REF) - LOG_E_MIN;
+const C_M_US = 299.792458;
 
 const N_Z_BINS = 36;
 const N_T_SLICES = 64;
@@ -44,6 +45,7 @@ const timeReadout = document.getElementById("timeReadout");
 const btnPlay = document.getElementById("btnPlay");
 const btnLoadCsv = document.getElementById("btnLoadCsv");
 const csvInput = document.getElementById("csvInput");
+const chkLiveFront = document.getElementById("chkLiveFront");
 const chkSparks = document.getElementById("chkSparks");
 const chkEnv = document.getElementById("chkEnv");
 const chkFollow = document.getElementById("chkFollow");
@@ -52,6 +54,9 @@ const bloomSlider = document.getElementById("bloomSlider");
 const statsEl = document.getElementById("stats");
 const energyLegend = document.getElementById("energyLegend");
 const speciesLegend = document.getElementById("speciesLegend");
+const delayLegend = document.getElementById("delayLegend");
+const delayLegendMode = document.getElementById("delayLegendMode");
+const delayTicks = document.getElementById("delayTicks");
 const legendTicks = document.getElementById("legendTicks");
 const statusBanner = document.getElementById("statusBanner");
 const profileCv = document.getElementById("profileCv");
@@ -89,6 +94,15 @@ function formatMeters(m) {
   }
   if (abs >= 10) return `${Math.round(m)} m`;
   return `${m.toFixed(1)} m`;
+}
+
+function formatDeltaTime(us) {
+  if (us <= 0) return "0";
+  const ns = us * 1000;
+  if (ns < 10) return `${ns.toFixed(1)} ns`;
+  if (ns < 1000) return `${Math.round(ns)} ns`;
+  if (us < 10) return `${us.toFixed(2)} µs`;
+  return `${us.toFixed(1)} µs`;
 }
 
 for (const frac of [0, 0.25, 0.5, 0.75, 1.0]) {
@@ -257,10 +271,12 @@ function parseCsvToDataset(csvText, label) {
   const coreT1 = [];
   const groundImpacts = [];
   const allStarts = [];
+  const startKeys = new Set();
   for (const fam of FAMILY_ORDER) {
     byFam[fam].sort((a, b) => a[6] - b[6]);
     for (const s of byFam[fam]) {
       allStarts.push(s);
+      startKeys.add(`${Math.round(s[0] * 100)}_${Math.round(s[1] * 100)}_${Math.round(s[2] * 100)}`);
       if (s[5] <= 115.0) {
         groundImpacts.push([s[3], s[4], 110.0, s[7], s[8], FAMILY_INDEX[fam], s[9]]);
       }
@@ -273,6 +289,20 @@ function parseCsvToDataset(csvText, label) {
       }
     }
   }
+
+  const terminals = [];
+  for (const fam of FAMILY_ORDER) {
+    const famIdx = FAMILY_INDEX[fam];
+    const arr = byFam[fam];
+    for (let i = 0; i < arr.length; i++) {
+      const s = arr[i];
+      const endKey = `${Math.round(s[3] * 100)}_${Math.round(s[4] * 100)}_${Math.round(s[5] * 100)}`;
+      if (!startKeys.has(endKey)) {
+        terminals.push([s[3], s[4], s[5], s[7], s[8], famIdx, s[9]]);
+      }
+    }
+  }
+  terminals.sort((a, b) => a[3] - b[3]);
 
   allStarts.sort((a, b) => a[6] - b[6]);
   let firstInteraction = null;
@@ -339,6 +369,7 @@ function parseCsvToDataset(csvText, label) {
     label,
     total: totalRows,
     counts,
+    zMax,
     bounds_core: boundsCore,
     bounds_full: boundsFull,
     t_full: [0.0, tBranch, Math.max(0.1, tAllMax)],
@@ -347,6 +378,7 @@ function parseCsvToDataset(csvText, label) {
     famMeta,
     firstInteraction,
     groundImpacts,
+    terminals,
     longitudinalCache: {},
   };
 }
@@ -408,7 +440,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x05070e);
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 90);
-camera.position.set(2.35, 1.15, 2.35);
+camera.position.set(2.65, 1.32, 2.65);
 
 const controls = new OrbitControls(camera, cv);
 controls.enableDamping = true;
@@ -417,7 +449,7 @@ controls.minDistance = 0.25;
 controls.maxDistance = 20;
 controls.autoRotate = false;
 controls.autoRotateSpeed = 1.15;
-controls.target.set(0, 0, 0);
+controls.target.set(0, -0.04, 0);
 
 const initW = wrap.clientWidth || 800;
 const initH = wrap.clientHeight || 600;
@@ -489,14 +521,29 @@ const COLOR_HELPERS_GLSL = /* glsl */ `
     if (mode < 1.5) return familyPalette(famIdx);
     return speciesPalette(spIdx);
   }
+
+  vec3 delayPalette(float u) {
+    float t = clamp(u, 0.0, 1.0);
+    vec3 c0 = vec3(1.00, 0.93, 0.68); // pale gold (earliest arrivals)
+    vec3 c1 = vec3(0.94, 0.66, 0.31); // warm amber
+    vec3 c2 = vec3(0.29, 0.53, 0.86); // cerulean blue
+    vec3 c3 = vec3(0.10, 0.21, 0.54); // deep blue (lagging arrivals)
+    if (t < 0.32) return mix(c0, c1, t / 0.32);
+    if (t < 0.66) return mix(c1, c2, (t - 0.32) / 0.34);
+    return mix(c2, c3, (t - 0.66) / 0.34);
+  }
 `;
 
 function createCascadeMaterials() {
   const uniforms = {
     uTime: { value: 0.0 },
     uTrailDecay: { value: 1.0 },
+    uLiveFront: { value: 0.0 },
+    uFrontWindow: { value: 1.5 },
     uSparkTail: { value: 0.2 },
     uImpactDur: { value: 1.4 },
+    uDelaySpan: { value: 1.0 },
+    uFamilyMask: { value: new THREE.Vector3(1, 1, 1) },
     uProgress: { value: 0.0 },
     uShowSparks: { value: 1.0 },
     uColorMode: { value: 0.0 },
@@ -508,6 +555,7 @@ function createCascadeMaterials() {
     uClipMax: { value: new THREE.Vector3(1, 1.2, 1) },
     uAltBounds: { value: new THREE.Vector2(110, 112829) },
     uPixelRatio: { value: renderer.getPixelRatio() },
+    uResolution: { value: new THREE.Vector2((wrap.clientWidth || 800) * initDpr, (wrap.clientHeight || 600) * initDpr) },
   };
 
   const segmentMaterial = new THREE.ShaderMaterial({
@@ -530,6 +578,7 @@ function createCascadeMaterials() {
       varying vec3 vColor;
       varying float vAlpha;
       varying vec3 vNormPos;
+      varying float vPointTime;
 
       ${COLOR_HELPERS_GLSL}
 
@@ -546,15 +595,18 @@ function createCascadeMaterials() {
           vAlpha = 0.0;
           vColor = vec3(0.0);
           vNormPos = vec3(0.0);
+          vPointTime = 0.0;
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           return;
         }
 
         float dt = t1 - t0;
         float frac = dt <= 1e-6 ? 1.0 : clamp((uTime - t0) / dt, 0.0, 1.0);
+        float tHead = mix(t0, t1, frac);
         vec3 corsikaPos = aIsEnd > 0.5 ? mix(aStartPos, position, frac) : position;
         vec3 localPos = toLocalWorld(corsikaPos);
         vNormPos = localPos;
+        vPointTime = aIsEnd > 0.5 ? tHead : t0;
         vec3 worldPos = localPos + vec3(uOffsetX, 0.0, 0.0);
 
         float eU = energyNorm(aEnergy);
@@ -563,8 +615,10 @@ function createCascadeMaterials() {
         float age = max(0.0, uTime - t1);
         float activeBoost = uTime <= t1 ? 1.0 : exp(-age / max(1e-4, uTrailDecay));
 
+        float skelBoost = smoothstep(0.46, 0.68, eU);
         float famBaseAlpha = aFamily < 0.5 ? (0.14 + 0.36 * eU) : 0.72;
-        float hdrGain = 0.85 + 1.15 * eU + 1.45 * activeBoost;
+        float hdrGain = 0.85 + 1.15 * eU + 0.25 * skelBoost + 1.45 * activeBoost;
+
         vColor = baseCol * hdrGain;
         vAlpha = clamp(famBaseAlpha + 0.45 * activeBoost, 0.08, 1.0);
 
@@ -572,6 +626,9 @@ function createCascadeMaterials() {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uLiveFront;
+      uniform float uFrontWindow;
       uniform float uDoClip;
       uniform vec3 uClipMin;
       uniform vec3 uClipMax;
@@ -579,6 +636,7 @@ function createCascadeMaterials() {
       varying vec3 vColor;
       varying float vAlpha;
       varying vec3 vNormPos;
+      varying float vPointTime;
 
       void main() {
         if (vAlpha <= 0.001) discard;
@@ -587,7 +645,20 @@ function createCascadeMaterials() {
             discard;
           }
         }
-        gl_FragColor = vec4(vColor * vAlpha, vAlpha);
+
+        float liveAlphaScale = 1.0;
+        float liveGain = 1.0;
+        if (uLiveFront > 0.5) {
+          float fragAge = max(0.0, uTime - vPointTime);
+          float frontMask = exp(-pow(fragAge / max(1e-4, uFrontWindow), 1.65));
+          // Active speed-of-light front shines crisp; traversed trail decays to ~5% ghost wake
+          liveAlphaScale = mix(0.052, 1.12, frontMask);
+          liveGain = mix(0.95, 1.35, frontMask);
+        }
+
+        float outAlpha = vAlpha * liveAlphaScale;
+        if (outAlpha <= 0.002) discard;
+        gl_FragColor = vec4(vColor * liveGain * outAlpha, outAlpha);
       }
     `,
     transparent: true,
@@ -606,6 +677,7 @@ function createCascadeMaterials() {
 
       uniform float uTime;
       uniform float uSparkTail;
+      uniform float uLiveFront;
       uniform float uProgress;
       uniform float uShowSparks;
       uniform float uColorMode;
@@ -626,7 +698,7 @@ function createCascadeMaterials() {
       }
 
       void main() {
-        if (uShowSparks < 0.5 || uProgress >= 0.999) {
+        if (uShowSparks < 0.5 || (uLiveFront < 0.5 && uProgress >= 0.999)) {
           vAlpha = 0.0;
           gl_PointSize = 0.0;
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -652,12 +724,12 @@ function createCascadeMaterials() {
         float tailFade = uTime <= t1 ? 1.0 : 1.0 - clamp((uTime - t1) / max(1e-4, uSparkTail), 0.0, 1.0);
         float eU = energyNorm(aEnergy);
         vec3 baseCol = pickColor(uColorMode, aEnergy, aFamily, aSpecies);
-        vColor = mix(baseCol, vec3(1.0, 0.97, 0.88), 0.42) * (1.8 + 1.6 * eU);
+        vColor = mix(baseCol, vec3(1.0, 0.97, 0.88), 0.38) * (1.25 + 1.0 * eU);
         vAlpha = tailFade;
 
         vec4 mvPos = modelViewMatrix * vec4(worldPos, 1.0);
-        float baseSize = (aFamily < 0.5 ? 5.5 : 8.5) + 7.5 * eU;
-        gl_PointSize = clamp(baseSize * uPixelRatio * (3.2 / max(0.35, -mvPos.z)), 2.0, 26.0);
+        float baseSize = (aFamily < 0.5 ? 3.2 : 5.0) + 3.8 * eU;
+        gl_PointSize = clamp(baseSize * uPixelRatio * (3.0 / max(0.45, -mvPos.z)), 2.0, 14.0);
         gl_Position = projectionMatrix * mvPos;
       }
     `,
@@ -680,7 +752,7 @@ function createCascadeMaterials() {
         vec2 uv = gl_PointCoord - 0.5;
         float r2 = dot(uv, uv) * 4.0;
         if (r2 > 1.0) discard;
-        float glow = exp(-r2 * 4.2);
+        float glow = exp(-r2 * 5.5) * smoothstep(1.0, 0.15, r2);
         gl_FragColor = vec4(vColor * glow * vAlpha, glow * vAlpha);
       }
     `,
@@ -689,17 +761,18 @@ function createCascadeMaterials() {
     blending: THREE.AdditiveBlending,
   });
 
-  const impactMaterial = new THREE.ShaderMaterial({
+  const footprintMaterial = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: /* glsl */ `
-      attribute float aHitTime;
+      attribute float aAppearTime;
+      attribute float aDeltaT;
       attribute float aEnergy;
       attribute float aFamily;
-      attribute float aSpecies;
 
       uniform float uTime;
       uniform float uImpactDur;
-      uniform float uColorMode;
+      uniform float uDelaySpan;
+      uniform vec3 uFamilyMask;
       uniform vec3 uCenter;
       uniform vec3 uScale;
       uniform float uOffsetX;
@@ -707,123 +780,62 @@ function createCascadeMaterials() {
 
       varying vec3 vColor;
       varying float vPulse;
-      varying float vVisible;
-      varying vec3 vNormPos;
+      varying float vAlpha;
 
       ${COLOR_HELPERS_GLSL}
 
       void main() {
-        if (uTime < aHitTime) {
-          vVisible = 0.0;
+        float famVis = aFamily < 0.5 ? uFamilyMask.x : (aFamily < 1.5 ? uFamilyMask.y : uFamilyMask.z);
+        if (famVis < 0.5 || uTime < aAppearTime) {
+          vAlpha = 0.0;
           gl_PointSize = 0.0;
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           return;
         }
 
-        vVisible = 1.0;
         vec3 d = (position - uCenter) * uScale;
-        vec3 localPos = vec3(d.x, d.z, -d.y);
-        vNormPos = localPos;
-        vec3 worldPos = localPos + vec3(uOffsetX, 0.0, 0.0);
+        vec3 worldPos = vec3(d.x + uOffsetX, d.z + 0.003, -d.y);
 
-        float age = uTime - aHitTime;
-        vPulse = clamp(age / max(1e-4, uImpactDur), 0.0, 1.0);
+        float age = max(0.0, uTime - aAppearTime);
+        float pulse = exp(-age / max(0.05, uImpactDur * 0.40));
+        float uDt = sqrt(clamp(aDeltaT / max(1e-4, uDelaySpan), 0.0, 1.0));
+        vec3 baseCol = delayPalette(uDt);
         float eU = energyNorm(aEnergy);
-        vec3 baseCol = pickColor(uColorMode, aEnergy, aFamily, aSpecies);
-        vColor = mix(baseCol, vec3(1.0, 0.94, 0.78), 0.35) * (1.8 - 0.65 * vPulse + 0.6 * eU);
+
+        vColor = mix(baseCol, vec3(1.0, 0.98, 0.90), pulse * 0.35) * (1.0 + 0.65 * pulse);
+        vPulse = pulse;
+        vAlpha = 0.76 + 0.22 * pulse;
 
         vec4 mvPos = modelViewMatrix * vec4(worldPos, 1.0);
-        float ringPx = mix(10.0, 38.0, vPulse) + 8.0 * eU;
-        gl_PointSize = clamp(ringPx * uPixelRatio * (3.0 / max(0.35, -mvPos.z)), 5.0, 56.0);
+        float sz = (3.4 + 2.0 * eU + 4.5 * pulse) * uPixelRatio * clamp(2.6 / max(0.45, -mvPos.z), 0.7, 1.65);
+        gl_PointSize = clamp(sz, 2.2, 15.0);
         gl_Position = projectionMatrix * mvPos;
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform float uDoClip;
-      uniform vec3 uClipMin;
-      uniform vec3 uClipMax;
-
       varying vec3 vColor;
       varying float vPulse;
-      varying float vVisible;
-      varying vec3 vNormPos;
+      varying float vAlpha;
 
       void main() {
-        if (vVisible < 0.5) discard;
-        if (uDoClip > 0.5) {
-          if (any(lessThan(vNormPos, uClipMin)) || any(greaterThan(vNormPos, uClipMax))) {
-            discard;
-          }
-        }
+        if (vAlpha <= 0.005) discard;
         vec2 uv = gl_PointCoord - 0.5;
         float r = length(uv) * 2.0;
         if (r > 1.0) discard;
 
-        float waveR = mix(0.18, 0.92, vPulse);
-        float ring = exp(-pow((r - waveR) * 8.5, 2.0)) * (1.0 - vPulse * 0.85);
-        float coreDot = exp(-r * r * 26.0) * 0.95;
-        float alpha = clamp(ring + coreDot, 0.0, 1.0);
-        gl_FragColor = vec4(vColor * alpha, alpha);
+        float dotCore = smoothstep(0.68, 0.16, r);
+        float waveR = mix(0.32, 0.92, 1.0 - vPulse);
+        float ring = exp(-pow((r - waveR) * 8.0, 2.0)) * vPulse * 0.75 * smoothstep(1.0, 0.65, r);
+        float a = clamp((dotCore * 0.85 + ring) * vAlpha, 0.0, 1.0);
+        gl_FragColor = vec4(vColor, a);
       }
     `,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
   });
 
-  const atmoMaterial = new THREE.ShaderMaterial({
-    uniforms: {
-      uAltBounds: uniforms.uAltBounds,
-    },
-    vertexShader: /* glsl */ `
-      varying float vHeightFrac;
-      void main() {
-        vHeightFrac = clamp((position.y + 1.2) / 2.4, 0.0, 1.0);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform vec2 uAltBounds;
-      varying float vHeightFrac;
-      void main() {
-        float alt = mix(uAltBounds.x, uAltBounds.y, vHeightFrac);
-        float span = max(1.0, uAltBounds.y - uAltBounds.x);
-
-        vec3 spaceCol = vec3(0.015, 0.022, 0.055);
-        vec3 stratoCol = vec3(0.035, 0.075, 0.195);
-        vec3 tropoCol = vec3(0.065, 0.165, 0.295);
-        vec3 groundGlow = vec3(0.24, 0.16, 0.09);
-
-        vec3 col = spaceCol;
-        float alpha = 0.04;
-        if (alt < 12000.0) {
-          float t = clamp(alt / 12000.0, 0.0, 1.0);
-          col = mix(mix(groundGlow, tropoCol, 0.55), stratoCol, t);
-          alpha = mix(0.24, 0.14, t);
-        } else if (alt < 50000.0) {
-          float t = clamp((alt - 12000.0) / 38000.0, 0.0, 1.0);
-          col = mix(stratoCol, spaceCol, t);
-          alpha = mix(0.14, 0.04, t);
-        }
-
-        if (span > 20000.0) {
-          float d12 = abs(alt - 12000.0) / span;
-          float d50 = abs(alt - 50000.0) / span;
-          float line12 = smoothstep(0.0045, 0.0, d12);
-          float line50 = smoothstep(0.0045, 0.0, d50);
-          col += vec3(0.25, 0.50, 0.72) * (line12 * 0.45 + line50 * 0.28);
-          alpha = max(alpha, max(line12, line50) * 0.32);
-        }
-
-        gl_FragColor = vec4(col, alpha);
-      }
-    `,
-    side: THREE.BackSide,
-    transparent: true,
-    depthWrite: false,
-  });
-
-  return { uniforms, segmentMaterial, sparkMaterial, impactMaterial, atmoMaterial };
+  return { uniforms, segmentMaterial, sparkMaterial, footprintMaterial };
 }
 
 const matSetA = createCascadeMaterials();
@@ -896,27 +908,18 @@ scene.add(envGroup);
 
 function createColumnEnvironment(matSet) {
   const group = new THREE.Group();
-  const boxGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 2.4, 2));
-  const boxMat = new THREE.LineBasicMaterial({ color: 0x627499, transparent: true, opacity: 0.25 });
-  const boxMesh = new THREE.LineSegments(boxGeo, boxMat);
-  group.add(boxMesh);
-
-  const atmoMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2.4, 2), matSet.atmoMaterial);
-  group.add(atmoMesh);
-
   const dynamicGroup = new THREE.Group();
   group.add(dynamicGroup);
 
   envGroup.add(group);
   return {
     group,
-    boxMesh,
-    atmoMesh,
     dynamicGroup,
     matSet,
     activeFirstInt: null,
     firstIntGroup: null,
     firstIntRing: null,
+    footprintInfo: null,
   };
 }
 
@@ -953,13 +956,13 @@ function niceStep(target) {
   return 10 * base;
 }
 
-function makeTextSprite(text, color = "#cbd6eb", fontPx = 26, worldHeight = 0.085) {
+function makeTextSprite(text, color = "#cbd6eb", fontPx = 26, worldHeight = 0.075) {
   const canvas = document.createElement("canvas");
   const ctx2d = canvas.getContext("2d");
-  const font = `600 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+  const font = `500 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
   ctx2d.font = font;
   const metrics = ctx2d.measureText(text);
-  const padX = 14;
+  const padX = 12;
   const padY = 8;
   canvas.width = Math.ceil(metrics.width + padX * 2);
   canvas.height = Math.ceil(fontPx + padY * 2);
@@ -967,21 +970,15 @@ function makeTextSprite(text, color = "#cbd6eb", fontPx = 26, worldHeight = 0.08
   ctx2d.font = font;
   ctx2d.textBaseline = "middle";
   ctx2d.textAlign = "center";
-  ctx2d.fillStyle = "rgba(6, 9, 18, 0.72)";
-  ctx2d.beginPath();
-  ctx2d.roundRect(1, 1, canvas.width - 2, canvas.height - 2, 7);
-  ctx2d.fill();
-  ctx2d.strokeStyle = "rgba(140, 165, 210, 0.28)";
-  ctx2d.lineWidth = 1.5;
-  ctx2d.stroke();
-
+  ctx2d.shadowColor = "rgba(3, 5, 12, 0.95)";
+  ctx2d.shadowBlur = 8;
   ctx2d.fillStyle = color;
-  ctx2d.fillText(text, canvas.width * 0.5, canvas.height * 0.53);
+  ctx2d.fillText(text, canvas.width * 0.5, canvas.height * 0.52);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = THREE.LinearFilter;
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.88, depthWrite: false });
   const sprite = new THREE.Sprite(mat);
   const aspect = canvas.width / canvas.height;
   sprite.scale.set(worldHeight * aspect, worldHeight, 1);
@@ -996,8 +993,8 @@ function disposeGroup(group) {
       for (const m of mats) {
         if (m.map) m.map.dispose();
         if (
-          m !== matSetA.impactMaterial && m !== matSetA.segmentMaterial && m !== matSetA.sparkMaterial && m !== matSetA.atmoMaterial &&
-          m !== matSetB.impactMaterial && m !== matSetB.segmentMaterial && m !== matSetB.sparkMaterial && m !== matSetB.atmoMaterial
+          m !== matSetA.footprintMaterial && m !== matSetA.segmentMaterial && m !== matSetA.sparkMaterial &&
+          m !== matSetB.footprintMaterial && m !== matSetB.segmentMaterial && m !== matSetB.sparkMaterial
         ) {
           m.dispose();
         }
@@ -1013,6 +1010,10 @@ function buildGpuGeometriesForDataset(key, d) {
   for (const fam of FAMILY_ORDER) {
     const segs = d.segments[fam];
     const n = segs.length;
+    if (n === 0) {
+      famGeos[fam] = null;
+      continue;
+    }
     const famIdx = FAMILY_INDEX[fam];
 
     const pos = new Float32Array(n * 2 * 3);
@@ -1052,9 +1053,9 @@ function buildGpuGeometriesForDataset(key, d) {
       spAttr[eOff] = spIdx; spAttr[eOff + 1] = spIdx;
 
       const p3 = i * 3;
+      const p2 = i * 2;
       sPos[p3] = x1; sPos[p3 + 1] = y1; sPos[p3 + 2] = z1;
       sStart[p3] = x0; sStart[p3 + 1] = y0; sStart[p3 + 2] = z0;
-      const p2 = i * 2;
       sTimes[p2] = t0; sTimes[p2 + 1] = t1;
       sEnergy[i] = e;
       sFam[i] = famIdx;
@@ -1092,6 +1093,10 @@ function attachDatasetToColumn(key, targetGroup, matSet) {
   const geos = geoCache[key] || buildGpuGeometriesForDataset(key, datasetCache[key]);
   const meshMap = {};
   for (const fam of FAMILY_ORDER) {
+    if (!geos[fam]) {
+      meshMap[fam] = null;
+      continue;
+    }
     const lines = new THREE.LineSegments(geos[fam].lineGeo, matSet.segmentMaterial);
     lines.frustumCulled = false;
     const sparks = new THREE.Points(geos[fam].sparkGeo, matSet.sparkMaterial);
@@ -1124,16 +1129,134 @@ function attachAllActiveDatasets() {
 }
 
 function syncVisibility() {
+  const emVis = document.getElementById("chk_em").checked ? 1.0 : 0.0;
+  const muVis = document.getElementById("chk_mu").checked ? 1.0 : 0.0;
+  const hdVis = document.getElementById("chk_hd").checked ? 1.0 : 0.0;
+  matSetA.uniforms.uFamilyMask.value.set(emVis, muVis, hdVis);
+  matSetB.uniforms.uFamilyMask.value.set(emVis, muVis, hdVis);
+
   for (const group of [cascadeGroupA, cascadeGroupB]) {
     const map = group.userData.meshMap;
     if (!map) continue;
     for (const fam of FAMILY_ORDER) {
+      if (!map[fam]) continue;
       const visible = document.getElementById("chk_" + fam).checked;
       map[fam].lines.visible = visible;
       map[fam].sparks.visible = visible;
     }
   }
   needsRender = true;
+}
+
+function buildFootprintData(d, scope, zBase, axisX, axisY, discRadiusM) {
+  const crossings = [];
+  const bCore = d.bounds_core;
+  const maxR = discRadiusM * 1.01;
+
+  for (const fam of FAMILY_ORDER) {
+    const famIdx = FAMILY_INDEX[fam];
+    const segs = d.segments[fam];
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      const z0 = s[2];
+      const z1 = s[5];
+      const crosses = (z0 >= zBase && z1 <= zBase) || (z0 <= zBase && z1 >= zBase);
+      const nearObs = zBase <= 115.0 && z1 <= zBase + 5.0;
+      if (!crosses && !nearObs) continue;
+
+      let frac = 1.0;
+      if (crosses && Math.abs(z0 - z1) > 1e-5) {
+        frac = Math.max(0, Math.min(1, (zBase - z0) / (z1 - z0)));
+      }
+      const xh = s[0] + (s[3] - s[0]) * frac;
+      const yh = s[1] + (s[4] - s[1]) * frac;
+      const th = s[6] + (s[7] - s[6]) * frac;
+      if (scope === "core") {
+        if (xh < bCore.x[0] || xh > bCore.x[1] || yh < bCore.y[0] || yh > bCore.y[1]) continue;
+      }
+      if (Math.hypot(xh - axisX, yh - axisY) > maxR) continue;
+      crossings.push([xh, yh, zBase, th, s[8], famIdx]);
+    }
+  }
+
+  let pts = [];
+  let mode = "arrivals";
+  if (crossings.length >= 12) {
+    crossings.sort((a, b) => a[3] - b[3]);
+    const tFirst = crossings[0][3];
+    for (let i = 0; i < crossings.length; i++) {
+      const p = crossings[i];
+      pts.push([p[0], p[1], zBase, p[3], Math.max(0, p[3] - tFirst), p[4], p[5]]);
+    }
+  } else {
+    mode = "projected";
+    const src = d.terminals && d.terminals.length >= 20 ? d.terminals : [];
+    const candidates = [];
+    if (src.length > 0) {
+      for (let i = 0; i < src.length; i++) {
+        const p = src[i];
+        if (scope === "core") {
+          if (p[0] < bCore.x[0] || p[0] > bCore.x[1] || p[1] < bCore.y[0] || p[1] > bCore.y[1] ||
+              p[2] < bCore.z[0] || p[2] > bCore.z[1]) continue;
+        }
+        if (Math.hypot(p[0] - axisX, p[1] - axisY) > maxR) continue;
+        candidates.push(p);
+      }
+    }
+    if (candidates.length < 12) {
+      for (const fam of FAMILY_ORDER) {
+        const famIdx = FAMILY_INDEX[fam];
+        const segs = d.segments[fam];
+        for (let i = 0; i < segs.length; i++) {
+          const s = segs[i];
+          if (scope === "core") {
+            if (s[3] < bCore.x[0] || s[3] > bCore.x[1] || s[4] < bCore.y[0] || s[4] > bCore.y[1] ||
+                s[5] < bCore.z[0] || s[5] > bCore.z[1]) continue;
+          }
+          if (Math.hypot(s[3] - axisX, s[4] - axisY) > maxR) continue;
+          candidates.push([s[3], s[4], s[5], s[7], s[8], famIdx, s[9]]);
+        }
+      }
+    }
+    if (candidates.length > 0) {
+      let minRawDt = Infinity;
+      const rawDts = new Float64Array(candidates.length);
+      for (let i = 0; i < candidates.length; i++) {
+        const p = candidates[i];
+        const raw = p[3] - (d.zMax - p[2]) / C_M_US;
+        rawDts[i] = raw;
+        if (raw < minRawDt) minRawDt = raw;
+      }
+      for (let i = 0; i < candidates.length; i++) {
+        const p = candidates[i];
+        pts.push([p[0], p[1], zBase, p[3], Math.max(0, rawDts[i] - minRawDt), p[4], p[5]]);
+      }
+    }
+  }
+
+  const n = pts.length;
+  const positions = new Float32Array(n * 3);
+  const appearTimes = new Float32Array(n);
+  const deltaTs = new Float32Array(n);
+  const energies = new Float32Array(n);
+  const families = new Float32Array(n);
+  const sortedDts = new Float64Array(n);
+
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    positions[i * 3] = p[0];
+    positions[i * 3 + 1] = p[1];
+    positions[i * 3 + 2] = p[2];
+    appearTimes[i] = p[3];
+    deltaTs[i] = p[4];
+    sortedDts[i] = p[4];
+    energies[i] = p[5];
+    families[i] = p[6];
+  }
+  sortedDts.sort();
+  const dtP95 = n > 0 ? Math.max(1e-3, quantileSorted(sortedDts, 0.95)) : 1.0;
+
+  return { positions, appearTimes, deltaTs, energies, families, mode, dtP95, count: n };
 }
 
 function configureColumnEnvironment(colEnv, d, scope, offsetX, sharedSpanXY, sharedZBounds, tagTitle) {
@@ -1167,20 +1290,12 @@ function configureColumnEnvironment(colEnv, d, scope, offsetX, sharedSpanXY, sha
   u.uClipMin.value.set(bxMin, byMin, bzMin);
   u.uClipMax.value.set(bxMax, byMax, bzMax);
 
-  const boxW = Math.max(0.01, (bxMax - bxMin) * 0.5);
-  const boxH = 1.0;
-  const boxD = Math.max(0.01, (bzMax - bzMin) * 0.5);
-
-  colEnv.boxMesh.scale.set(boxW, boxH, boxD);
-  colEnv.boxMesh.position.set(offsetX + 0.5 * (bxMin + bxMax), 0, 0.5 * (bzMin + bzMax));
-  colEnv.atmoMesh.scale.copy(colEnv.boxMesh.scale);
-  colEnv.atmoMesh.position.copy(colEnv.boxMesh.position);
-
-  // Rebuild dynamic environment details
+  // Rebuild clean scientific instrument (central axis, vertical ruler, polar base disc)
   disposeGroup(colEnv.dynamicGroup);
   colEnv.activeFirstInt = null;
   colEnv.firstIntGroup = null;
   colEnv.firstIntRing = null;
+  colEnv.footprintInfo = null;
 
   const dyn = colEnv.dynamicGroup;
   const widthX = Math.max(0.02, bxMax - bxMin);
@@ -1191,71 +1306,117 @@ function configureColumnEnvironment(colEnv, d, scope, offsetX, sharedSpanXY, sha
   const isObsPlane = scope === "full" || zMin <= 2000;
   const zBase = isObsPlane ? 110.0 : zMin;
   const wyBase = (zBase - cz) * scaleZ;
-
-  const basePlaneGeo = new THREE.PlaneGeometry(widthX, depthZ);
-  basePlaneGeo.rotateX(-Math.PI / 2);
-  const basePlaneMat = new THREE.MeshBasicMaterial({
-    color: isObsPlane ? 0x1e2c44 : 0x131d33,
-    transparent: true,
-    opacity: isObsPlane ? 0.34 : 0.22,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
-  const basePlane = new THREE.Mesh(basePlaneGeo, basePlaneMat);
-  basePlane.position.set(midX, wyBase, midZ);
-  dyn.add(basePlane);
-
-  const hx = widthX * 0.5;
-  const hz = depthZ * 0.5;
-  const borderPts = new Float32Array([
-    midX - hx, wyBase, midZ - hz, midX + hx, wyBase, midZ - hz,
-    midX + hx, wyBase, midZ - hz, midX + hx, wyBase, midZ + hz,
-    midX + hx, wyBase, midZ + hz, midX - hx, wyBase, midZ + hz,
-    midX - hx, wyBase, midZ + hz, midX - hx, wyBase, midZ - hz,
-  ]);
-  const borderGeo = new THREE.BufferGeometry();
-  borderGeo.setAttribute("position", new THREE.BufferAttribute(borderPts, 3));
-  dyn.add(new THREE.LineSegments(borderGeo, new THREE.LineBasicMaterial({
-    color: isObsPlane ? 0xd99b52 : 0x5c82b8,
-    transparent: true,
-    opacity: isObsPlane ? 0.45 : 0.32,
-  })));
+  const wyTop = (zMax - cz) * scaleZ;
 
   const axisX = (0 >= b.x[0] && 0 <= b.x[1]) ? 0 : cx;
   const axisY = (0 >= b.y[0] && 0 <= b.y[1]) ? 0 : cy;
   const axWx = offsetX + (axisX - cx) * scaleXY;
   const axWz = -(axisY - cy) * scaleXY;
 
-  const crossPts = new Float32Array([
-    offsetX + bxMin, wyBase + 0.001, axWz, offsetX + bxMax, wyBase + 0.001, axWz,
-    axWx, wyBase + 0.001, bzMin, axWx, wyBase + 0.001, bzMax,
+  const discR = Math.min(1.04, Math.max(0.78, 0.52 * Math.max(widthX, depthZ)));
+  const discRadiusM = discR / scaleXY;
+
+  // 1) Subtle central axis along the primary trajectory
+  const axisPts = new Float32Array([
+    axWx, wyBase, axWz, axWx, wyTop, axWz,
+    axWx - 0.035, wyTop, axWz, axWx + 0.035, wyTop, axWz,
+    axWx, wyTop, axWz - 0.035, axWx, wyTop, axWz + 0.035,
   ]);
-  const crossGeo = new THREE.BufferGeometry();
-  crossGeo.setAttribute("position", new THREE.BufferAttribute(crossPts, 3));
-  dyn.add(new THREE.LineSegments(crossGeo, new THREE.LineBasicMaterial({
-    color: isObsPlane ? 0x6ea6d9 : 0x4b6a99,
+  const axisGeo = new THREE.BufferGeometry();
+  axisGeo.setAttribute("position", new THREE.BufferAttribute(axisPts, 3));
+  dyn.add(new THREE.LineSegments(axisGeo, new THREE.LineBasicMaterial({
+    color: 0x7fa2d6,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.22,
   })));
 
-  const ringStepM = niceStep(spanXY / 7.0);
-  const maxRingWorld = Math.min(
-    Math.abs((offsetX + bxMax) - axWx), Math.abs(axWx - (offsetX + bxMin)),
-    Math.abs(bzMax - axWz), Math.abs(axWz - bzMin)
-  );
-  const ringSegments = 72;
+  // 2) Graduated polar base disc (z = 110 m or core base)
+  const discPlateGeo = new THREE.CircleGeometry(discR, 96);
+  discPlateGeo.rotateX(-Math.PI / 2);
+  const discPlate = new THREE.Mesh(discPlateGeo, new THREE.MeshBasicMaterial({
+    color: isObsPlane ? 0x101829 : 0x0d1524,
+    transparent: true,
+    opacity: isObsPlane ? 0.52 : 0.44,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  }));
+  discPlate.position.set(axWx, wyBase, axWz);
+  dyn.add(discPlate);
+
+  const rimSegs = 96;
+  const rimPts = [];
+  for (let s = 0; s < rimSegs; s++) {
+    const a0 = (s / rimSegs) * Math.PI * 2;
+    const a1 = ((s + 1) / rimSegs) * Math.PI * 2;
+    rimPts.push(
+      axWx + Math.cos(a0) * discR, wyBase + 0.001, axWz + Math.sin(a0) * discR,
+      axWx + Math.cos(a1) * discR, wyBase + 0.001, axWz + Math.sin(a1) * discR
+    );
+  }
+  const rimGeo = new THREE.BufferGeometry();
+  rimGeo.setAttribute("position", new THREE.Float32BufferAttribute(rimPts, 3));
+  dyn.add(new THREE.LineSegments(rimGeo, new THREE.LineBasicMaterial({
+    color: isObsPlane ? 0xd99b52 : 0x5c82b8,
+    transparent: true,
+    opacity: isObsPlane ? 0.56 : 0.45,
+  })));
+
+  // Azimuthal spokes and degree ticks around the polar disc
+  const spokePts = [];
+  const cardinalPts = [];
+  for (let deg = 0; deg < 360; deg += 15) {
+    const rad = (deg * Math.PI) / 180;
+    const c = Math.cos(rad);
+    const s = Math.sin(rad);
+    const isCardinal = deg % 90 === 0;
+    const isMajor = deg % 30 === 0;
+    const tickIn = discR - (isCardinal ? 0.055 : (isMajor ? 0.036 : 0.02));
+    cardinalPts.push(
+      axWx + c * tickIn, wyBase + 0.0014, axWz + s * tickIn,
+      axWx + c * discR, wyBase + 0.0014, axWz + s * discR
+    );
+    if (isMajor) {
+      const targetArr = isCardinal ? cardinalPts : spokePts;
+      targetArr.push(
+        axWx, wyBase + 0.0012, axWz,
+        axWx + c * discR, wyBase + 0.0012, axWz + s * discR
+      );
+    }
+  }
+  if (spokePts.length > 0) {
+    const spGeo = new THREE.BufferGeometry();
+    spGeo.setAttribute("position", new THREE.Float32BufferAttribute(spokePts, 3));
+    dyn.add(new THREE.LineSegments(spGeo, new THREE.LineBasicMaterial({
+      color: isObsPlane ? 0x6ea6d9 : 0x4b6a99,
+      transparent: true,
+      opacity: 0.14,
+    })));
+  }
+  if (cardinalPts.length > 0) {
+    const cardGeo = new THREE.BufferGeometry();
+    cardGeo.setAttribute("position", new THREE.Float32BufferAttribute(cardinalPts, 3));
+    dyn.add(new THREE.LineSegments(cardGeo, new THREE.LineBasicMaterial({
+      color: isObsPlane ? 0x8ec0ec : 0x688bc0,
+      transparent: true,
+      opacity: 0.28,
+    })));
+  }
+
+  // Concentric radial graduations
+  const ringStepM = niceStep(discRadiusM / 4.2);
+  const ringSegments = 80;
   const ringPositions = [];
   const labeledRings = [];
   for (let k = 1; k <= 6; k++) {
     const rM = ringStepM * k;
     const rW = rM * scaleXY;
-    if (rW > maxRingWorld * 0.98) break;
+    if (rW > discR * 0.94) break;
     for (let s = 0; s < ringSegments; s++) {
       const a0 = (s / ringSegments) * Math.PI * 2;
       const a1 = ((s + 1) / ringSegments) * Math.PI * 2;
       ringPositions.push(
-        axWx + Math.cos(a0) * rW, wyBase + 0.0015, axWz + Math.sin(a0) * rW,
-        axWx + Math.cos(a1) * rW, wyBase + 0.0015, axWz + Math.sin(a1) * rW
+        axWx + Math.cos(a0) * rW, wyBase + 0.0016, axWz + Math.sin(a0) * rW,
+        axWx + Math.cos(a1) * rW, wyBase + 0.0016, axWz + Math.sin(a1) * rW
       );
     }
     labeledRings.push({ rM, rW });
@@ -1271,8 +1432,8 @@ function configureColumnEnvironment(colEnv, d, scope, offsetX, sharedSpanXY, sha
     const labelIdx = labeledRings.length > 1 ? [0, labeledRings.length - 1] : [0];
     for (const idx of labelIdx) {
       const { rM, rW } = labeledRings[idx];
-      const sp = makeTextSprite(`r = ${formatMeters(rM)}`, "#8ec5f5", 22, 0.064);
-      sp.position.set(axWx + rW * 0.707, wyBase + 0.045, axWz + rW * 0.707);
+      const sp = makeTextSprite(`r = ${formatMeters(rM)}`, "#8ec5f5", 22, 0.062);
+      sp.position.set(axWx + rW * 0.82, wyBase + 0.042, axWz - rW * 0.57);
       dyn.add(sp);
     }
   }
@@ -1281,9 +1442,9 @@ function configureColumnEnvironment(colEnv, d, scope, offsetX, sharedSpanXY, sha
     isObsPlane ? "Nivel obs. · z = 110 m" : `Base núcleo · ${formatMeters(zBase)}`,
     isObsPlane ? "#f5c27a" : "#9db8e0",
     22,
-    0.068
+    0.066
   );
-  baseLabel.position.set(offsetX + bxMax - 0.05, wyBase + 0.055, bzMax + 0.06);
+  baseLabel.position.set(axWx + discR * 0.96, wyBase + 0.052, axWz - discR * 0.72);
   dyn.add(baseLabel);
 
   if (tagTitle) {
@@ -1292,31 +1453,31 @@ function configureColumnEnvironment(colEnv, d, scope, offsetX, sharedSpanXY, sha
     dyn.add(topTag);
   }
 
-  // Altitude scale on column A (or single column)
+  // 3) Minimalist vertical ruler on the left side (column A or single column)
   if (!sharedZBounds || offsetX <= 0) {
+    const rulerX = axWx - discR * 1.12;
+    const rulerZ = axWz - discR * 0.18;
     const altStep = niceStep(spanZ / 4.5);
-    const tickPts = [];
+    const rulerPts = [rulerX, wyBase, rulerZ, rulerX, wyTop, rulerZ];
     const zFirstTick = Math.ceil(zMin / altStep) * altStep;
     for (let zM = zFirstTick; zM <= zMax + 1e-3; zM += altStep) {
       const wy = (zM - cz) * scaleZ;
-      if (wy < -1.21 || wy > 1.21) continue;
-      tickPts.push(offsetX + bxMin, wy, bzMin, offsetX + bxMin - 0.055, wy, bzMin - 0.055);
-      const lbl = makeTextSprite(formatMeters(zM), "#9bb4dc", 22, 0.068);
-      lbl.position.set(offsetX + bxMin - 0.16, wy, bzMin - 0.16);
+      if (wy < wyBase - 0.01 || wy > wyTop + 0.01) continue;
+      rulerPts.push(rulerX, wy, rulerZ, rulerX + 0.055, wy, rulerZ);
+      const lbl = makeTextSprite(formatMeters(zM), "#9bb4dc", 22, 0.066);
+      lbl.position.set(rulerX - 0.14, wy, rulerZ);
       dyn.add(lbl);
     }
-    if (tickPts.length > 0) {
-      const tickGeo = new THREE.BufferGeometry();
-      tickGeo.setAttribute("position", new THREE.Float32BufferAttribute(tickPts, 3));
-      dyn.add(new THREE.LineSegments(tickGeo, new THREE.LineBasicMaterial({
-        color: 0x7b98c4,
-        transparent: true,
-        opacity: 0.48,
-      })));
-    }
+    const rulerGeo = new THREE.BufferGeometry();
+    rulerGeo.setAttribute("position", new THREE.Float32BufferAttribute(rulerPts, 3));
+    dyn.add(new THREE.LineSegments(rulerGeo, new THREE.LineBasicMaterial({
+      color: 0x7b98c4,
+      transparent: true,
+      opacity: 0.44,
+    })));
   }
 
-  // First interaction marker
+  // 4) First interaction marker
   if (d.firstInteraction) {
     const fi = d.firstInteraction;
     const inView =
@@ -1355,36 +1516,22 @@ function configureColumnEnvironment(colEnv, d, scope, offsetX, sharedSpanXY, sha
     }
   }
 
-  // Ground impact shockwaves
-  if (isObsPlane && d.groundImpacts.length > 0) {
-    const imps = d.groundImpacts;
-    const n = imps.length;
-    const pos = new Float32Array(n * 3);
-    const hitTime = new Float32Array(n);
-    const energy = new Float32Array(n);
-    const fam = new Float32Array(n);
-    const sp = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const p = imps[i];
-      pos[i * 3] = p[0];
-      pos[i * 3 + 1] = p[1];
-      pos[i * 3 + 2] = p[2];
-      hitTime[i] = p[3];
-      energy[i] = p[4];
-      fam[i] = p[5];
-      sp[i] = p[6];
-    }
-    const impGeo = new THREE.BufferGeometry();
-    impGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    impGeo.setAttribute("aHitTime", new THREE.BufferAttribute(hitTime, 1));
-    impGeo.setAttribute("aEnergy", new THREE.BufferAttribute(energy, 1));
-    impGeo.setAttribute("aFamily", new THREE.BufferAttribute(fam, 1));
-    impGeo.setAttribute("aSpecies", new THREE.BufferAttribute(sp, 1));
-    impGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  // 5) Base arrival / crossing footprint colored by time delay (Δt)
+  const fp = buildFootprintData(d, scope, zBase, axisX, axisY, discRadiusM);
+  colEnv.footprintInfo = { mode: fp.mode, dtP95: fp.dtP95, count: fp.count };
+  if (fp.count > 0) {
+    const fpGeo = new THREE.BufferGeometry();
+    fpGeo.setAttribute("position", new THREE.BufferAttribute(fp.positions, 3));
+    fpGeo.setAttribute("aAppearTime", new THREE.BufferAttribute(fp.appearTimes, 1));
+    fpGeo.setAttribute("aDeltaT", new THREE.BufferAttribute(fp.deltaTs, 1));
+    fpGeo.setAttribute("aEnergy", new THREE.BufferAttribute(fp.energies, 1));
+    fpGeo.setAttribute("aFamily", new THREE.BufferAttribute(fp.families, 1));
+    fpGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
 
-    const impPts = new THREE.Points(impGeo, colEnv.matSet.impactMaterial);
-    impPts.frustumCulled = false;
-    dyn.add(impPts);
+    const fpPts = new THREE.Points(fpGeo, colEnv.matSet.footprintMaterial);
+    fpPts.frustumCulled = false;
+    fpPts.renderOrder = 2;
+    dyn.add(fpPts);
   }
 }
 
@@ -1396,6 +1543,10 @@ function updateSpatialUniforms() {
 
   if (!isComparing) {
     configureColumnEnvironment(colEnvA, dA, scope, 0.0, null, null, null);
+    const infoA = colEnvA.footprintInfo;
+    const spanDt = infoA ? infoA.dtP95 : 1.0;
+    matSetA.uniforms.uDelaySpan.value = spanDt;
+    updateDelayLegend(infoA ? infoA.mode : "projected", spanDt);
   } else {
     const dB = datasetCache[compareKey];
     const bA = scope === "core" ? dA.bounds_core : dA.bounds_full;
@@ -1407,9 +1558,29 @@ function updateSpatialUniforms() {
 
     configureColumnEnvironment(colEnvA, dA, scope, -1.26, sharedSpanXY, sharedZ, `A · ${dA.label}`);
     configureColumnEnvironment(colEnvB, dB, scope, 1.26, sharedSpanXY, sharedZ, `B · ${dB.label}`);
+
+    const dtA = colEnvA.footprintInfo ? colEnvA.footprintInfo.dtP95 : 0.1;
+    const dtB = colEnvB.footprintInfo ? colEnvB.footprintInfo.dtP95 : 0.1;
+    const sharedDt = Math.max(dtA, dtB, 1e-3);
+    matSetA.uniforms.uDelaySpan.value = sharedDt;
+    matSetB.uniforms.uDelaySpan.value = sharedDt;
+    const modeA = colEnvA.footprintInfo && colEnvA.footprintInfo.mode === "arrivals" &&
+                  colEnvB.footprintInfo && colEnvB.footprintInfo.mode === "arrivals"
+      ? "arrivals" : "projected";
+    updateDelayLegend(modeA, sharedDt);
   }
 
   needsRender = true;
+}
+
+function updateDelayLegend(mode, dtP95) {
+  delayLegendMode.textContent = mode === "arrivals" ? "llegadas en base" : "proyectada (Δt vs c)";
+  const spans = delayTicks.querySelectorAll("span");
+  if (spans.length >= 3) {
+    spans[0].textContent = "0 (oro)";
+    spans[1].textContent = formatDeltaTime(dtP95 * 0.25);
+    spans[2].textContent = `≥ ${formatDeltaTime(dtP95)}`;
+  }
 }
 
 function showBanner(html) {
@@ -1510,7 +1681,7 @@ function progressToTimeUs(u, d, scope) {
 
 function setPlaying(state) {
   playing = state;
-  btnPlay.textContent = playing ? "⏸ Pausar" : "▶ Reproducir";
+  btnPlay.textContent = playing ? "Pausar" : "Reproducir";
   if (playing) {
     if (progress >= 1.0) progress = 0.0;
     lastFrameTs = null;
@@ -1615,6 +1786,8 @@ function resize() {
   bloomPass.resolution.set(W, H);
   matSetA.uniforms.uPixelRatio.value = dpr;
   matSetB.uniforms.uPixelRatio.value = dpr;
+  matSetA.uniforms.uResolution.value.set(W * dpr, H * dpr);
+  matSetB.uniforms.uResolution.value.set(W * dpr, H * dpr);
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
   needsRender = true;
@@ -1635,7 +1808,7 @@ function setPresetView(mode) {
   }
   const distScale = compareKey !== "none" ? 1.48 : 1.0;
   if (mode === "3d") {
-    flyToCamera(new THREE.Vector3(2.35 * distScale, 1.15 * distScale, 2.35 * distScale), new THREE.Vector3(0, 0, 0), 550);
+    flyToCamera(new THREE.Vector3(2.65 * distScale, 1.32 * distScale, 2.65 * distScale), new THREE.Vector3(0, -0.04, 0), 550);
   } else if (mode === "top") {
     flyToCamera(new THREE.Vector3(0, 3.65 * distScale, 0.001), new THREE.Vector3(0, 0, 0), 550);
   } else {
@@ -1688,6 +1861,12 @@ colorModeSel.onchange = () => {
   matSetB.uniforms.uColorMode.value = modeVal;
   needsRender = true;
 };
+chkLiveFront.onchange = () => {
+  const val = chkLiveFront.checked ? 1.0 : 0.0;
+  matSetA.uniforms.uLiveFront.value = val;
+  matSetB.uniforms.uLiveFront.value = val;
+  needsRender = true;
+};
 chkSparks.onchange = () => {
   const val = chkSparks.checked ? 1.0 : 0.0;
   matSetA.uniforms.uShowSparks.value = val;
@@ -1696,6 +1875,7 @@ chkSparks.onchange = () => {
 };
 chkEnv.onchange = () => {
   envGroup.visible = chkEnv.checked;
+  delayLegend.hidden = !chkEnv.checked;
   needsRender = true;
 };
 chkFollow.onchange = () => {
@@ -1750,6 +1930,9 @@ window.addEventListener("keydown", e => {
     setPlaying(!playing);
   } else if (e.key === "r" || e.key === "R") {
     restartAnim();
+  } else if (e.key === "v" || e.key === "V") {
+    chkLiveFront.checked = !chkLiveFront.checked;
+    chkLiveFront.onchange();
   } else if (e.key === "f" || e.key === "F") {
     chkFollow.checked = !chkFollow.checked;
     chkFollow.onchange();
@@ -1940,10 +2123,13 @@ function drawLongitudinalProfile(dA, tA, dB, tB, scope, frontZA) {
 }
 
 function updateColumnRuntime(colEnv, d, tNow, tSpan, sparkTail, showSparks) {
+  const scope = scopeSel.value;
+  const frontWindow = scope === "core" ? Math.max(0.25, tSpan * 0.032) : Math.min(12.0, Math.max(1.2, tSpan * 0.020));
   const u = colEnv.matSet.uniforms;
   u.uTime.value = tNow;
   u.uProgress.value = progress;
-  u.uSparkTail.value = sparkTail;
+  u.uFrontWindow.value = frontWindow;
+  u.uSparkTail.value = chkLiveFront.checked ? frontWindow * 0.78 : sparkTail;
   u.uTrailDecay.value = tSpan * 0.09;
   u.uImpactDur.value = Math.max(0.25, tSpan * 0.14);
 

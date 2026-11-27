@@ -169,6 +169,30 @@ label input[type="checkbox"] {
   cursor: pointer;
 }
 
+label.chip-toggle {
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: rgba(23, 30, 48, 0.55);
+  border: 1px solid rgba(125, 150, 200, 0.2);
+  color: #9bb0d4;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+label.chip-toggle input[type="checkbox"] {
+  display: none;
+}
+
+label.chip-toggle:has(input:checked) {
+  background: rgba(232, 131, 68, 0.16);
+  border-color: rgba(255, 190, 120, 0.55);
+  color: #f6e7cf;
+}
+
+label.chip-toggle:hover {
+  border-color: rgba(155, 185, 240, 0.45);
+  color: #e8eefc;
+}
+
 .dot {
   width: 9px;
   height: 9px;
@@ -267,6 +291,15 @@ label input[type="checkbox"] {
 
 #speciesLegend {
   padding: 8px 12px;
+}
+
+#delayLegend {
+  padding: 8px 12px;
+  min-width: 256px;
+}
+
+.delay-bar {
+  background: linear-gradient(90deg, #ffedad 0%, #f0a850 32%, #4a88db 66%, #1a358a 100%);
 }
 
 .species-list {
