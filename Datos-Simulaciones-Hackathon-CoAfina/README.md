@@ -2,6 +2,17 @@
 
 ¿Llegan juntas las partículas de una cascada atmosférica? Puedes explorarlo en una hoja de cálculo. Este dataset reúne **350 cascadas simuladas con CORSIKA 7.8010**. Para ver un caso en el navegador, abre el [CSV de siete llegadas](ejemplos/llegadas_foton_1TeV.csv). En esta cascada iniciada por un fotón de 1 TeV llegaron seis fotones y un electrón en una ventana de 112,78125 nanosegundos.
 
+## Estructura del proyecto
+
+| Ruta | Contenido |
+|---|---|
+| [`visor_3d/`](visor_3d/index.html) | Visor 3D interactivo modular (`index.html`, `styles.css`, `app.js`) con reproducción temporal y mapa de color por energía; lee los CSV de `Cascadas/DATOS_CSV/seguimiento/muestras_100GeV/`. |
+| [`notebooks/`](notebooks/datos_2.ipynb) | Cuadernos Jupyter de análisis exploratorio (`datos.ipynb` y `datos_2.ipynb`). |
+| [`scripts/`](scripts/unir_full.py) | Utilidades en Python (`unir_full.py` para unir y verificar las partes de la edición FULL). |
+| [`ejemplos/`](ejemplos/llegadas_foton_1TeV.csv) | CSV de ejemplo con siete llegadas de un fotón de 1 TeV. |
+| [`descargas/`](descargas/) | Archivo de entrega anterior (`corsika_cascade_STARTER.zip`). |
+| `Cascadas/` | Dataset CORSIKA extraído (tablas CSV, guías, producción atmosférica, técnico y transporte). |
+
 ## Elige una descarga
 
 | Edición | Tamaño de descarga | Qué incluye |
@@ -24,7 +35,7 @@ Las siete primarias son fotón, protón, helio-4, carbono-12, oxígeno-16, silic
 ## Descargar y abrir FULL
 
 1. Guarda los cuatro archivos en la misma carpeta: [parte 001](https://github.com/rmartinezra/Datos-Simulaciones-Hackathon-CoAfina/releases/download/multiespecie-v1.0/CORSIKA_MULTIESPECIE_FULL.zip.001), [parte 002](https://github.com/rmartinezra/Datos-Simulaciones-Hackathon-CoAfina/releases/download/multiespecie-v1.0/CORSIKA_MULTIESPECIE_FULL.zip.002), [parte 003](https://github.com/rmartinezra/Datos-Simulaciones-Hackathon-CoAfina/releases/download/multiespecie-v1.0/CORSIKA_MULTIESPECIE_FULL.zip.003) y [unir_full.py](https://github.com/rmartinezra/Datos-Simulaciones-Hackathon-CoAfina/releases/download/multiespecie-v1.0/unir_full.py). Conserva los nombres de descarga.
-2. Abre una terminal en esa carpeta y ejecuta `python unir_full.py` con Python 3. El programa verifica las tres partes y crea `CORSIKA_MULTIESPECIE_FULL.zip`. En Windows también puedes usar `py -3 unir_full.py`.
+2. Abre una terminal en esa carpeta y ejecuta `python scripts/unir_full.py` con Python 3. El programa verifica las tres partes y crea `CORSIKA_MULTIESPECIE_FULL.zip`. En Windows también puedes usar `py -3 scripts/unir_full.py`.
 3. Extrae el ZIP resultante con 7-Zip o ejecuta `python -m zipfile -e CORSIKA_MULTIESPECIE_FULL.zip Cascadas_FULL`. Abre `LEEME.txt` en la carpeta extraída. Reserva unos **24 GB** si conservas las partes, el ZIP unido y los datos extraídos en el mismo disco.
 
 LITE se extrae directamente. En Windows también puedes usar `tar.exe -xf CORSIKA_MULTIESPECIE_LITE.zip` desde una carpeta nueva donde hayas guardado el archivo. El tamaño extraído es de 2,10 GB para LITE y 10,93 GB para FULL.
@@ -39,6 +50,6 @@ LITE se extrae directamente. En Windows también puedes usar `tar.exe -xf CORSIK
 | `PRODUCCION_ATMOSFERICA/` | `ejemplo.csv` permite explorar pares de partículas nacidas en el mismo vértice. |
 | `TECNICO/` | `LEEME.md` explica cómo abrir los archivos originales, las semillas, el código y los controles. |
 
-La descarga **Source code (zip)** que genera GitHub contiene la portada y los archivos pequeños del repositorio. Para obtener LITE o FULL utiliza los archivos de la [release multiespecie](https://github.com/rmartinezra/Datos-Simulaciones-Hackathon-CoAfina/releases/tag/multiespecie-v1.0). El archivo `corsika_cascade_STARTER.zip` que ya existía en la raíz se conserva como entrega anterior. Puedes cotejar las descargas con las [firmas SHA-256](https://github.com/rmartinezra/Datos-Simulaciones-Hackathon-CoAfina/releases/download/multiespecie-v1.0/SHA256SUMS.txt).
+La descarga **Source code (zip)** que genera GitHub contiene la portada y los archivos pequeños del repositorio. Para obtener LITE o FULL utiliza los archivos de la [release multiespecie](https://github.com/rmartinezra/Datos-Simulaciones-Hackathon-CoAfina/releases/tag/multiespecie-v1.0). El archivo `descargas/corsika_cascade_STARTER.zip` se conserva como entrega anterior. Puedes cotejar las descargas con las [firmas SHA-256](https://github.com/rmartinezra/Datos-Simulaciones-Hackathon-CoAfina/releases/download/multiespecie-v1.0/SHA256SUMS.txt).
 
 Las licencias incluidas para datos y código se presentan como propuestas pendientes de adopción por sus titulares.

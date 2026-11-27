@@ -1,6 +1,6 @@
 "use strict";
 
-const CSV_DIR = "Cascadas/DATOS_CSV/seguimiento/muestras_100GeV";
+const CSV_DIR = "../Cascadas/DATOS_CSV/seguimiento/muestras_100GeV";
 const PRIMARIES = [
   { key: "gamma", label: "fotón", file: `${CSV_DIR}/gamma_E00100GeV_Z00_A000.csv` },
   { key: "proton", label: "protón", file: `${CSV_DIR}/proton_E00100GeV_Z00_A000.csv` },
@@ -379,10 +379,10 @@ async function loadPrimary(key) {
       <strong>No se pudo leer el CSV automáticamente</strong> (${err.message}).<br>
       ${isFileProto
         ? "Los navegadores bloquean <code>fetch()</code> al abrir archivos directamente con <code>file://</code>."
-        : "Verifica que la carpeta <code>Cascadas/DATOS_CSV/seguimiento/muestras_100GeV/</code> esté junto a este HTML."}
+        : "Verifica que iniciaste el servidor desde la raíz del proyecto donde está la carpeta <code>Cascadas/</code>."}
       <div style="margin-top:8px">
         Puedes iniciar un servidor local en la carpeta del proyecto:<br>
-        <code>python -m http.server 8000</code> → <code>http://localhost:8000/cascadas_3d.html</code>
+        <code>python -m http.server 8000</code> (en la raíz del proyecto) → <code>http://localhost:8000/visor_3d/</code>
       </div>
       <div class="banner-actions">
         <button id="bannerPickBtn" class="primary-btn">Seleccionar CSV(s) manualmente…</button>
