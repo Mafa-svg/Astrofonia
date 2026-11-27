@@ -2,65 +2,124 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>Cascadas Atmosféricas 3D · Visor Modular (100 GeV)</title>
+  <title>Cascadas Atmosféricas 3D · Visor WebGL (100 GeV)</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header>
-    <h1>Cascadas CORSIKA 3D (100 GeV)</h1>
-    <select id="primarySel"></select>
-    <select id="scopeSel">
-      <option value="core">Núcleo (p1–p99)</option>
-      <option value="full">Atmósfera completa (~113 km)</option>
-    </select>
-    <label>Color:
-      <select id="colorModeSel">
-        <option value="energy" selected>Energía (log GeV)</option>
-        <option value="family">Familia (EM / μ / hd)</option>
-      </select>
-    </label>
-    <label><input type="checkbox" id="chk_em" checked><span class="dot dot-em"></span>EM</label>
-    <label><input type="checkbox" id="chk_mu" checked><span class="dot dot-mu"></span>Muones</label>
-    <label><input type="checkbox" id="chk_hd" checked><span class="dot dot-hd"></span>Hadrones</label>
-    <button id="btnResetCam">Vista 3D</button>
-    <button id="btnTop">Planta (x–y)</button>
-    <button id="btnSide">Perfil (x–z)</button>
-    <button id="btnLoadCsv" title="Abrir uno o varios CSV locales">Cargar CSV…</button>
-    <input type="file" id="csvInput" accept=".csv" multiple hidden>
-    <div class="spacer"></div>
-    <div id="stats"></div>
-  </header>
-
-  <div class="controls-bar">
-    <button id="btnPlay" class="primary-btn">⏸ Pausar</button>
-    <button id="btnRestart">↺ Reiniciar</button>
-    <label>Velocidad:
-      <select id="speedSel">
-        <option value="0.25">0.25×</option>
-        <option value="0.5">0.5×</option>
-        <option value="1" selected>1×</option>
-        <option value="2">2×</option>
-        <option value="4">4×</option>
-      </select>
-    </label>
-    <input type="range" id="timeline" min="0" max="1000" value="0">
-    <span id="timeReadout">t = 0.0 µs</span>
-    <label><input type="checkbox" id="chkSparks" checked>✨ Puntas activas</label>
-  </div>
-
   <div id="wrap">
     <canvas id="cv"></canvas>
-    <div id="hint">Arrastra para rotar incluso durante la reproducción · Rueda para zoom · Nivel de observación z = 110 m</div>
-    <div id="energyLegend">
-      <div class="legend-title">
-        <span>Energía del segmento</span>
-        <span class="legend-unit">escala log₁₀</span>
-      </div>
-      <div class="legend-bar"></div>
-      <div class="legend-ticks" id="legendTicks"></div>
-    </div>
     <div id="statusBanner" hidden></div>
   </div>
+
+  <div id="hudLayer">
+    <header class="glass-panel">
+      <div class="brand">
+        <span class="brand-badge">CORSIKA 3D</span>
+        <h1>100 GeV</h1>
+      </div>
+      <select id="primarySel"></select>
+      <label class="muted-lbl" title="Comparar con una segunda primaria lado a lado">vs
+        <select id="compareSel">
+          <option value="none" selected>Ninguna</option>
+        </select>
+      </label>
+      <select id="scopeSel">
+        <option value="core">Núcleo (p1–p99)</option>
+        <option value="full">Atmósfera completa (~113 km)</option>
+      </select>
+      <label>Color:
+        <select id="colorModeSel">
+          <option value="energy" selected>Energía (log GeV)</option>
+          <option value="family">Familia (EM / μ / hd)</option>
+          <option value="species">Especie (γ / e⁻ / e⁺ / μ / hd)</option>
+        </select>
+      </label>
+      <div class="pill-group">
+        <label><input type="checkbox" id="chk_em" checked><span class="dot dot-em"></span>EM</label>
+        <label><input type="checkbox" id="chk_mu" checked><span class="dot dot-mu"></span>μ</label>
+        <label><input type="checkbox" id="chk_hd" checked><span class="dot dot-hd"></span>hd</label>
+      </div>
+      <div class="btn-group">
+        <button id="btnResetCam" title="Vista 3D (1)">Vista 3D</button>
+        <button id="btnTop" title="Planta x–y (2)">Planta</button>
+        <button id="btnSide" title="Perfil x–z (3)">Perfil</button>
+      </div>
+      <button id="btnLoadCsv" title="Abrir uno o varios CSV locales">Cargar CSV…</button>
+      <input type="file" id="csvInput" accept=".csv" multiple hidden>
+      <div class="spacer"></div>
+      <div id="stats"></div>
+      <button id="btnToggleHud" class="icon-btn" title="Ocultar / mostrar HUD (H)">👁</button>
+    </header>
+
+    <div class="hud-middle">
+      <div id="profilePanel" class="glass-panel">
+        <div class="panel-hdr">
+          <span>Perfil longitudinal</span>
+          <span id="profilePeak" class="legend-unit"></span>
+        </div>
+        <canvas id="profileCv" width="224" height="112"></canvas>
+      </div>
+
+      <div class="hud-right-col">
+        <div id="energyLegend" class="glass-panel">
+          <div class="legend-title">
+            <span>Energía del segmento</span>
+            <span class="legend-unit">escala log₁₀</span>
+          </div>
+          <div class="legend-bar"></div>
+          <div class="legend-ticks" id="legendTicks"></div>
+        </div>
+        <div id="speciesLegend" class="glass-panel" hidden>
+          <div class="legend-title">
+            <span>Especie (código CORSIKA)</span>
+          </div>
+          <div class="species-list">
+            <span><i class="dot" style="background:#ffcc3d"></i>γ</span>
+            <span><i class="dot" style="background:#38d6ff"></i>e⁻</span>
+            <span><i class="dot" style="background:#fa5cbd"></i>e⁺</span>
+            <span><i class="dot" style="background:#618fff"></i>μ±</span>
+            <span><i class="dot" style="background:#61eb80"></i>hd</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="controls-bar glass-panel">
+        <button id="btnPlay" class="primary-btn">⏸ Pausar</button>
+        <button id="btnRestart">↺ Reiniciar</button>
+        <label>Vel:
+          <select id="speedSel">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
+        <input type="range" id="timeline" min="0" max="1000" value="0">
+        <span id="timeReadout">t = 0.0 µs</span>
+        <label><input type="checkbox" id="chkSparks" checked>✨ Puntas</label>
+        <label><input type="checkbox" id="chkEnv" checked>🌐 Escenario</label>
+        <label title="Seguir el frente de partículas al descender (F)"><input type="checkbox" id="chkFollow">🎯 Seguir</label>
+        <label title="Rotación orbital automática (O)"><input type="checkbox" id="chkOrbit">🪐 Órbita</label>
+        <label title="Intensidad del efecto Bloom en GPU">Brillo:
+          <input type="range" id="bloomSlider" min="0" max="2.5" step="0.05" value="1.15">
+        </label>
+      </div>
+      <div id="hint">Arrastra: rotar · Clic derecho: desplazar · Rueda: zoom · Espacio: pausa · F: seguir · O: órbita · H: modo cine</div>
+    </div>
+  </div>
+
+  <button id="hudRestoreBtn" class="glass-panel" hidden title="Mostrar HUD (H)">Mostrar HUD (H)</button>
 </body>
 </html>

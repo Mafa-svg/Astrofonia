@@ -1,4 +1,9 @@
-"use strict";
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 const CSV_DIR = "../Cascadas/DATOS_CSV/seguimiento/muestras_100GeV";
 const PRIMARIES = [
@@ -13,8 +18,7 @@ const PRIMARIES = [
 
 const PRIMARY_MAP = Object.fromEntries(PRIMARIES.map(p => [p.key, p]));
 const FAMILY_ORDER = ["em", "mu", "hd"];
-const N_EM_MAX = 8000;
-const N_EM_TRUNK = 2500;
+const FAMILY_INDEX = { em: 0, mu: 1, hd: 2 };
 const Q_LOW = 0.01;
 const Q_HIGH = 0.99;
 const PAD_FRAC = 0.05;
@@ -24,25 +28,14 @@ const E_MIN_REF = 0.003;
 const E_MAX_REF = 100.0;
 const LOG_E_MIN = Math.log10(E_MIN_REF);
 const LOG_E_SPAN = Math.log10(E_MAX_REF) - LOG_E_MIN;
-const N_EBINS = 32;
 
-const COLOR_STOPS = [
-  [0.00, 52, 82, 168],
-  [0.25, 128, 48, 152],
-  [0.50, 204, 58, 92],
-  [0.75, 246, 136, 38],
-  [1.00, 255, 245, 165],
-];
-
-const FAMILY_STYLES = {
-  em: { color: "rgba(224,122,61,0.38)", spark: "rgba(255,214,102,0.92)", lw: 0.75 },
-  mu: { color: "rgba(79,141,255,0.88)", spark: "rgba(155,205,255,0.95)", lw: 1.45 },
-  hd: { color: "rgba(102,187,106,0.92)", spark: "rgba(180,255,180,0.95)", lw: 1.75 },
-};
+const N_Z_BINS = 36;
+const N_T_SLICES = 64;
 
 const cv = document.getElementById("cv");
-const ctx = cv.getContext("2d");
+const wrap = document.getElementById("wrap");
 const primarySel = document.getElementById("primarySel");
+const compareSel = document.getElementById("compareSel");
 const scopeSel = document.getElementById("scopeSel");
 const colorModeSel = document.getElementById("colorModeSel");
 const speedSel = document.getElementById("speedSel");
@@ -52,57 +45,34 @@ const btnPlay = document.getElementById("btnPlay");
 const btnLoadCsv = document.getElementById("btnLoadCsv");
 const csvInput = document.getElementById("csvInput");
 const chkSparks = document.getElementById("chkSparks");
+const chkEnv = document.getElementById("chkEnv");
+const chkFollow = document.getElementById("chkFollow");
+const chkOrbit = document.getElementById("chkOrbit");
+const bloomSlider = document.getElementById("bloomSlider");
 const statsEl = document.getElementById("stats");
 const energyLegend = document.getElementById("energyLegend");
+const speciesLegend = document.getElementById("speciesLegend");
 const legendTicks = document.getElementById("legendTicks");
 const statusBanner = document.getElementById("statusBanner");
+const profileCv = document.getElementById("profileCv");
+const profileCtx = profileCv.getContext("2d");
+const profilePeak = document.getElementById("profilePeak");
+const btnToggleHud = document.getElementById("btnToggleHud");
+const hudRestoreBtn = document.getElementById("hudRestoreBtn");
 
 for (const p of PRIMARIES) {
-  const opt = document.createElement("option");
-  opt.value = p.key;
-  opt.textContent = p.label;
-  primarySel.appendChild(opt);
+  const opt1 = document.createElement("option");
+  opt1.value = p.key;
+  opt1.textContent = p.label;
+  primarySel.appendChild(opt1);
+
+  const opt2 = document.createElement("option");
+  opt2.value = p.key;
+  opt2.textContent = p.label;
+  compareSel.appendChild(opt2);
 }
 primarySel.value = "gamma";
-
-function interpColor(u) {
-  const t = Math.max(0, Math.min(1, u));
-  for (let i = 0; i < COLOR_STOPS.length - 1; i++) {
-    const a = COLOR_STOPS[i];
-    const b = COLOR_STOPS[i + 1];
-    if (t <= b[0]) {
-      const f = (t - a[0]) / (b[0] - a[0]);
-      return [
-        Math.round(a[1] + (b[1] - a[1]) * f),
-        Math.round(a[2] + (b[2] - a[2]) * f),
-        Math.round(a[3] + (b[3] - a[3]) * f),
-      ];
-    }
-  }
-  const last = COLOR_STOPS[COLOR_STOPS.length - 1];
-  return [last[1], last[2], last[3]];
-}
-
-const ENERGY_BINS = Array.from({ length: N_EBINS }, (_, i) => {
-  const u = i / (N_EBINS - 1);
-  const [r, g, b] = interpColor(u);
-  const alpha = (0.36 + 0.60 * u).toFixed(2);
-  const lw = 0.75 + 1.45 * u * u;
-  const sr = Math.min(255, Math.round(r + (255 - r) * 0.45));
-  const sg = Math.min(255, Math.round(g + (255 - g) * 0.45));
-  const sb = Math.min(255, Math.round(b + (255 - b) * 0.45));
-  return {
-    stroke: `rgba(${r},${g},${b},${alpha})`,
-    spark: `rgba(${sr},${sg},${sb},0.96)`,
-    lw,
-    rSpark: 1.8 + 1.4 * u,
-  };
-});
-
-function energyToBin(e) {
-  const u = (Math.log10(Math.max(E_MIN_REF, e)) - LOG_E_MIN) / LOG_E_SPAN;
-  return Math.max(0, Math.min(N_EBINS - 1, Math.round(u * (N_EBINS - 1))));
-}
+compareSel.value = "none";
 
 function formatEnergy(gev) {
   if (gev < 0.1) return `${(gev * 1000).toFixed(0)} MeV`;
@@ -111,22 +81,21 @@ function formatEnergy(gev) {
   return `${gev.toFixed(0)} GeV`;
 }
 
+function formatMeters(m) {
+  const abs = Math.abs(m);
+  if (abs >= 1000) {
+    const km = m / 1000;
+    return `${Math.abs(km - Math.round(km)) < 0.05 ? km.toFixed(0) : km.toFixed(1)} km`;
+  }
+  if (abs >= 10) return `${Math.round(m)} m`;
+  return `${m.toFixed(1)} m`;
+}
+
 for (const frac of [0, 0.25, 0.5, 0.75, 1.0]) {
   const val = Math.pow(10, LOG_E_MIN + frac * LOG_E_SPAN);
   const sp = document.createElement("span");
   sp.textContent = formatEnergy(val);
   legendTicks.appendChild(sp);
-}
-
-// Deterministic PRNG for reproducible EM subsampling
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a = (a + 0x6D2B79F5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 function quantileSorted(sortedArr, q) {
@@ -174,6 +143,25 @@ function splitCsvFields(line) {
   return fields;
 }
 
+function upperBound(arr, target) {
+  let lo = 0;
+  let hi = arr.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (arr[mid] <= target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function mapSpeciesIndex(fam, code) {
+  if (code === 1) return 0; // photon
+  if (code === 3) return 1; // e-
+  if (code === 2) return 2; // e+
+  if (code === 5 || code === 6 || fam === "mu") return 3; // mu+-
+  return 4; // hadrons / nuclei
+}
+
 function parseCsvToDataset(csvText, label) {
   const clean = csvText.charCodeAt(0) === 0xFEFF ? csvText.slice(1) : csvText;
   const lines = clean.split(/\r?\n/);
@@ -182,6 +170,7 @@ function parseCsvToDataset(csvText, label) {
   const headers = splitCsvFields(lines[0]).map(h => h.trim());
   const col = name => headers.indexOf(name);
   const iFam = col("familia_archivo");
+  const iCode = col("codigo_corsika");
   const iX0 = col("x_inicio_cm");
   const iY0 = col("y_inicio_cm");
   const iZ0 = col("z_inicio_cm");
@@ -223,12 +212,14 @@ function parseCsvToDataset(csvText, label) {
     const t0 = iT0 >= 0 ? Number(cols[iT0]) * 1e6 : 0;
     const t1 = iT1 >= 0 ? Number(cols[iT1]) * 1e6 : 0;
     const e = iE >= 0 ? Number(cols[iE]) : 1.0;
+    const code = iCode >= 0 ? Number(cols[iCode]) : 0;
     if (Number.isNaN(x0) || Number.isNaN(y0) || Number.isNaN(z0) ||
         Number.isNaN(x1) || Number.isNaN(y1) || Number.isNaN(z1)) {
       continue;
     }
 
-    byFam[fam].push([x0, y0, z0, x1, y1, z1, t0, t1, e]);
+    const spIdx = mapSpeciesIndex(fam, code);
+    byFam[fam].push([x0, y0, z0, x1, y1, z1, t0, t1, e, spIdx]);
     totalRows++;
 
     allX.push(x0, x1);
@@ -262,11 +253,17 @@ function parseCsvToDataset(csvText, label) {
     z: [zMin, zMax],
   };
 
-  // Core time window based on segments intersecting boundsCore
   const coreT0 = [];
   const coreT1 = [];
+  const groundImpacts = [];
+  const allStarts = [];
   for (const fam of FAMILY_ORDER) {
+    byFam[fam].sort((a, b) => a[6] - b[6]);
     for (const s of byFam[fam]) {
+      allStarts.push(s);
+      if (s[5] <= 115.0) {
+        groundImpacts.push([s[3], s[4], 110.0, s[7], s[8], FAMILY_INDEX[fam], s[9]]);
+      }
       const inX = Math.max(s[0], s[3]) >= boundsCore.x[0] && Math.min(s[0], s[3]) <= boundsCore.x[1];
       const inY = Math.max(s[1], s[4]) >= boundsCore.y[0] && Math.min(s[1], s[4]) <= boundsCore.y[1];
       const inZ = Math.max(s[2], s[5]) >= boundsCore.z[0] && Math.min(s[2], s[5]) <= boundsCore.z[1];
@@ -276,6 +273,21 @@ function parseCsvToDataset(csvText, label) {
       }
     }
   }
+
+  allStarts.sort((a, b) => a[6] - b[6]);
+  let firstInteraction = null;
+  for (let i = 0; i < allStarts.length - 1; i++) {
+    const cur = allStarts[i];
+    if (cur[6] > 0 && Math.abs(allStarts[i + 1][6] - cur[6]) <= 1e-4) {
+      firstInteraction = { x: cur[0], y: cur[1], z: cur[2], t: cur[6] };
+      break;
+    }
+  }
+  if (!firstInteraction && allStarts.length > 0) {
+    const s0 = allStarts[0];
+    firstInteraction = { x: s0[3], y: s0[4], z: s0[5], t: s0[7] };
+  }
+
   const t0CoreSrc = coreT0.length ? coreT0 : allT0;
   const t1CoreSrc = coreT1.length ? coreT1 : allT0;
   const sortedCoreT0 = Float64Array.from(t0CoreSrc).sort();
@@ -286,36 +298,41 @@ function parseCsvToDataset(csvText, label) {
   allT0.sort((a, b) => a - b);
   const tBranch = allT0.length > 1 ? allT0[1] : 0;
 
-  // Keep all mu/hd and trunk + deterministic sample for em
-  const segments = {};
   const counts = {};
-  const rand = mulberry32(7);
-
+  const famMeta = {};
   for (const fam of FAMILY_ORDER) {
     const arr = byFam[fam];
-    const totalFam = arr.length;
-    let selected = arr;
+    const n = arr.length;
+    counts[fam] = n;
+    const t0Arr = new Float32Array(n);
+    const t1Arr = new Float32Array(n);
+    const prefixMaxE = new Float32Array(n);
+    const prefixCoreCount = new Int32Array(n);
+    const prefixCoreMaxE = new Float32Array(n);
 
-    if (fam === "em" && totalFam > N_EM_MAX) {
-      const idxByEnergy = Array.from({ length: totalFam }, (_, k) => k);
-      idxByEnergy.sort((a, b) => arr[b][8] - arr[a][8]);
-      const topIdx = idxByEnergy.slice(0, N_EM_TRUNK);
-      const restIdx = idxByEnergy.slice(N_EM_TRUNK);
-      const need = N_EM_MAX - N_EM_TRUNK;
-      // Partial Fisher-Yates shuffle on restIdx
-      for (let k = 0; k < need && k < restIdx.length; k++) {
-        const j = k + Math.floor(rand() * (restIdx.length - k));
-        const tmp = restIdx[k];
-        restIdx[k] = restIdx[j];
-        restIdx[j] = tmp;
+    let maxE = 0;
+    let coreCount = 0;
+    let coreMaxE = 0;
+    for (let i = 0; i < n; i++) {
+      const s = arr[i];
+      t0Arr[i] = s[6];
+      t1Arr[i] = s[7];
+      if (s[8] > maxE) maxE = s[8];
+      prefixMaxE[i] = maxE;
+
+      const inCore =
+        Math.max(s[0], s[3]) >= boundsCore.x[0] && Math.min(s[0], s[3]) <= boundsCore.x[1] &&
+        Math.max(s[1], s[4]) >= boundsCore.y[0] && Math.min(s[1], s[4]) <= boundsCore.y[1] &&
+        Math.max(s[2], s[5]) >= boundsCore.z[0] && Math.min(s[2], s[5]) <= boundsCore.z[1];
+      if (inCore) {
+        coreCount++;
+        if (s[8] > coreMaxE) coreMaxE = s[8];
       }
-      const chosen = topIdx.concat(restIdx.slice(0, need));
-      selected = chosen.map(idx => arr[idx]);
+      prefixCoreCount[i] = coreCount;
+      prefixCoreMaxE[i] = coreMaxE;
     }
 
-    selected.sort((a, b) => a[6] - b[6]);
-    segments[fam] = selected;
-    counts[fam] = [selected.length, totalFam];
+    famMeta[fam] = { t0Arr, t1Arr, prefixMaxE, prefixCoreCount, prefixCoreMaxE };
   }
 
   return {
@@ -326,21 +343,1074 @@ function parseCsvToDataset(csvText, label) {
     bounds_full: boundsFull,
     t_full: [0.0, tBranch, Math.max(0.1, tAllMax)],
     t_core: [tCoreStart, tCoreEnd],
-    segments,
+    segments: byFam,
+    famMeta,
+    firstInteraction,
+    groundImpacts,
+    longitudinalCache: {},
   };
 }
 
+function getLongitudinalGrid(d, scope, zMin, zMax) {
+  const cacheKey = `${scope}:${zMin.toFixed(1)}:${zMax.toFixed(1)}`;
+  if (d.longitudinalCache[cacheKey]) return d.longitudinalCache[cacheKey];
+
+  const tMin = scope === "core" ? d.t_core[0] : 0.0;
+  const tMax = Math.max(tMin + 0.1, scope === "core" ? d.t_core[1] : d.t_full[2]);
+  const zSpan = Math.max(1.0, zMax - zMin);
+  const tSpan = tMax - tMin;
+  const bins = new Int32Array(N_T_SLICES * N_Z_BINS * 3);
+  const b = d.bounds_core;
+
+  for (const fam of FAMILY_ORDER) {
+    const fIdx = FAMILY_INDEX[fam];
+    const segs = d.segments[fam];
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      if (scope === "core") {
+        if (Math.max(s[0], s[3]) < b.x[0] || Math.min(s[0], s[3]) > b.x[1]) continue;
+        if (Math.max(s[1], s[4]) < b.y[0] || Math.min(s[1], s[4]) > b.y[1]) continue;
+        if (Math.max(s[2], s[5]) < b.z[0] || Math.min(s[2], s[5]) > b.z[1]) continue;
+      }
+      const zMid = 0.5 * (s[2] + s[5]);
+      const zBin = Math.max(0, Math.min(N_Z_BINS - 1, Math.floor(((zMid - zMin) / zSpan) * N_Z_BINS)));
+      const tSlice = Math.max(0, Math.min(N_T_SLICES - 1, Math.ceil(((s[6] - tMin) / tSpan) * (N_T_SLICES - 1))));
+      bins[(tSlice * N_Z_BINS + zBin) * 3 + fIdx] += 1;
+    }
+  }
+
+  // Cumulative prefix sum over time slices
+  for (let t = 1; t < N_T_SLICES; t++) {
+    const curOff = t * N_Z_BINS * 3;
+    const prevOff = (t - 1) * N_Z_BINS * 3;
+    for (let j = 0; j < N_Z_BINS * 3; j++) {
+      bins[curOff + j] += bins[prevOff + j];
+    }
+  }
+
+  const res = { tMin, tMax, zMin, zMax, bins };
+  d.longitudinalCache[cacheKey] = res;
+  return res;
+}
+
+// ---------- Three.js + MSAA Postprocessing (UnrealBloomPass) ----------
+const renderer = new THREE.WebGLRenderer({
+  canvas: cv,
+  antialias: true,
+  powerPreference: "high-performance",
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05070e);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 90);
+camera.position.set(2.35, 1.15, 2.35);
+
+const controls = new OrbitControls(camera, cv);
+controls.enableDamping = true;
+controls.dampingFactor = 0.075;
+controls.minDistance = 0.25;
+controls.maxDistance = 20;
+controls.autoRotate = false;
+controls.autoRotateSpeed = 1.15;
+controls.target.set(0, 0, 0);
+
+const initW = wrap.clientWidth || 800;
+const initH = wrap.clientHeight || 600;
+const initDpr = Math.min(window.devicePixelRatio || 1, 2);
+const maxSamples = renderer.capabilities.maxSamples || 0;
+const composerTarget = new THREE.WebGLRenderTarget(
+  Math.max(1, Math.floor(initW * initDpr)),
+  Math.max(1, Math.floor(initH * initDpr)),
+  {
+    type: THREE.HalfFloatType,
+    samples: Math.min(4, maxSamples),
+  }
+);
+
+const composer = new EffectComposer(renderer, composerTarget);
+composer.setPixelRatio(initDpr);
+composer.setSize(initW, initH);
+
+const renderPass = new RenderPass(scene, camera);
+composer.addPass(renderPass);
+
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(initW, initH),
+  Number(bloomSlider.value),
+  0.48,
+  0.55
+);
+composer.addPass(bloomPass);
+
+const outputPass = new OutputPass();
+composer.addPass(outputPass);
+
+const COLOR_HELPERS_GLSL = /* glsl */ `
+  vec3 energyPalette(float gev) {
+    float logE = log(max(${E_MIN_REF.toFixed(4)}, gev)) / log(10.0);
+    float u = clamp((logE - (${LOG_E_MIN.toFixed(6)})) / (${LOG_E_SPAN.toFixed(6)}), 0.0, 1.0);
+    vec3 c0 = vec3(52.0,  82.0, 168.0) / 255.0;
+    vec3 c1 = vec3(128.0, 48.0, 152.0) / 255.0;
+    vec3 c2 = vec3(204.0, 58.0,  92.0) / 255.0;
+    vec3 c3 = vec3(246.0, 136.0, 38.0) / 255.0;
+    vec3 c4 = vec3(255.0, 245.0, 165.0) / 255.0;
+    if (u < 0.25) return mix(c0, c1, u / 0.25);
+    if (u < 0.50) return mix(c1, c2, (u - 0.25) / 0.25);
+    if (u < 0.75) return mix(c2, c3, (u - 0.50) / 0.25);
+    return mix(c3, c4, (u - 0.75) / 0.25);
+  }
+
+  float energyNorm(float gev) {
+    float logE = log(max(${E_MIN_REF.toFixed(4)}, gev)) / log(10.0);
+    return clamp((logE - (${LOG_E_MIN.toFixed(6)})) / (${LOG_E_SPAN.toFixed(6)}), 0.0, 1.0);
+  }
+
+  vec3 familyPalette(float famIdx) {
+    if (famIdx < 0.5) return vec3(0.92, 0.48, 0.24); // em
+    if (famIdx < 1.5) return vec3(0.31, 0.55, 1.00); // mu
+    return vec3(0.40, 0.76, 0.42);                   // hd
+  }
+
+  vec3 speciesPalette(float spIdx) {
+    if (spIdx < 0.5) return vec3(1.00, 0.80, 0.24); // gamma
+    if (spIdx < 1.5) return vec3(0.22, 0.84, 1.00); // e-
+    if (spIdx < 2.5) return vec3(0.98, 0.36, 0.74); // e+
+    if (spIdx < 3.5) return vec3(0.38, 0.56, 1.00); // mu+-
+    return vec3(0.38, 0.92, 0.50);                  // hd
+  }
+
+  vec3 pickColor(float mode, float gev, float famIdx, float spIdx) {
+    if (mode < 0.5) return energyPalette(gev);
+    if (mode < 1.5) return familyPalette(famIdx);
+    return speciesPalette(spIdx);
+  }
+`;
+
+function createCascadeMaterials() {
+  const uniforms = {
+    uTime: { value: 0.0 },
+    uTrailDecay: { value: 1.0 },
+    uSparkTail: { value: 0.2 },
+    uImpactDur: { value: 1.4 },
+    uProgress: { value: 0.0 },
+    uShowSparks: { value: 1.0 },
+    uColorMode: { value: 0.0 },
+    uCenter: { value: new THREE.Vector3() },
+    uScale: { value: new THREE.Vector3(1, 1, 1) },
+    uOffsetX: { value: 0.0 },
+    uDoClip: { value: 1.0 },
+    uClipMin: { value: new THREE.Vector3(-1, -1.2, -1) },
+    uClipMax: { value: new THREE.Vector3(1, 1.2, 1) },
+    uAltBounds: { value: new THREE.Vector2(110, 112829) },
+    uPixelRatio: { value: renderer.getPixelRatio() },
+  };
+
+  const segmentMaterial = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: /* glsl */ `
+      attribute vec3 aStartPos;
+      attribute vec2 aTimes;
+      attribute float aEnergy;
+      attribute float aIsEnd;
+      attribute float aFamily;
+      attribute float aSpecies;
+
+      uniform float uTime;
+      uniform float uTrailDecay;
+      uniform float uColorMode;
+      uniform vec3 uCenter;
+      uniform vec3 uScale;
+      uniform float uOffsetX;
+
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying vec3 vNormPos;
+
+      ${COLOR_HELPERS_GLSL}
+
+      vec3 toLocalWorld(vec3 corsikaPos) {
+        vec3 d = (corsikaPos - uCenter) * uScale;
+        return vec3(d.x, d.z, -d.y);
+      }
+
+      void main() {
+        float t0 = aTimes.x;
+        float t1 = aTimes.y;
+
+        if (uTime < t0) {
+          vAlpha = 0.0;
+          vColor = vec3(0.0);
+          vNormPos = vec3(0.0);
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          return;
+        }
+
+        float dt = t1 - t0;
+        float frac = dt <= 1e-6 ? 1.0 : clamp((uTime - t0) / dt, 0.0, 1.0);
+        vec3 corsikaPos = aIsEnd > 0.5 ? mix(aStartPos, position, frac) : position;
+        vec3 localPos = toLocalWorld(corsikaPos);
+        vNormPos = localPos;
+        vec3 worldPos = localPos + vec3(uOffsetX, 0.0, 0.0);
+
+        float eU = energyNorm(aEnergy);
+        vec3 baseCol = pickColor(uColorMode, aEnergy, aFamily, aSpecies);
+
+        float age = max(0.0, uTime - t1);
+        float activeBoost = uTime <= t1 ? 1.0 : exp(-age / max(1e-4, uTrailDecay));
+
+        float famBaseAlpha = aFamily < 0.5 ? (0.14 + 0.36 * eU) : 0.72;
+        float hdrGain = 0.85 + 1.15 * eU + 1.45 * activeBoost;
+        vColor = baseCol * hdrGain;
+        vAlpha = clamp(famBaseAlpha + 0.45 * activeBoost, 0.08, 1.0);
+
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(worldPos, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uDoClip;
+      uniform vec3 uClipMin;
+      uniform vec3 uClipMax;
+
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying vec3 vNormPos;
+
+      void main() {
+        if (vAlpha <= 0.001) discard;
+        if (uDoClip > 0.5) {
+          if (any(lessThan(vNormPos, uClipMin)) || any(greaterThan(vNormPos, uClipMax))) {
+            discard;
+          }
+        }
+        gl_FragColor = vec4(vColor * vAlpha, vAlpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
+  const sparkMaterial = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: /* glsl */ `
+      attribute vec3 aStartPos;
+      attribute vec2 aTimes;
+      attribute float aEnergy;
+      attribute float aFamily;
+      attribute float aSpecies;
+
+      uniform float uTime;
+      uniform float uSparkTail;
+      uniform float uProgress;
+      uniform float uShowSparks;
+      uniform float uColorMode;
+      uniform vec3 uCenter;
+      uniform vec3 uScale;
+      uniform float uOffsetX;
+      uniform float uPixelRatio;
+
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying vec3 vNormPos;
+
+      ${COLOR_HELPERS_GLSL}
+
+      vec3 toLocalWorld(vec3 corsikaPos) {
+        vec3 d = (corsikaPos - uCenter) * uScale;
+        return vec3(d.x, d.z, -d.y);
+      }
+
+      void main() {
+        if (uShowSparks < 0.5 || uProgress >= 0.999) {
+          vAlpha = 0.0;
+          gl_PointSize = 0.0;
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          return;
+        }
+
+        float t0 = aTimes.x;
+        float t1 = aTimes.y;
+        if (uTime < t0 || uTime > t1 + uSparkTail) {
+          vAlpha = 0.0;
+          gl_PointSize = 0.0;
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          return;
+        }
+
+        float dt = t1 - t0;
+        float frac = dt <= 1e-6 ? 1.0 : clamp((uTime - t0) / dt, 0.0, 1.0);
+        vec3 corsikaPos = mix(aStartPos, position, frac);
+        vec3 localPos = toLocalWorld(corsikaPos);
+        vNormPos = localPos;
+        vec3 worldPos = localPos + vec3(uOffsetX, 0.0, 0.0);
+
+        float tailFade = uTime <= t1 ? 1.0 : 1.0 - clamp((uTime - t1) / max(1e-4, uSparkTail), 0.0, 1.0);
+        float eU = energyNorm(aEnergy);
+        vec3 baseCol = pickColor(uColorMode, aEnergy, aFamily, aSpecies);
+        vColor = mix(baseCol, vec3(1.0, 0.97, 0.88), 0.42) * (1.8 + 1.6 * eU);
+        vAlpha = tailFade;
+
+        vec4 mvPos = modelViewMatrix * vec4(worldPos, 1.0);
+        float baseSize = (aFamily < 0.5 ? 5.5 : 8.5) + 7.5 * eU;
+        gl_PointSize = clamp(baseSize * uPixelRatio * (3.2 / max(0.35, -mvPos.z)), 2.0, 26.0);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uDoClip;
+      uniform vec3 uClipMin;
+      uniform vec3 uClipMax;
+
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying vec3 vNormPos;
+
+      void main() {
+        if (vAlpha <= 0.001) discard;
+        if (uDoClip > 0.5) {
+          if (any(lessThan(vNormPos, uClipMin)) || any(greaterThan(vNormPos, uClipMax))) {
+            discard;
+          }
+        }
+        vec2 uv = gl_PointCoord - 0.5;
+        float r2 = dot(uv, uv) * 4.0;
+        if (r2 > 1.0) discard;
+        float glow = exp(-r2 * 4.2);
+        gl_FragColor = vec4(vColor * glow * vAlpha, glow * vAlpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
+  const impactMaterial = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: /* glsl */ `
+      attribute float aHitTime;
+      attribute float aEnergy;
+      attribute float aFamily;
+      attribute float aSpecies;
+
+      uniform float uTime;
+      uniform float uImpactDur;
+      uniform float uColorMode;
+      uniform vec3 uCenter;
+      uniform vec3 uScale;
+      uniform float uOffsetX;
+      uniform float uPixelRatio;
+
+      varying vec3 vColor;
+      varying float vPulse;
+      varying float vVisible;
+      varying vec3 vNormPos;
+
+      ${COLOR_HELPERS_GLSL}
+
+      void main() {
+        if (uTime < aHitTime) {
+          vVisible = 0.0;
+          gl_PointSize = 0.0;
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          return;
+        }
+
+        vVisible = 1.0;
+        vec3 d = (position - uCenter) * uScale;
+        vec3 localPos = vec3(d.x, d.z, -d.y);
+        vNormPos = localPos;
+        vec3 worldPos = localPos + vec3(uOffsetX, 0.0, 0.0);
+
+        float age = uTime - aHitTime;
+        vPulse = clamp(age / max(1e-4, uImpactDur), 0.0, 1.0);
+        float eU = energyNorm(aEnergy);
+        vec3 baseCol = pickColor(uColorMode, aEnergy, aFamily, aSpecies);
+        vColor = mix(baseCol, vec3(1.0, 0.94, 0.78), 0.35) * (1.8 - 0.65 * vPulse + 0.6 * eU);
+
+        vec4 mvPos = modelViewMatrix * vec4(worldPos, 1.0);
+        float ringPx = mix(10.0, 38.0, vPulse) + 8.0 * eU;
+        gl_PointSize = clamp(ringPx * uPixelRatio * (3.0 / max(0.35, -mvPos.z)), 5.0, 56.0);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uDoClip;
+      uniform vec3 uClipMin;
+      uniform vec3 uClipMax;
+
+      varying vec3 vColor;
+      varying float vPulse;
+      varying float vVisible;
+      varying vec3 vNormPos;
+
+      void main() {
+        if (vVisible < 0.5) discard;
+        if (uDoClip > 0.5) {
+          if (any(lessThan(vNormPos, uClipMin)) || any(greaterThan(vNormPos, uClipMax))) {
+            discard;
+          }
+        }
+        vec2 uv = gl_PointCoord - 0.5;
+        float r = length(uv) * 2.0;
+        if (r > 1.0) discard;
+
+        float waveR = mix(0.18, 0.92, vPulse);
+        float ring = exp(-pow((r - waveR) * 8.5, 2.0)) * (1.0 - vPulse * 0.85);
+        float coreDot = exp(-r * r * 26.0) * 0.95;
+        float alpha = clamp(ring + coreDot, 0.0, 1.0);
+        gl_FragColor = vec4(vColor * alpha, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
+  const atmoMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      uAltBounds: uniforms.uAltBounds,
+    },
+    vertexShader: /* glsl */ `
+      varying float vHeightFrac;
+      void main() {
+        vHeightFrac = clamp((position.y + 1.2) / 2.4, 0.0, 1.0);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec2 uAltBounds;
+      varying float vHeightFrac;
+      void main() {
+        float alt = mix(uAltBounds.x, uAltBounds.y, vHeightFrac);
+        float span = max(1.0, uAltBounds.y - uAltBounds.x);
+
+        vec3 spaceCol = vec3(0.015, 0.022, 0.055);
+        vec3 stratoCol = vec3(0.035, 0.075, 0.195);
+        vec3 tropoCol = vec3(0.065, 0.165, 0.295);
+        vec3 groundGlow = vec3(0.24, 0.16, 0.09);
+
+        vec3 col = spaceCol;
+        float alpha = 0.04;
+        if (alt < 12000.0) {
+          float t = clamp(alt / 12000.0, 0.0, 1.0);
+          col = mix(mix(groundGlow, tropoCol, 0.55), stratoCol, t);
+          alpha = mix(0.24, 0.14, t);
+        } else if (alt < 50000.0) {
+          float t = clamp((alt - 12000.0) / 38000.0, 0.0, 1.0);
+          col = mix(stratoCol, spaceCol, t);
+          alpha = mix(0.14, 0.04, t);
+        }
+
+        if (span > 20000.0) {
+          float d12 = abs(alt - 12000.0) / span;
+          float d50 = abs(alt - 50000.0) / span;
+          float line12 = smoothstep(0.0045, 0.0, d12);
+          float line50 = smoothstep(0.0045, 0.0, d50);
+          col += vec3(0.25, 0.50, 0.72) * (line12 * 0.45 + line50 * 0.28);
+          alpha = max(alpha, max(line12, line50) * 0.32);
+        }
+
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    side: THREE.BackSide,
+    transparent: true,
+    depthWrite: false,
+  });
+
+  return { uniforms, segmentMaterial, sparkMaterial, impactMaterial, atmoMaterial };
+}
+
+const matSetA = createCascadeMaterials();
+const matSetB = createCascadeMaterials();
+
+function createStarField() {
+  const count = 750;
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  let seed = 1337;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < count; i++) {
+    const u = rnd();
+    const v = rnd();
+    const theta = u * Math.PI * 2;
+    const phi = Math.acos(2 * v - 1);
+    const r = 24 + rnd() * 18;
+    pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    pos[i * 3 + 1] = r * Math.cos(phi);
+    pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+    const tint = rnd();
+    const bright = 0.28 + 0.45 * rnd();
+    col[i * 3] = bright * (tint > 0.75 ? 1.0 : 0.78);
+    col[i * 3 + 1] = bright * (tint > 0.75 ? 0.90 : 0.86);
+    col[i * 3 + 2] = bright * (tint > 0.75 ? 0.76 : 1.0);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uPixelRatio: matSetA.uniforms.uPixelRatio,
+    },
+    vertexShader: /* glsl */ `
+      attribute vec3 color;
+      uniform float uPixelRatio;
+      varying vec3 vColor;
+      void main() {
+        vColor = color;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = clamp(3.2 * uPixelRatio, 1.5, 6.0);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vColor;
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        float r2 = dot(uv, uv) * 4.0;
+        if (r2 > 1.0) discard;
+        float a = exp(-r2 * 4.5) * 0.72;
+        gl_FragColor = vec4(vColor, a);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+  });
+  return new THREE.Points(geo, mat);
+}
+
+const starField = createStarField();
+scene.add(starField);
+
+const envGroup = new THREE.Group();
+scene.add(envGroup);
+
+function createColumnEnvironment(matSet) {
+  const group = new THREE.Group();
+  const boxGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 2.4, 2));
+  const boxMat = new THREE.LineBasicMaterial({ color: 0x627499, transparent: true, opacity: 0.25 });
+  const boxMesh = new THREE.LineSegments(boxGeo, boxMat);
+  group.add(boxMesh);
+
+  const atmoMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2.4, 2), matSet.atmoMaterial);
+  group.add(atmoMesh);
+
+  const dynamicGroup = new THREE.Group();
+  group.add(dynamicGroup);
+
+  envGroup.add(group);
+  return {
+    group,
+    boxMesh,
+    atmoMesh,
+    dynamicGroup,
+    matSet,
+    activeFirstInt: null,
+    firstIntGroup: null,
+    firstIntRing: null,
+  };
+}
+
+const colEnvA = createColumnEnvironment(matSetA);
+const colEnvB = createColumnEnvironment(matSetB);
+colEnvB.group.visible = false;
+
+const cascadeGroupA = new THREE.Group();
+const cascadeGroupB = new THREE.Group();
+scene.add(cascadeGroupA);
+scene.add(cascadeGroupB);
+
 const datasetCache = {};
+const geoCache = {};
 let activeKey = "gamma";
-let azim = -0.95;
-let elev = 0.32;
-let zoom = 1.0;
-let dragging = false;
-let lastX = 0;
-let lastY = 0;
+let compareKey = "none";
 let progress = 0.0;
 let playing = true;
 let lastFrameTs = null;
+let lastTickTs = null;
+let needsRender = true;
+let camAnim = null;
+const followSmoothed = new THREE.Vector3();
+let hasFollowPos = false;
+
+function niceStep(target) {
+  if (!(target > 0) || !Number.isFinite(target)) return 100;
+  const exp = Math.floor(Math.log10(target));
+  const base = Math.pow(10, exp);
+  const f = target / base;
+  if (f <= 1.5) return base;
+  if (f <= 3.5) return 2 * base;
+  if (f <= 7.5) return 5 * base;
+  return 10 * base;
+}
+
+function makeTextSprite(text, color = "#cbd6eb", fontPx = 26, worldHeight = 0.085) {
+  const canvas = document.createElement("canvas");
+  const ctx2d = canvas.getContext("2d");
+  const font = `600 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+  ctx2d.font = font;
+  const metrics = ctx2d.measureText(text);
+  const padX = 14;
+  const padY = 8;
+  canvas.width = Math.ceil(metrics.width + padX * 2);
+  canvas.height = Math.ceil(fontPx + padY * 2);
+
+  ctx2d.font = font;
+  ctx2d.textBaseline = "middle";
+  ctx2d.textAlign = "center";
+  ctx2d.fillStyle = "rgba(6, 9, 18, 0.72)";
+  ctx2d.beginPath();
+  ctx2d.roundRect(1, 1, canvas.width - 2, canvas.height - 2, 7);
+  ctx2d.fill();
+  ctx2d.strokeStyle = "rgba(140, 165, 210, 0.28)";
+  ctx2d.lineWidth = 1.5;
+  ctx2d.stroke();
+
+  ctx2d.fillStyle = color;
+  ctx2d.fillText(text, canvas.width * 0.5, canvas.height * 0.53);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+  const sprite = new THREE.Sprite(mat);
+  const aspect = canvas.width / canvas.height;
+  sprite.scale.set(worldHeight * aspect, worldHeight, 1);
+  return sprite;
+}
+
+function disposeGroup(group) {
+  group.traverse(obj => {
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (m.map) m.map.dispose();
+        if (
+          m !== matSetA.impactMaterial && m !== matSetA.segmentMaterial && m !== matSetA.sparkMaterial && m !== matSetA.atmoMaterial &&
+          m !== matSetB.impactMaterial && m !== matSetB.segmentMaterial && m !== matSetB.sparkMaterial && m !== matSetB.atmoMaterial
+        ) {
+          m.dispose();
+        }
+      }
+    }
+  });
+  group.clear();
+}
+
+function buildGpuGeometriesForDataset(key, d) {
+  const famGeos = {};
+
+  for (const fam of FAMILY_ORDER) {
+    const segs = d.segments[fam];
+    const n = segs.length;
+    const famIdx = FAMILY_INDEX[fam];
+
+    const pos = new Float32Array(n * 2 * 3);
+    const startPos = new Float32Array(n * 2 * 3);
+    const times = new Float32Array(n * 2 * 2);
+    const energy = new Float32Array(n * 2);
+    const isEnd = new Float32Array(n * 2);
+    const famAttr = new Float32Array(n * 2);
+    const spAttr = new Float32Array(n * 2);
+
+    const sPos = new Float32Array(n * 3);
+    const sStart = new Float32Array(n * 3);
+    const sTimes = new Float32Array(n * 2);
+    const sEnergy = new Float32Array(n);
+    const sFam = new Float32Array(n);
+    const sSp = new Float32Array(n);
+
+    for (let i = 0; i < n; i++) {
+      const s = segs[i];
+      const [x0, y0, z0, x1, y1, z1, t0, t1, e, spIdx] = s;
+      const v0 = i * 6;
+      const v1 = v0 + 3;
+
+      pos[v0] = x0; pos[v0 + 1] = y0; pos[v0 + 2] = z0;
+      startPos[v0] = x0; startPos[v0 + 1] = y0; startPos[v0 + 2] = z0;
+      pos[v1] = x1; pos[v1 + 1] = y1; pos[v1 + 2] = z1;
+      startPos[v1] = x0; startPos[v1 + 1] = y0; startPos[v1 + 2] = z0;
+
+      const tOff = i * 4;
+      times[tOff] = t0; times[tOff + 1] = t1;
+      times[tOff + 2] = t0; times[tOff + 3] = t1;
+
+      const eOff = i * 2;
+      energy[eOff] = e; energy[eOff + 1] = e;
+      isEnd[eOff] = 0.0; isEnd[eOff + 1] = 1.0;
+      famAttr[eOff] = famIdx; famAttr[eOff + 1] = famIdx;
+      spAttr[eOff] = spIdx; spAttr[eOff + 1] = spIdx;
+
+      const p3 = i * 3;
+      sPos[p3] = x1; sPos[p3 + 1] = y1; sPos[p3 + 2] = z1;
+      sStart[p3] = x0; sStart[p3 + 1] = y0; sStart[p3 + 2] = z0;
+      const p2 = i * 2;
+      sTimes[p2] = t0; sTimes[p2 + 1] = t1;
+      sEnergy[i] = e;
+      sFam[i] = famIdx;
+      sSp[i] = spIdx;
+    }
+
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    lineGeo.setAttribute("aStartPos", new THREE.BufferAttribute(startPos, 3));
+    lineGeo.setAttribute("aTimes", new THREE.BufferAttribute(times, 2));
+    lineGeo.setAttribute("aEnergy", new THREE.BufferAttribute(energy, 1));
+    lineGeo.setAttribute("aIsEnd", new THREE.BufferAttribute(isEnd, 1));
+    lineGeo.setAttribute("aFamily", new THREE.BufferAttribute(famAttr, 1));
+    lineGeo.setAttribute("aSpecies", new THREE.BufferAttribute(spAttr, 1));
+    lineGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
+    sparkGeo.setAttribute("aStartPos", new THREE.BufferAttribute(sStart, 3));
+    sparkGeo.setAttribute("aTimes", new THREE.BufferAttribute(sTimes, 2));
+    sparkGeo.setAttribute("aEnergy", new THREE.BufferAttribute(sEnergy, 1));
+    sparkGeo.setAttribute("aFamily", new THREE.BufferAttribute(sFam, 1));
+    sparkGeo.setAttribute("aSpecies", new THREE.BufferAttribute(sSp, 1));
+    sparkGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+
+    famGeos[fam] = { lineGeo, sparkGeo };
+  }
+
+  geoCache[key] = famGeos;
+  return famGeos;
+}
+
+function attachDatasetToColumn(key, targetGroup, matSet) {
+  targetGroup.clear();
+  const geos = geoCache[key] || buildGpuGeometriesForDataset(key, datasetCache[key]);
+  const meshMap = {};
+  for (const fam of FAMILY_ORDER) {
+    const lines = new THREE.LineSegments(geos[fam].lineGeo, matSet.segmentMaterial);
+    lines.frustumCulled = false;
+    const sparks = new THREE.Points(geos[fam].sparkGeo, matSet.sparkMaterial);
+    sparks.frustumCulled = false;
+    targetGroup.add(lines);
+    targetGroup.add(sparks);
+    meshMap[fam] = { lines, sparks };
+  }
+  targetGroup.userData.meshMap = meshMap;
+}
+
+function attachAllActiveDatasets() {
+  if (!datasetCache[activeKey]) return;
+  attachDatasetToColumn(activeKey, cascadeGroupA, matSetA);
+
+  const isComparing = compareKey !== "none" && datasetCache[compareKey];
+  if (isComparing) {
+    attachDatasetToColumn(compareKey, cascadeGroupB, matSetB);
+    cascadeGroupB.visible = true;
+    colEnvB.group.visible = true;
+  } else {
+    cascadeGroupB.clear();
+    cascadeGroupB.userData.meshMap = null;
+    cascadeGroupB.visible = false;
+    colEnvB.group.visible = false;
+  }
+
+  syncVisibility();
+  updateSpatialUniforms();
+}
+
+function syncVisibility() {
+  for (const group of [cascadeGroupA, cascadeGroupB]) {
+    const map = group.userData.meshMap;
+    if (!map) continue;
+    for (const fam of FAMILY_ORDER) {
+      const visible = document.getElementById("chk_" + fam).checked;
+      map[fam].lines.visible = visible;
+      map[fam].sparks.visible = visible;
+    }
+  }
+  needsRender = true;
+}
+
+function configureColumnEnvironment(colEnv, d, scope, offsetX, sharedSpanXY, sharedZBounds, tagTitle) {
+  const bRaw = scope === "core" ? d.bounds_core : d.bounds_full;
+  const zMin = sharedZBounds ? sharedZBounds[0] : bRaw.z[0];
+  const zMax = sharedZBounds ? sharedZBounds[1] : bRaw.z[1];
+  const b = { x: bRaw.x, y: bRaw.y, z: [zMin, zMax] };
+
+  const cx = 0.5 * (b.x[0] + b.x[1]);
+  const cy = 0.5 * (b.y[0] + b.y[1]);
+  const cz = 0.5 * (zMin + zMax);
+  const spanXY = sharedSpanXY || Math.max(1, b.x[1] - b.x[0], b.y[1] - b.y[0]);
+  const spanZ = Math.max(1, zMax - zMin);
+  const scaleXY = 2.0 / spanXY;
+  const scaleZ = 2.4 / spanZ;
+
+  const u = colEnv.matSet.uniforms;
+  u.uCenter.value.set(cx, cy, cz);
+  u.uScale.value.set(scaleXY, scaleXY, scaleZ);
+  u.uOffsetX.value = offsetX;
+  u.uDoClip.value = scope === "core" ? 1.0 : 0.0;
+  u.uAltBounds.value.set(zMin, zMax);
+
+  const bxMin = (b.x[0] - cx) * scaleXY;
+  const bxMax = (b.x[1] - cx) * scaleXY;
+  const byMin = (bRaw.z[0] - cz) * scaleZ;
+  const byMax = (bRaw.z[1] - cz) * scaleZ;
+  const bzMin = -(b.y[1] - cy) * scaleXY;
+  const bzMax = -(b.y[0] - cy) * scaleXY;
+
+  u.uClipMin.value.set(bxMin, byMin, bzMin);
+  u.uClipMax.value.set(bxMax, byMax, bzMax);
+
+  const boxW = Math.max(0.01, (bxMax - bxMin) * 0.5);
+  const boxH = 1.0;
+  const boxD = Math.max(0.01, (bzMax - bzMin) * 0.5);
+
+  colEnv.boxMesh.scale.set(boxW, boxH, boxD);
+  colEnv.boxMesh.position.set(offsetX + 0.5 * (bxMin + bxMax), 0, 0.5 * (bzMin + bzMax));
+  colEnv.atmoMesh.scale.copy(colEnv.boxMesh.scale);
+  colEnv.atmoMesh.position.copy(colEnv.boxMesh.position);
+
+  // Rebuild dynamic environment details
+  disposeGroup(colEnv.dynamicGroup);
+  colEnv.activeFirstInt = null;
+  colEnv.firstIntGroup = null;
+  colEnv.firstIntRing = null;
+
+  const dyn = colEnv.dynamicGroup;
+  const widthX = Math.max(0.02, bxMax - bxMin);
+  const depthZ = Math.max(0.02, bzMax - bzMin);
+  const midX = offsetX + 0.5 * (bxMin + bxMax);
+  const midZ = 0.5 * (bzMin + bzMax);
+
+  const isObsPlane = scope === "full" || zMin <= 2000;
+  const zBase = isObsPlane ? 110.0 : zMin;
+  const wyBase = (zBase - cz) * scaleZ;
+
+  const basePlaneGeo = new THREE.PlaneGeometry(widthX, depthZ);
+  basePlaneGeo.rotateX(-Math.PI / 2);
+  const basePlaneMat = new THREE.MeshBasicMaterial({
+    color: isObsPlane ? 0x1e2c44 : 0x131d33,
+    transparent: true,
+    opacity: isObsPlane ? 0.34 : 0.22,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const basePlane = new THREE.Mesh(basePlaneGeo, basePlaneMat);
+  basePlane.position.set(midX, wyBase, midZ);
+  dyn.add(basePlane);
+
+  const hx = widthX * 0.5;
+  const hz = depthZ * 0.5;
+  const borderPts = new Float32Array([
+    midX - hx, wyBase, midZ - hz, midX + hx, wyBase, midZ - hz,
+    midX + hx, wyBase, midZ - hz, midX + hx, wyBase, midZ + hz,
+    midX + hx, wyBase, midZ + hz, midX - hx, wyBase, midZ + hz,
+    midX - hx, wyBase, midZ + hz, midX - hx, wyBase, midZ - hz,
+  ]);
+  const borderGeo = new THREE.BufferGeometry();
+  borderGeo.setAttribute("position", new THREE.BufferAttribute(borderPts, 3));
+  dyn.add(new THREE.LineSegments(borderGeo, new THREE.LineBasicMaterial({
+    color: isObsPlane ? 0xd99b52 : 0x5c82b8,
+    transparent: true,
+    opacity: isObsPlane ? 0.45 : 0.32,
+  })));
+
+  const axisX = (0 >= b.x[0] && 0 <= b.x[1]) ? 0 : cx;
+  const axisY = (0 >= b.y[0] && 0 <= b.y[1]) ? 0 : cy;
+  const axWx = offsetX + (axisX - cx) * scaleXY;
+  const axWz = -(axisY - cy) * scaleXY;
+
+  const crossPts = new Float32Array([
+    offsetX + bxMin, wyBase + 0.001, axWz, offsetX + bxMax, wyBase + 0.001, axWz,
+    axWx, wyBase + 0.001, bzMin, axWx, wyBase + 0.001, bzMax,
+  ]);
+  const crossGeo = new THREE.BufferGeometry();
+  crossGeo.setAttribute("position", new THREE.BufferAttribute(crossPts, 3));
+  dyn.add(new THREE.LineSegments(crossGeo, new THREE.LineBasicMaterial({
+    color: isObsPlane ? 0x6ea6d9 : 0x4b6a99,
+    transparent: true,
+    opacity: 0.28,
+  })));
+
+  const ringStepM = niceStep(spanXY / 7.0);
+  const maxRingWorld = Math.min(
+    Math.abs((offsetX + bxMax) - axWx), Math.abs(axWx - (offsetX + bxMin)),
+    Math.abs(bzMax - axWz), Math.abs(axWz - bzMin)
+  );
+  const ringSegments = 72;
+  const ringPositions = [];
+  const labeledRings = [];
+  for (let k = 1; k <= 6; k++) {
+    const rM = ringStepM * k;
+    const rW = rM * scaleXY;
+    if (rW > maxRingWorld * 0.98) break;
+    for (let s = 0; s < ringSegments; s++) {
+      const a0 = (s / ringSegments) * Math.PI * 2;
+      const a1 = ((s + 1) / ringSegments) * Math.PI * 2;
+      ringPositions.push(
+        axWx + Math.cos(a0) * rW, wyBase + 0.0015, axWz + Math.sin(a0) * rW,
+        axWx + Math.cos(a1) * rW, wyBase + 0.0015, axWz + Math.sin(a1) * rW
+      );
+    }
+    labeledRings.push({ rM, rW });
+  }
+  if (ringPositions.length > 0) {
+    const ringGeo = new THREE.BufferGeometry();
+    ringGeo.setAttribute("position", new THREE.Float32BufferAttribute(ringPositions, 3));
+    dyn.add(new THREE.LineSegments(ringGeo, new THREE.LineBasicMaterial({
+      color: isObsPlane ? 0x76b4e8 : 0x567aa8,
+      transparent: true,
+      opacity: 0.30,
+    })));
+    const labelIdx = labeledRings.length > 1 ? [0, labeledRings.length - 1] : [0];
+    for (const idx of labelIdx) {
+      const { rM, rW } = labeledRings[idx];
+      const sp = makeTextSprite(`r = ${formatMeters(rM)}`, "#8ec5f5", 22, 0.064);
+      sp.position.set(axWx + rW * 0.707, wyBase + 0.045, axWz + rW * 0.707);
+      dyn.add(sp);
+    }
+  }
+
+  const baseLabel = makeTextSprite(
+    isObsPlane ? "Nivel obs. · z = 110 m" : `Base núcleo · ${formatMeters(zBase)}`,
+    isObsPlane ? "#f5c27a" : "#9db8e0",
+    22,
+    0.068
+  );
+  baseLabel.position.set(offsetX + bxMax - 0.05, wyBase + 0.055, bzMax + 0.06);
+  dyn.add(baseLabel);
+
+  if (tagTitle) {
+    const topTag = makeTextSprite(tagTitle, "#ffe08a", 25, 0.088);
+    topTag.position.set(midX, 1.32, midZ);
+    dyn.add(topTag);
+  }
+
+  // Altitude scale on column A (or single column)
+  if (!sharedZBounds || offsetX <= 0) {
+    const altStep = niceStep(spanZ / 4.5);
+    const tickPts = [];
+    const zFirstTick = Math.ceil(zMin / altStep) * altStep;
+    for (let zM = zFirstTick; zM <= zMax + 1e-3; zM += altStep) {
+      const wy = (zM - cz) * scaleZ;
+      if (wy < -1.21 || wy > 1.21) continue;
+      tickPts.push(offsetX + bxMin, wy, bzMin, offsetX + bxMin - 0.055, wy, bzMin - 0.055);
+      const lbl = makeTextSprite(formatMeters(zM), "#9bb4dc", 22, 0.068);
+      lbl.position.set(offsetX + bxMin - 0.16, wy, bzMin - 0.16);
+      dyn.add(lbl);
+    }
+    if (tickPts.length > 0) {
+      const tickGeo = new THREE.BufferGeometry();
+      tickGeo.setAttribute("position", new THREE.Float32BufferAttribute(tickPts, 3));
+      dyn.add(new THREE.LineSegments(tickGeo, new THREE.LineBasicMaterial({
+        color: 0x7b98c4,
+        transparent: true,
+        opacity: 0.48,
+      })));
+    }
+  }
+
+  // First interaction marker
+  if (d.firstInteraction) {
+    const fi = d.firstInteraction;
+    const inView =
+      scope === "full" ||
+      (fi.x >= bRaw.x[0] && fi.x <= bRaw.x[1] && fi.y >= bRaw.y[0] && fi.y <= bRaw.y[1] && fi.z >= bRaw.z[0] && fi.z <= bRaw.z[1]);
+    if (inView) {
+      colEnv.activeFirstInt = fi;
+      const fg = new THREE.Group();
+      fg.position.set(offsetX + (fi.x - cx) * scaleXY, (fi.z - cz) * scaleZ, -(fi.y - cy) * scaleXY);
+
+      fg.add(new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.025, 0),
+        new THREE.MeshBasicMaterial({ color: 0x9ef7ff })
+      ));
+
+      const haloGeo = new THREE.RingGeometry(0.04, 0.056, 32);
+      haloGeo.rotateX(-Math.PI / 2);
+      const ring = new THREE.Mesh(haloGeo, new THREE.MeshBasicMaterial({
+        color: 0x6ce8ff,
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }));
+      fg.add(ring);
+
+      const fiSprite = makeTextSprite(`1ª interacción · ${formatMeters(fi.z)}`, "#9ef7ff", 22, 0.068);
+      fiSprite.position.set(0.28, 0.045, 0);
+      fg.add(fiSprite);
+
+      fg.visible = false;
+      colEnv.firstIntGroup = fg;
+      colEnv.firstIntRing = ring;
+      dyn.add(fg);
+    }
+  }
+
+  // Ground impact shockwaves
+  if (isObsPlane && d.groundImpacts.length > 0) {
+    const imps = d.groundImpacts;
+    const n = imps.length;
+    const pos = new Float32Array(n * 3);
+    const hitTime = new Float32Array(n);
+    const energy = new Float32Array(n);
+    const fam = new Float32Array(n);
+    const sp = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const p = imps[i];
+      pos[i * 3] = p[0];
+      pos[i * 3 + 1] = p[1];
+      pos[i * 3 + 2] = p[2];
+      hitTime[i] = p[3];
+      energy[i] = p[4];
+      fam[i] = p[5];
+      sp[i] = p[6];
+    }
+    const impGeo = new THREE.BufferGeometry();
+    impGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    impGeo.setAttribute("aHitTime", new THREE.BufferAttribute(hitTime, 1));
+    impGeo.setAttribute("aEnergy", new THREE.BufferAttribute(energy, 1));
+    impGeo.setAttribute("aFamily", new THREE.BufferAttribute(fam, 1));
+    impGeo.setAttribute("aSpecies", new THREE.BufferAttribute(sp, 1));
+    impGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+
+    const impPts = new THREE.Points(impGeo, colEnv.matSet.impactMaterial);
+    impPts.frustumCulled = false;
+    dyn.add(impPts);
+  }
+}
+
+function updateSpatialUniforms() {
+  const dA = datasetCache[activeKey];
+  if (!dA) return;
+  const scope = scopeSel.value;
+  const isComparing = compareKey !== "none" && datasetCache[compareKey];
+
+  if (!isComparing) {
+    configureColumnEnvironment(colEnvA, dA, scope, 0.0, null, null, null);
+  } else {
+    const dB = datasetCache[compareKey];
+    const bA = scope === "core" ? dA.bounds_core : dA.bounds_full;
+    const bB = scope === "core" ? dB.bounds_core : dB.bounds_full;
+    const spanA = Math.max(1, bA.x[1] - bA.x[0], bA.y[1] - bA.y[0]);
+    const spanB = Math.max(1, bB.x[1] - bB.x[0], bB.y[1] - bB.y[0]);
+    const sharedSpanXY = Math.max(spanA, spanB);
+    const sharedZ = [Math.min(bA.z[0], bB.z[0]), Math.max(bA.z[1], bB.z[1])];
+
+    configureColumnEnvironment(colEnvA, dA, scope, -1.26, sharedSpanXY, sharedZ, `A · ${dA.label}`);
+    configureColumnEnvironment(colEnvB, dB, scope, 1.26, sharedSpanXY, sharedZ, `B · ${dB.label}`);
+  }
+
+  needsRender = true;
+}
 
 function showBanner(html) {
   statusBanner.innerHTML = html;
@@ -351,27 +1421,32 @@ function hideBanner() {
   statusBanner.hidden = true;
 }
 
-async function loadPrimary(key) {
-  activeKey = key;
+async function fetchDatasetIfNeeded(key) {
+  if (datasetCache[key]) return datasetCache[key];
   const meta = PRIMARY_MAP[key];
+  const resolvedUrl = new URL(meta.file, window.location.href).href;
+  const resp = await fetch(meta.file);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status} (${resolvedUrl})`);
+  const text = await resp.text();
+  const ds = parseCsvToDataset(text, meta.label);
+  datasetCache[key] = ds;
+  const opt1 = primarySel.querySelector(`option[value="${key}"]`);
+  if (opt1) opt1.textContent = `${meta.label} (${ds.total.toLocaleString()} pasos)`;
+  return ds;
+}
 
-  if (datasetCache[key]) {
-    hideBanner();
-    restartAnim();
-    return;
-  }
-
+async function loadActiveSelection() {
   setPlaying(false);
-  showBanner(`Cargando <code>${meta.file}</code>…`);
+  const metaA = PRIMARY_MAP[activeKey];
+  showBanner(`Cargando <code>${metaA ? metaA.file : activeKey}</code>…`);
 
   try {
-    const resp = await fetch(meta.file);
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const text = await resp.text();
-    datasetCache[key] = parseCsvToDataset(text, meta.label);
-    const opt = primarySel.querySelector(`option[value="${key}"]`);
-    if (opt) opt.textContent = `${meta.label} (${datasetCache[key].total.toLocaleString()} pasos)`;
+    await fetchDatasetIfNeeded(activeKey);
+    if (compareKey !== "none") {
+      await fetchDatasetIfNeeded(compareKey);
+    }
     hideBanner();
+    attachAllActiveDatasets();
     restartAnim();
   } catch (err) {
     const isFileProto = window.location.protocol === "file:";
@@ -379,10 +1454,10 @@ async function loadPrimary(key) {
       <strong>No se pudo leer el CSV automáticamente</strong> (${err.message}).<br>
       ${isFileProto
         ? "Los navegadores bloquean <code>fetch()</code> al abrir archivos directamente con <code>file://</code>."
-        : "Verifica que iniciaste el servidor desde la raíz del proyecto donde está la carpeta <code>Cascadas/</code>."}
+        : "Verifica que iniciaste el servidor desde la carpeta del proyecto que contiene <code>Cascadas/</code> y <code>visor_3d/</code>."}
       <div style="margin-top:8px">
-        Puedes iniciar un servidor local en la carpeta del proyecto:<br>
-        <code>python -m http.server 8000</code> (en la raíz del proyecto) → <code>http://localhost:8000/visor_3d/</code>
+        Puedes iniciar un servidor local en <code>Datos-Simulaciones-Hackathon-CoAfina/</code>:<br>
+        <code>python -m http.server 8000</code> → <code>http://localhost:8000/visor_3d/</code>
       </div>
       <div class="banner-actions">
         <button id="bannerPickBtn" class="primary-btn">Seleccionar CSV(s) manualmente…</button>
@@ -404,6 +1479,7 @@ csvInput.onchange = async () => {
     const label = matched ? matched.label : f.name.replace(/\.csv$/i, "");
     const text = await f.text();
     datasetCache[key] = parseCsvToDataset(text, label);
+    delete geoCache[key];
     const opt = primarySel.querySelector(`option[value="${key}"]`);
     if (opt) opt.textContent = `${label} (${datasetCache[key].total.toLocaleString()} pasos)`;
     if (!firstLoadedKey) firstLoadedKey = key;
@@ -413,6 +1489,7 @@ csvInput.onchange = async () => {
   if (firstLoadedKey) {
     primarySel.value = firstLoadedKey;
     activeKey = firstLoadedKey;
+    attachAllActiveDatasets();
   }
   hideBanner();
   restartAnim();
@@ -440,243 +1517,515 @@ function setPlaying(state) {
   }
 }
 
+function flyToCamera(toPos, toTarget, duration = 550) {
+  camAnim = {
+    fromPos: camera.position.clone(),
+    toPos: toPos.clone(),
+    fromTarget: controls.target.clone(),
+    toTarget: toTarget.clone(),
+    startTs: performance.now(),
+    duration,
+  };
+  needsRender = true;
+}
+
+function computeWavefrontWorld(d, tNow, scope, sparkTail, matSet) {
+  const b = d.bounds_core;
+  let sumW = 0;
+  let sx = 0;
+  let sy = 0;
+  let sz = 0;
+
+  for (const fam of FAMILY_ORDER) {
+    if (!document.getElementById("chk_" + fam).checked) continue;
+    const meta = d.famMeta[fam];
+    const segs = d.segments[fam];
+    const endIdx = upperBound(meta.t0Arr, tNow);
+    if (endIdx <= 0) continue;
+
+    const minActiveT = tNow - Math.max(sparkTail, 1e-4);
+    const lookbackStart = Math.max(0, endIdx - 600);
+    for (let k = endIdx - 1; k >= lookbackStart; k--) {
+      const s = segs[k];
+      if (s[7] < minActiveT) continue;
+      if (scope === "core") {
+        if (Math.max(s[0], s[3]) < b.x[0] || Math.min(s[0], s[3]) > b.x[1]) continue;
+        if (Math.max(s[1], s[4]) < b.y[0] || Math.min(s[1], s[4]) > b.y[1]) continue;
+        if (Math.max(s[2], s[5]) < b.z[0] || Math.min(s[2], s[5]) > b.z[1]) continue;
+      }
+      const dt = s[7] - s[6];
+      const frac = dt <= 1e-6 ? 1.0 : Math.max(0, Math.min(1, (tNow - s[6]) / dt));
+      const px = s[0] + (s[3] - s[0]) * frac;
+      const py = s[1] + (s[4] - s[1]) * frac;
+      const pz = s[2] + (s[5] - s[2]) * frac;
+      const w = Math.max(0.01, Math.log10(Math.max(0.003, s[8]) / 0.003) + 0.25);
+      sumW += w;
+      sx += px * w;
+      sy += py * w;
+      sz += pz * w;
+    }
+  }
+
+  if (sumW === 0) {
+    let bestT = -1;
+    let bestSeg = null;
+    for (const fam of FAMILY_ORDER) {
+      if (!document.getElementById("chk_" + fam).checked) continue;
+      const meta = d.famMeta[fam];
+      const segs = d.segments[fam];
+      const endIdx = upperBound(meta.t0Arr, tNow);
+      if (endIdx > 0) {
+        const s = segs[endIdx - 1];
+        if (s[6] >= bestT) {
+          bestT = s[6];
+          bestSeg = s;
+        }
+      }
+    }
+    if (!bestSeg) return { world: new THREE.Vector3(matSet.uniforms.uOffsetX.value, 0, 0), zMeters: null };
+    sx = bestSeg[3];
+    sy = bestSeg[4];
+    sz = bestSeg[5];
+    sumW = 1;
+  }
+
+  const u = matSet.uniforms;
+  const wx = (sx / sumW - u.uCenter.value.x) * u.uScale.value.x + u.uOffsetX.value;
+  const wy = (sz / sumW - u.uCenter.value.z) * u.uScale.value.z;
+  const wz = -(sy / sumW - u.uCenter.value.y) * u.uScale.value.y;
+  return { world: new THREE.Vector3(wx, wy, wz), zMeters: sz / sumW };
+}
+
 function restartAnim() {
   progress = 0.0;
   timeline.value = "0";
+  hasFollowPos = false;
   setPlaying(true);
-  render();
+  needsRender = true;
 }
 
 function resize() {
-  const dpr = window.devicePixelRatio || 1;
-  cv.width = cv.clientWidth * dpr;
-  cv.height = cv.clientHeight * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  render();
+  const W = wrap.clientWidth || 800;
+  const H = wrap.clientHeight || 600;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(W, H, false);
+  composer.setPixelRatio(dpr);
+  composer.setSize(W, H);
+  bloomPass.resolution.set(W, H);
+  matSetA.uniforms.uPixelRatio.value = dpr;
+  matSetB.uniforms.uPixelRatio.value = dpr;
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+  needsRender = true;
 }
 window.addEventListener("resize", resize);
 
-cv.addEventListener("mousedown", e => {
-  dragging = true;
-  lastX = e.clientX;
-  lastY = e.clientY;
+controls.addEventListener("start", () => {
+  camAnim = null;
 });
-window.addEventListener("mouseup", () => { dragging = false; });
-window.addEventListener("mousemove", e => {
-  if (!dragging) return;
-  azim += (e.clientX - lastX) * 0.008;
-  elev = Math.max(-1.55, Math.min(1.55, elev + (e.clientY - lastY) * 0.008));
-  lastX = e.clientX;
-  lastY = e.clientY;
-  if (!playing) render();
+controls.addEventListener("change", () => {
+  needsRender = true;
 });
-cv.addEventListener("wheel", e => {
-  e.preventDefault();
-  zoom = Math.max(0.25, Math.min(8.0, zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
-  if (!playing) render();
-}, { passive: false });
+
+function setPresetView(mode) {
+  if (chkFollow.checked) {
+    chkFollow.checked = false;
+    hasFollowPos = false;
+  }
+  const distScale = compareKey !== "none" ? 1.48 : 1.0;
+  if (mode === "3d") {
+    flyToCamera(new THREE.Vector3(2.35 * distScale, 1.15 * distScale, 2.35 * distScale), new THREE.Vector3(0, 0, 0), 550);
+  } else if (mode === "top") {
+    flyToCamera(new THREE.Vector3(0, 3.65 * distScale, 0.001), new THREE.Vector3(0, 0, 0), 550);
+  } else {
+    flyToCamera(new THREE.Vector3(0, 0.05, 3.65 * distScale), new THREE.Vector3(0, 0, 0), 550);
+  }
+}
 
 btnPlay.onclick = () => setPlaying(!playing);
 document.getElementById("btnRestart").onclick = restartAnim;
 timeline.oninput = () => {
   progress = Number(timeline.value) / 1000.0;
   setPlaying(false);
-  render();
+  hasFollowPos = false;
+  needsRender = true;
 };
-document.getElementById("btnResetCam").onclick = () => { azim = -0.95; elev = 0.32; zoom = 1.0; render(); };
-document.getElementById("btnTop").onclick = () => { azim = 0; elev = 1.56; zoom = 1.0; render(); };
-document.getElementById("btnSide").onclick = () => { azim = 0; elev = 0; zoom = 1.0; render(); };
-primarySel.onchange = () => loadPrimary(primarySel.value);
-scopeSel.onchange = restartAnim;
+
+document.getElementById("btnResetCam").onclick = () => setPresetView("3d");
+document.getElementById("btnTop").onclick = () => setPresetView("top");
+document.getElementById("btnSide").onclick = () => setPresetView("side");
+
+primarySel.onchange = () => {
+  activeKey = primarySel.value;
+  loadActiveSelection();
+};
+compareSel.onchange = () => {
+  const wasComparing = compareKey !== "none";
+  compareKey = compareSel.value;
+  const nowComparing = compareKey !== "none";
+  if (nowComparing !== wasComparing) {
+    setPresetView("3d");
+  }
+  if (nowComparing) {
+    loadActiveSelection();
+  } else {
+    attachAllActiveDatasets();
+    restartAnim();
+  }
+};
+scopeSel.onchange = () => {
+  hasFollowPos = false;
+  updateSpatialUniforms();
+  restartAnim();
+};
 colorModeSel.onchange = () => {
-  energyLegend.style.display = colorModeSel.value === "energy" ? "block" : "none";
-  if (!playing) render();
+  const mode = colorModeSel.value;
+  const modeVal = mode === "energy" ? 0.0 : (mode === "family" ? 1.0 : 2.0);
+  energyLegend.style.display = mode === "energy" ? "block" : "none";
+  speciesLegend.hidden = mode !== "species";
+  matSetA.uniforms.uColorMode.value = modeVal;
+  matSetB.uniforms.uColorMode.value = modeVal;
+  needsRender = true;
 };
-for (const id of ["chk_em", "chk_mu", "chk_hd", "chkSparks"]) {
-  document.getElementById(id).onchange = () => { if (!playing) render(); };
-}
-
-function project(x, y, z, cx, cy, cz, scaleXY, scaleZ, W, H) {
-  const nx = (x - cx) * scaleXY;
-  const ny = (y - cy) * scaleXY;
-  const nz = (z - cz) * scaleZ;
-  const ca = Math.cos(azim);
-  const sa = Math.sin(azim);
-  const ce = Math.cos(elev);
-  const se = Math.sin(elev);
-  const x1 = nx * ca - ny * sa;
-  const y1 = nx * sa + ny * ca;
-  const y2 = y1 * ce - nz * se;
-  const z2 = y1 * se + nz * ce;
-  const fov = 3.2;
-  const d = Math.max(0.25, fov + y2);
-  const p = fov / d;
-  const pxScale = Math.min(W, H) * 0.36 * zoom;
-  return [W * 0.5 + x1 * p * pxScale, H * 0.52 - z2 * p * pxScale];
-}
-
-function drawLineBatch(coords, strokeStyle, lw) {
-  if (coords.length === 0) return;
-  ctx.strokeStyle = strokeStyle;
-  ctx.lineWidth = lw;
-  ctx.beginPath();
-  for (let j = 0; j < coords.length; j += 4) {
-    ctx.moveTo(coords[j], coords[j + 1]);
-    ctx.lineTo(coords[j + 2], coords[j + 3]);
-  }
-  ctx.stroke();
-}
-
-function drawSparkBatch(sp, fillStyle, r) {
-  if (sp.length === 0) return;
-  ctx.fillStyle = fillStyle;
-  for (let j = 0; j < sp.length; j += 2) {
-    ctx.fillRect(sp[j] - r * 0.5, sp[j + 1] - r * 0.5, r, r);
-  }
-}
-
-function render() {
-  const W = cv.clientWidth;
-  const H = cv.clientHeight;
-  ctx.clearRect(0, 0, W, H);
-
+chkSparks.onchange = () => {
+  const val = chkSparks.checked ? 1.0 : 0.0;
+  matSetA.uniforms.uShowSparks.value = val;
+  matSetB.uniforms.uShowSparks.value = val;
+  needsRender = true;
+};
+chkEnv.onchange = () => {
+  envGroup.visible = chkEnv.checked;
+  needsRender = true;
+};
+chkFollow.onchange = () => {
   const d = datasetCache[activeKey];
   if (!d) return;
-
-  const scope = scopeSel.value;
-  const colorMode = colorModeSel.value;
-  const b = scope === "core" ? d.bounds_core : d.bounds_full;
-  const cx = 0.5 * (b.x[0] + b.x[1]);
-  const cy = 0.5 * (b.y[0] + b.y[1]);
-  const cz = 0.5 * (b.z[0] + b.z[1]);
-  const spanXY = Math.max(1, b.x[1] - b.x[0], b.y[1] - b.y[0]);
-  const spanZ = Math.max(1, b.z[1] - b.z[0]);
-  const scaleXY = 2.0 / spanXY;
-  const scaleZ = 2.4 / spanZ;
-
-  const xs = b.x;
-  const ys = b.y;
-  const zs = b.z;
-  const corners = [
-    [xs[0], ys[0], zs[0]], [xs[1], ys[0], zs[0]], [xs[1], ys[1], zs[0]], [xs[0], ys[1], zs[0]],
-    [xs[0], ys[0], zs[1]], [xs[1], ys[0], zs[1]], [xs[1], ys[1], zs[1]], [xs[0], ys[1], zs[1]],
-  ].map(pt => project(pt[0], pt[1], pt[2], cx, cy, cz, scaleXY, scaleZ, W, H));
-  const edges = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
-  ctx.strokeStyle = "rgba(217,207,195,0.20)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (const [i, j] of edges) {
-    ctx.moveTo(corners[i][0], corners[i][1]);
-    ctx.lineTo(corners[j][0], corners[j][1]);
+  if (chkFollow.checked) {
+    const scope = scopeSel.value;
+    const tNow = progressToTimeUs(progress, d, scope);
+    const tSpan = Math.max(1e-3, scope === "core" ? (d.t_core[1] - d.t_core[0]) : d.t_full[2]);
+    const wf = computeWavefrontWorld(d, tNow, scope, tSpan * 0.025, matSetA).world;
+    followSmoothed.copy(wf);
+    hasFollowPos = true;
+    const dir = camera.position.clone().sub(controls.target);
+    const dist = Math.min(Math.max(dir.length(), 0.7), 1.65);
+    if (dir.lengthSq() < 1e-6) dir.set(1, 0.45, 1);
+    dir.normalize().multiplyScalar(dist);
+    flyToCamera(wf.clone().add(dir), wf, 500);
+  } else {
+    hasFollowPos = false;
+    const offset = camera.position.clone().sub(controls.target);
+    const dist = Math.max(offset.length(), 2.8);
+    offset.normalize().multiplyScalar(dist);
+    flyToCamera(offset, new THREE.Vector3(0, 0, 0), 500);
   }
-  ctx.stroke();
+};
+chkOrbit.onchange = () => {
+  controls.autoRotate = chkOrbit.checked;
+  needsRender = true;
+};
+bloomSlider.oninput = () => {
+  bloomPass.strength = Number(bloomSlider.value);
+  needsRender = true;
+};
+for (const id of ["chk_em", "chk_mu", "chk_hd"]) {
+  document.getElementById(id).onchange = syncVisibility;
+}
 
-  if (zs[0] <= 2000) {
-    const g = [
-      [xs[0], ys[0], 110], [xs[1], ys[0], 110], [xs[1], ys[1], 110], [xs[0], ys[1], 110],
-    ].map(pt => project(pt[0], pt[1], pt[2], cx, cy, cz, scaleXY, scaleZ, W, H));
-    ctx.fillStyle = "rgba(180,150,110,0.10)";
-    ctx.beginPath();
-    ctx.moveTo(g[0][0], g[0][1]);
-    for (let i = 1; i < 4; i++) ctx.lineTo(g[i][0], g[i][1]);
-    ctx.closePath();
-    ctx.fill();
+function toggleHudVisibility() {
+  const hidden = document.body.classList.toggle("hud-hidden");
+  hudRestoreBtn.hidden = !hidden;
+}
+btnToggleHud.onclick = toggleHudVisibility;
+hudRestoreBtn.onclick = toggleHudVisibility;
+
+window.addEventListener("keydown", e => {
+  const tag = document.activeElement?.tagName;
+  if (tag === "SELECT" || tag === "TEXTAREA" || (tag === "INPUT" && document.activeElement.type !== "checkbox")) {
+    return;
   }
+  if (e.code === "Space") {
+    e.preventDefault();
+    setPlaying(!playing);
+  } else if (e.key === "r" || e.key === "R") {
+    restartAnim();
+  } else if (e.key === "f" || e.key === "F") {
+    chkFollow.checked = !chkFollow.checked;
+    chkFollow.onchange();
+  } else if (e.key === "o" || e.key === "O") {
+    chkOrbit.checked = !chkOrbit.checked;
+    chkOrbit.onchange();
+  } else if (e.key === "h" || e.key === "H") {
+    toggleHudVisibility();
+  } else if (e.key === "1") {
+    setPresetView("3d");
+  } else if (e.key === "2") {
+    setPresetView("top");
+  } else if (e.key === "3") {
+    setPresetView("side");
+  }
+});
 
-  const tNow = progressToTimeUs(progress, d, scope);
-  const tSpan = Math.max(1e-3, scope === "core" ? (d.t_core[1] - d.t_core[0]) : d.t_full[2]);
-  const sparkTail = tSpan * 0.015;
-  const clipBox = scope === "core";
-  const showSparks = chkSparks.checked;
-  const isEnergy = colorMode === "energy";
-
-  let builtCount = 0;
+function sampleColumnStats(d, tNow, scope, sparkTail, showSparks) {
+  let visibleSegs = 0;
   let activeTips = 0;
   let maxVisibleE = 0;
 
-  const binLines = isEnergy ? Array.from({ length: N_EBINS }, () => []) : null;
-  const binSparks = isEnergy ? Array.from({ length: N_EBINS }, () => []) : null;
-
   for (const fam of FAMILY_ORDER) {
     if (!document.getElementById("chk_" + fam).checked) continue;
-    const segs = d.segments[fam];
-    const famLines = isEnergy ? null : [];
-    const famSparks = isEnergy ? null : [];
-
-    for (let i = 0; i < segs.length; i++) {
-      const s = segs[i];
-      const t0 = s[6];
-      const t1 = s[7];
-      if (t0 > tNow) break;
-      if (clipBox) {
-        if (Math.max(s[0], s[3]) < xs[0] || Math.min(s[0], s[3]) > xs[1]) continue;
-        if (Math.max(s[1], s[4]) < ys[0] || Math.min(s[1], s[4]) > ys[1]) continue;
-        if (Math.max(s[2], s[5]) < zs[0] || Math.min(s[2], s[5]) > zs[1]) continue;
-      }
-      let ex = s[3];
-      let ey = s[4];
-      let ez = s[5];
-      let isActive = false;
-      if (t1 > tNow && t1 > t0) {
-        const frac = (tNow - t0) / (t1 - t0);
-        ex = s[0] + (s[3] - s[0]) * frac;
-        ey = s[1] + (s[4] - s[1]) * frac;
-        ez = s[2] + (s[5] - s[2]) * frac;
-        isActive = true;
-      } else if (tNow - t1 <= sparkTail && progress < 1.0) {
-        isActive = true;
-      }
-      const a = project(s[0], s[1], s[2], cx, cy, cz, scaleXY, scaleZ, W, H);
-      const bPt = project(ex, ey, ez, cx, cy, cz, scaleXY, scaleZ, W, H);
-      const eVal = s[8];
-      if (eVal > maxVisibleE) maxVisibleE = eVal;
-      builtCount++;
-
-      if (isEnergy) {
-        const bi = energyToBin(eVal);
-        binLines[bi].push(a[0], a[1], bPt[0], bPt[1]);
-        if (showSparks && isActive) {
-          binSparks[bi].push(bPt[0], bPt[1]);
-          activeTips++;
-        }
+    const meta = d.famMeta[fam];
+    const endIdx = upperBound(meta.t0Arr, tNow);
+    if (endIdx > 0) {
+      const i = endIdx - 1;
+      if (scope === "core") {
+        visibleSegs += meta.prefixCoreCount[i];
+        if (meta.prefixCoreMaxE[i] > maxVisibleE) maxVisibleE = meta.prefixCoreMaxE[i];
       } else {
-        famLines.push(a[0], a[1], bPt[0], bPt[1]);
-        if (showSparks && isActive) {
-          famSparks.push(bPt[0], bPt[1]);
-          activeTips++;
+        visibleSegs += endIdx;
+        if (meta.prefixMaxE[i] > maxVisibleE) maxVisibleE = meta.prefixMaxE[i];
+      }
+
+      if (showSparks) {
+        const minActiveT = tNow - sparkTail;
+        const segs = d.segments[fam];
+        const b = d.bounds_core;
+        const lookbackStart = Math.max(0, endIdx - 4000);
+        for (let k = endIdx - 1; k >= lookbackStart; k--) {
+          if (meta.t1Arr[k] >= minActiveT) {
+            if (scope === "core") {
+              const s = segs[k];
+              if (Math.max(s[0], s[3]) < b.x[0] || Math.min(s[0], s[3]) > b.x[1]) continue;
+              if (Math.max(s[1], s[4]) < b.y[0] || Math.min(s[1], s[4]) > b.y[1]) continue;
+              if (Math.max(s[2], s[5]) < b.z[0] || Math.min(s[2], s[5]) > b.z[1]) continue;
+            }
+            activeTips++;
+          }
         }
       }
     }
+  }
+  return { visibleSegs, activeTips, maxVisibleE };
+}
 
-    if (!isEnergy) {
-      drawLineBatch(famLines, FAMILY_STYLES[fam].color, FAMILY_STYLES[fam].lw);
-      if (showSparks) drawSparkBatch(famSparks, FAMILY_STYLES[fam].spark, fam === "em" ? 1.8 : 2.6);
+function getProfileTotals(grid, tNow, enabledFams) {
+  const sIdx = Math.max(0, Math.min(N_T_SLICES - 1, Math.floor(((tNow - grid.tMin) / (grid.tMax - grid.tMin)) * (N_T_SLICES - 1))));
+  const base = sIdx * N_Z_BINS * 3;
+  const totals = new Float32Array(N_Z_BINS);
+  let maxVal = 1;
+  let peakBin = -1;
+  let peakVal = 0;
+
+  for (let z = 0; z < N_Z_BINS; z++) {
+    let sum = 0;
+    for (let f = 0; f < 3; f++) {
+      if (enabledFams[f]) sum += grid.bins[base + z * 3 + f];
+    }
+    totals[z] = sum;
+    if (sum > maxVal) maxVal = sum;
+    if (sum > peakVal) {
+      peakVal = sum;
+      peakBin = z;
     }
   }
+  return { totals, maxVal, peakBin, peakVal };
+}
 
-  if (isEnergy) {
-    for (let bi = 0; bi < N_EBINS; bi++) {
-      drawLineBatch(binLines[bi], ENERGY_BINS[bi].stroke, ENERGY_BINS[bi].lw);
-    }
-    if (showSparks) {
-      for (let bi = 0; bi < N_EBINS; bi++) {
-        drawSparkBatch(binSparks[bi], ENERGY_BINS[bi].spark, ENERGY_BINS[bi].rSpark);
-      }
-    }
+function drawLongitudinalProfile(dA, tA, dB, tB, scope, frontZA) {
+  const W = 224;
+  const H = 112;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pw = Math.round(W * dpr);
+  const ph = Math.round(H * dpr);
+  if (profileCv.width !== pw || profileCv.height !== ph) {
+    profileCv.width = pw;
+    profileCv.height = ph;
+  }
+  profileCtx.setTransform(pw / W, 0, 0, ph / H, 0, 0);
+  profileCtx.clearRect(0, 0, W, H);
+
+  const zMin = matSetA.uniforms.uAltBounds.value.x;
+  const zMax = matSetA.uniforms.uAltBounds.value.y;
+  const zSpan = Math.max(1, zMax - zMin);
+  const padL = 42;
+  const padR = 8;
+  const padT = 8;
+  const padB = 10;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const enabledFams = FAMILY_ORDER.map(f => document.getElementById("chk_" + f).checked);
+
+  // Subtle horizontal altitude guides
+  profileCtx.strokeStyle = "rgba(130, 155, 200, 0.16)";
+  profileCtx.lineWidth = 1;
+  profileCtx.fillStyle = "#8ea3c7";
+  profileCtx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+  profileCtx.textAlign = "right";
+  profileCtx.textBaseline = "middle";
+  for (const frac of [0, 0.5, 1.0]) {
+    const y = padT + (1.0 - frac) * plotH;
+    profileCtx.beginPath();
+    profileCtx.moveTo(padL, y);
+    profileCtx.lineTo(W - padR, y);
+    profileCtx.stroke();
+    profileCtx.fillText(formatMeters(zMin + frac * zSpan), padL - 5, y);
   }
 
-  timeReadout.textContent = `t = ${tNow.toFixed(1)} µs`;
-  const c = d.counts;
-  const eTxt = maxVisibleE > 0 ? ` · E máx: ${formatEnergy(maxVisibleE)}` : "";
-  statsEl.textContent = `Visibles: ${builtCount.toLocaleString()} · Puntas activas: ${activeTips}${eTxt} · EM ${c.em[0]}/${c.em[1]} · μ ${c.mu[0]}/${c.mu[1]} · hd ${c.hd[0]}/${c.hd[1]}`;
+  const gridA = getLongitudinalGrid(dA, scope, zMin, zMax);
+  const resA = getProfileTotals(gridA, tA, enabledFams);
+  let resB = null;
+  let globalMax = resA.maxVal;
+  if (dB) {
+    const gridB = getLongitudinalGrid(dB, scope, zMin, zMax);
+    resB = getProfileTotals(gridB, tB, enabledFams);
+    globalMax = Math.max(globalMax, resB.maxVal);
+  }
+
+  const drawCurve = (totals, strokeColor, fillColor) => {
+    profileCtx.beginPath();
+    profileCtx.moveTo(padL, padT + plotH);
+    for (let z = 0; z < N_Z_BINS; z++) {
+      const y = padT + (1.0 - (z + 0.5) / N_Z_BINS) * plotH;
+      const x = padL + (totals[z] / globalMax) * plotW;
+      profileCtx.lineTo(x, y);
+    }
+    profileCtx.lineTo(padL, padT);
+    if (fillColor) {
+      profileCtx.fillStyle = fillColor;
+      profileCtx.fill();
+    }
+    profileCtx.beginPath();
+    for (let z = 0; z < N_Z_BINS; z++) {
+      const y = padT + (1.0 - (z + 0.5) / N_Z_BINS) * plotH;
+      const x = padL + (totals[z] / globalMax) * plotW;
+      if (z === 0) profileCtx.moveTo(x, y);
+      else profileCtx.lineTo(x, y);
+    }
+    profileCtx.strokeStyle = strokeColor;
+    profileCtx.lineWidth = 1.8;
+    profileCtx.stroke();
+  };
+
+  drawCurve(resA.totals, "#ffbe55", "rgba(255, 190, 85, 0.16)");
+  if (resB) {
+    drawCurve(resB.totals, "#4dd9ff", "rgba(77, 217, 255, 0.12)");
+  }
+
+  // Wavefront current altitude line
+  if (frontZA !== null && frontZA >= zMin && frontZA <= zMax) {
+    const fy = padT + (1.0 - (frontZA - zMin) / zSpan) * plotH;
+    profileCtx.save();
+    profileCtx.setLineDash([3, 3]);
+    profileCtx.strokeStyle = "rgba(158, 247, 255, 0.8)";
+    profileCtx.lineWidth = 1;
+    profileCtx.beginPath();
+    profileCtx.moveTo(padL, fy);
+    profileCtx.lineTo(W - padR, fy);
+    profileCtx.stroke();
+    profileCtx.restore();
+  }
+
+  if (resA.peakVal > 0) {
+    const zPeakA = zMin + ((resA.peakBin + 0.5) / N_Z_BINS) * zSpan;
+    if (resB && resB.peakVal > 0) {
+      const zPeakB = zMin + ((resB.peakBin + 0.5) / N_Z_BINS) * zSpan;
+      profilePeak.textContent = `Xmáx: ${formatMeters(zPeakA)} / ${formatMeters(zPeakB)}`;
+    } else {
+      profilePeak.textContent = `Xmáx: ${formatMeters(zPeakA)}`;
+    }
+  } else {
+    profilePeak.textContent = "";
+  }
+}
+
+function updateColumnRuntime(colEnv, d, tNow, tSpan, sparkTail, showSparks) {
+  const u = colEnv.matSet.uniforms;
+  u.uTime.value = tNow;
+  u.uProgress.value = progress;
+  u.uSparkTail.value = sparkTail;
+  u.uTrailDecay.value = tSpan * 0.09;
+  u.uImpactDur.value = Math.max(0.25, tSpan * 0.14);
+
+  if (colEnv.firstIntGroup && colEnv.activeFirstInt) {
+    const appeared = tNow >= colEnv.activeFirstInt.t;
+    colEnv.firstIntGroup.visible = appeared;
+    if (appeared && colEnv.firstIntRing) {
+      const pulse = 1.0 + 0.25 * Math.sin((tNow - colEnv.activeFirstInt.t) * 0.12);
+      colEnv.firstIntRing.scale.set(pulse, pulse, pulse);
+    }
+  }
+}
+
+function getCompareTimes(dA, dB, scope) {
+  if (!dB) {
+    const tA = progressToTimeUs(progress, dA, scope);
+    const tSpanA = Math.max(1e-3, scope === "core" ? (dA.t_core[1] - dA.t_core[0]) : dA.t_full[2]);
+    return { tA, tSpanA, tB: 0, tSpanB: 1 };
+  }
+  if (scope === "full") {
+    const tMax = Math.max(dA.t_full[2], dB.t_full[2], 0.1);
+    const tBranch = Math.min(dA.t_full[1] || tMax * 0.15, dB.t_full[1] || tMax * 0.15);
+    let tCommon;
+    if (tBranch <= 0 || tBranch >= tMax) {
+      tCommon = progress * tMax;
+    } else if (progress <= 0.15) {
+      tCommon = (progress / 0.15) * tBranch;
+    } else {
+      tCommon = tBranch + ((progress - 0.15) / 0.85) * (tMax - tBranch);
+    }
+    return { tA: tCommon, tSpanA: tMax, tB: tCommon, tSpanB: tMax };
+  }
+  const tA = progressToTimeUs(progress, dA, "core");
+  const tSpanA = Math.max(1e-3, dA.t_core[1] - dA.t_core[0]);
+  const tB = progressToTimeUs(progress, dB, "core");
+  const tSpanB = Math.max(1e-3, dB.t_core[1] - dB.t_core[0]);
+  return { tA, tSpanA, tB, tSpanB };
+}
+
+function updateFrameAndHud() {
+  const dA = datasetCache[activeKey];
+  if (!dA) return;
+  const scope = scopeSel.value;
+  const isComparing = compareKey !== "none" && datasetCache[compareKey];
+  const dB = isComparing ? datasetCache[compareKey] : null;
+
+  const { tA, tSpanA, tB, tSpanB } = getCompareTimes(dA, dB, scope);
+  const sparkTailA = tSpanA * 0.018;
+  const sparkTailB = tSpanB * 0.018;
+  const showSparks = chkSparks.checked && progress < 0.999;
+
+  updateColumnRuntime(colEnvA, dA, tA, tSpanA, sparkTailA, showSparks);
+  const stA = sampleColumnStats(dA, tA, scope, sparkTailA, showSparks);
+
+  if (dB) {
+    updateColumnRuntime(colEnvB, dB, tB, tSpanB, sparkTailB, showSparks);
+    const stB = sampleColumnStats(dB, tB, scope, sparkTailB, showSparks);
+    timeReadout.textContent = scope === "full"
+      ? `t = ${tA.toFixed(1)} µs`
+      : `A ${tA.toFixed(1)} · B ${tB.toFixed(1)} µs`;
+    statsEl.textContent = `A (${dA.label}): ${stA.visibleSegs.toLocaleString()} vs B (${dB.label}): ${stB.visibleSegs.toLocaleString()} · Puntas: ${(stA.activeTips + stB.activeTips).toLocaleString()}`;
+  } else {
+    timeReadout.textContent = `t = ${tA.toFixed(1)} µs`;
+    const c = dA.counts;
+    const eTxt = stA.maxVisibleE > 0 ? ` · E máx: ${formatEnergy(stA.maxVisibleE)}` : "";
+    statsEl.textContent = `Visibles: ${stA.visibleSegs.toLocaleString()} · Puntas activas: ${stA.activeTips.toLocaleString()}${eTxt} · EM ${c.em.toLocaleString()} · μ ${c.mu.toLocaleString()} · hd ${c.hd.toLocaleString()}`;
+  }
+
+  const wfA = computeWavefrontWorld(dA, tA, scope, sparkTailA, matSetA);
+  drawLongitudinalProfile(dA, tA, dB, tB, scope, wfA.zMeters);
 }
 
 function tick(ts) {
-  if (playing && datasetCache[activeKey]) {
+  const dt = lastTickTs !== null ? Math.min(0.1, (ts - lastTickTs) / 1000.0) : 0.016;
+  lastTickTs = ts;
+
+  const dA = datasetCache[activeKey];
+  if (playing && dA) {
     if (lastFrameTs !== null) {
-      const dt = Math.min(0.1, (ts - lastFrameTs) / 1000.0);
+      const fdt = Math.min(0.1, (ts - lastFrameTs) / 1000.0);
       const speed = Number(speedSel.value);
-      progress += (dt * speed) / BASE_DURATION_SEC;
+      progress += (fdt * speed) / BASE_DURATION_SEC;
       if (progress >= 1.0) {
         progress = 1.0;
         setPlaying(false);
@@ -684,13 +2033,50 @@ function tick(ts) {
       timeline.value = String(Math.round(progress * 1000));
     }
     lastFrameTs = ts;
-    render();
+    needsRender = true;
   } else {
     lastFrameTs = null;
   }
+
+  if (camAnim) {
+    const rawT = Math.min(1.0, (ts - camAnim.startTs) / camAnim.duration);
+    const ease = 1.0 - Math.pow(1.0 - rawT, 3);
+    camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
+    controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+    if (rawT >= 1.0) camAnim = null;
+    needsRender = true;
+  } else if (chkFollow.checked && dA) {
+    const scope = scopeSel.value;
+    const isComparing = compareKey !== "none" && datasetCache[compareKey];
+    const dB = isComparing ? datasetCache[compareKey] : null;
+    const { tA, tSpanA } = getCompareTimes(dA, dB, scope);
+    const wf = computeWavefrontWorld(dA, tA, scope, tSpanA * 0.025, matSetA).world;
+    if (!hasFollowPos) {
+      followSmoothed.copy(wf);
+      hasFollowPos = true;
+    } else {
+      followSmoothed.lerp(wf, 1.0 - Math.exp(-8.5 * dt));
+    }
+    const delta = followSmoothed.clone().sub(controls.target);
+    if (delta.lengthSq() > 1e-8) {
+      controls.target.add(delta);
+      camera.position.add(delta);
+      needsRender = true;
+    }
+  }
+
+  const moved = controls.update();
+  if (moved) needsRender = true;
+
+  if (needsRender) {
+    updateFrameAndHud();
+    composer.render();
+    needsRender = false;
+  }
+
   requestAnimationFrame(tick);
 }
 
 resize();
-loadPrimary("gamma");
+loadActiveSelection();
 requestAnimationFrame(tick);
