@@ -1,0 +1,23 @@
+﻿campo,valor,lectura_es
+primary,carbono,carbono
+primary,gamma,fotón
+primary,helio,helio
+primary,hierro,hierro
+primary,oxigeno,oxígeno
+primary,proton,protón
+primary,silicio,silicio
+species,antineutron,antineutron
+species,antiproton,antiproton
+species,electron,electrón
+species,gamma,fotón
+species,kaon_plus,kaón positivo
+species,muon_minus,muón negativo
+species,muon_plus,muón positivo
+species,neutron,neutrón
+species,pion_minus,pión negativo
+species,pion_plus,pión positivo
+species,positron,positrón
+species,proton,protón
+particle_group,electromagnetic,electromagnética
+particle_group,hadron,hadrón
+particle_group,muon,muón

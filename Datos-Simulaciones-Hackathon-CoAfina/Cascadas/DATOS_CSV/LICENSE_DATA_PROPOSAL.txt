@@ -1,0 +1,15 @@
+BORRADOR — PROPUESTA PENDIENTE DE ADOPCION POR LOS TITULARES
+
+Licencia propuesta para los datos simulados: Creative Commons Attribution
+4.0 International (CC BY 4.0).
+
+Antes de adoptarla, los titulares deben:
+
+1. definir el nombre exacto de la persona o institucion a la que se atribuye;
+2. confirmar que las condiciones de CORSIKA y de los modelos fisicos permiten
+   la distribucion prevista de las salidas;
+3. incluir el texto o enlace oficial de CC BY 4.0 en la publicacion;
+4. indicar que son simulaciones y citar version, configuracion y procedencia.
+
+Esta nota no concede por si sola una licencia ni sustituye una revision legal
+o institucional.

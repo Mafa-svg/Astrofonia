@@ -1,0 +1,248 @@
+﻿tabla,columna_csv,columna_fuente_o_calculo,unidad_o_tipo,procedencia,significado
+condiciones,id_condicion,condition_id,texto,clave del dataset,Identifica un conjunto de parámetros iniciales comunes.
+condiciones,primaria,primary,categoría,"configuración, cabecera o registro de ejecución según el significado",Especie programada en la tarjeta. Las categorías físicas tienen glosario en categorias.csv.
+condiciones,codigo_primaria,primary_code,código CORSIKA,"configuración, cabecera o registro de ejecución según el significado",Identificador de especie de la tarjeta. Para núcleos se utiliza 100×A + Z.
+condiciones,numero_masico,mass_number,nucleones,"configuración, cabecera o registro de ejecución según el significado","Número A de nucleones del núcleo primario, cuando corresponde."
+condiciones,numero_carga,charge_number,cargas elementales,"configuración, cabecera o registro de ejecución según el significado",Número Z de la primaria.
+condiciones,energia_total_GeV,energy_total_GeV,GeV,"configuración, cabecera o registro de ejecución según el significado","En condiciones es la energía total solicitada de la primaria. En llegadas es la energía total de la partícula individual, calculada con su momento y una masa verificada."
+condiciones,cenit_grados,zenith_deg,°,"configuración, cabecera o registro de ejecución según el significado",Inclinación solicitada respecto de la vertical descendente.
+condiciones,energia_por_nucleon_GeV,energy_per_nucleon_GeV,GeV/nucleón,"configuración, cabecera o registro de ejecución según el significado",Energía total solicitada del núcleo dividida por su número A. Sólo se define para primarias con nucleones.
+condiciones,tratamiento_nuclear_segun_listado,nuclear_treatment_from_log,categoría,"configuración, cabecera o registro de ejecución según el significado",Tratamiento del núcleo que documentan los listados de esta condición. Distingue superposición simple y régimen nuclear de alta energía. Para fotones y protones figura como no aplicable.
+condiciones,azimut_grados,azimuth_deg,°,"configuración, cabecera o registro de ejecución según el significado",Dirección horizontal solicitada. El eje de referencia figura en la configuración.
+condiciones,modelo_atmosfera,atmosphere_model_id,código CORSIKA,"configuración, cabecera o registro de ejecución según el significado",Modelo atmosférico seleccionado.
+condiciones,altura_observacion_m_snm,observation_level_m_asl,m sobre nivel del mar,"configuración, cabecera o registro de ejecución según el significado",Altura del nivel de observación.
+corridas,etapa,stage,categoría,"configuración, cabecera o registro de ejecución según el significado",Etapa de la campaña en la que se generó la corrida.
+corridas,indice_condicion,condition_index,entero,"configuración, cabecera o registro de ejecución según el significado",Posición de la condición en la matriz de simulación.
+corridas,indice_bloque,block_index,entero,"configuración, cabecera o registro de ejecución según el significado",Número de bloque en la condición.
+corridas,cascadas_solicitadas,n_showers,eventos,"configuración, cabecera o registro de ejecución según el significado",Cantidad de cascadas pedidas en la tarjeta.
+corridas,numero_corrida,run_number,entero,"configuración, cabecera o registro de ejecución según el significado",Número original de corrida solicitado a CORSIKA.
+corridas,numero_primer_evento,first_event_number,entero,"configuración, cabecera o registro de ejecución según el significado",Primer número de evento solicitado al simulador.
+corridas,replica,replicate,texto,"configuración, cabecera o registro de ejecución según el significado",Identificador adicional cuando se repite una corrida como control.
+corridas,id_condicion,condition_id,texto,clave del dataset,Identifica un conjunto de parámetros iniciales comunes.
+corridas,id_corrida,run_id,texto,clave del dataset,Identifica el bloque de simulación al que pertenece un evento.
+corridas,estado,status,categoría,"configuración, cabecera o registro de ejecución según el significado",Resultado de ejecución o estado de integridad del evento.
+corridas,codigo_salida,exit_code,entero,"configuración, cabecera o registro de ejecución según el significado",Código de terminación del proceso.
+corridas,inicio_UTC,started_utc,fecha UTC,"configuración, cabecera o registro de ejecución según el significado",Inicio de ejecución en el reloj civil.
+corridas,fin_UTC,finished_utc,fecha UTC,"configuración, cabecera o registro de ejecución según el significado",Fin de ejecución en el reloj civil.
+corridas,duracion_ejecucion_s,wall_seconds,s,"configuración, cabecera o registro de ejecución según el significado",Tiempo de ejecución del bloque.
+corridas,memoria_maxima_MiB,peak_memory_mib,MiB,"configuración, cabecera o registro de ejecución según el significado",Máximo de memoria observado en los muestreos.
+corridas,muestras_memoria,memory_samples,muestras,"configuración, cabecera o registro de ejecución según el significado",Número de observaciones de memoria.
+corridas,ruta_tarjeta,card_path,ruta,"configuración, cabecera o registro de ejecución según el significado",Ruta de la tarjeta relativa a la raíz del proyecto técnico.
+corridas,ruta_log,log_path,ruta,"configuración, cabecera o registro de ejecución según el significado",Ruta del registro de consola del simulador.
+corridas,ruta_binario,raw_path,ruta,"configuración, cabecera o registro de ejecución según el significado",Ruta de la salida DAT de partículas.
+corridas,ruta_longitudinal,longitudinal_path,ruta,"configuración, cabecera o registro de ejecución según el significado",Ruta de la salida original .long.
+corridas,bytes_binario,raw_bytes,bytes,"configuración, cabecera o registro de ejecución según el significado",Tamaño del DAT.
+corridas,bytes_longitudinal,longitudinal_bytes,bytes,"configuración, cabecera o registro de ejecución según el significado",Tamaño del archivo .long.
+corridas,bytes_log,log_bytes,bytes,"configuración, cabecera o registro de ejecución según el significado",Tamaño del registro de consola.
+corridas,sha256_binario,raw_sha256,SHA-256,"configuración, cabecera o registro de ejecución según el significado",Huella digital del DAT.
+corridas,sha256_longitudinal,longitudinal_sha256,SHA-256,"configuración, cabecera o registro de ejecución según el significado",Huella digital del .long.
+corridas,sha256_tarjeta,card_sha256,SHA-256,"configuración, cabecera o registro de ejecución según el significado",Huella digital de la tarjeta de entrada.
+corridas,imagen,image,texto,"configuración, cabecera o registro de ejecución según el significado",Imagen del contenedor utilizada.
+corridas,id_imagen,image_id,texto,"configuración, cabecera o registro de ejecución según el significado",Identificador de la imagen local utilizada.
+corridas,ejecutable,executable,ruta,"configuración, cabecera o registro de ejecución según el significado",Ruta al ejecutable dentro del contenedor.
+corridas,accion_reanudacion,resume_action,categoría,"configuración, cabecera o registro de ejecución según el significado",Indica cómo se produjo o recuperó el bloque.
+corridas,ruta_primera_interaccion,primera_path,ruta,"configuración, cabecera o registro de ejecución según el significado",Ruta del original OUTFILE por corrida dentro del ZIP técnico.
+corridas,sha256_primera_interaccion,primera_sha256,SHA-256,"configuración, cabecera o registro de ejecución según el significado",Huella del archivo original OUTFILE. También existe para un archivo de longitud cero.
+corridas,bytes_primera_interaccion,primera_bytes,bytes,"configuración, cabecera o registro de ejecución según el significado",Tamaño del archivo OUTFILE. Un archivo vacío aporta información sobre la cobertura del registro.
+corridas,primaria_solicitada,primary_requested,categoría,"configuración, cabecera o registro de ejecución según el significado",Especie programada.
+corridas,codigo_primaria_solicitado,primary_code_requested,código CORSIKA,"configuración, cabecera o registro de ejecución según el significado",Código solicitado para la primaria.
+corridas,energia_total_solicitada_GeV,energy_total_requested_GeV,GeV,"configuración, cabecera o registro de ejecución según el significado",Energía total solicitada para la primaria completa.
+corridas,cenit_solicitado_grados,zenith_requested_deg,°,"configuración, cabecera o registro de ejecución según el significado",Inclinación programada respecto de la vertical descendente.
+corridas,azimut_solicitado_grados,azimuth_requested_deg,°,"configuración, cabecera o registro de ejecución según el significado",Azimut programado.
+corridas,version_corsika,corsika_version,texto,"configuración, cabecera o registro de ejecución según el significado",Versión utilizada para el lote.
+corridas,modelo_alta_energia,high_energy_model,texto,"configuración, cabecera o registro de ejecución según el significado",Modelo hadrónico de alta energía.
+corridas,modelo_baja_energia,low_energy_model,texto,"configuración, cabecera o registro de ejecución según el significado",Modelo hadrónico de baja energía.
+corridas,modelo_electromagnetico,electromagnetic_model,texto,"configuración, cabecera o registro de ejecución según el significado",Tratamiento electromagnético.
+corridas,modelo_atmosfera,atmosphere_model_id,código CORSIKA,"configuración, cabecera o registro de ejecución según el significado",Modelo atmosférico seleccionado.
+corridas,altura_observacion_cm_snm,observation_level_cm_asl,cm sobre nivel del mar,"configuración, cabecera o registro de ejecución según el significado",Altura del nivel de observación en la tarjeta.
+corridas,campo_magnetico_norte_uT,magnetic_field_horizontal_north_uT,µT,"configuración, cabecera o registro de ejecución según el significado",Componente horizontal del campo magnético en el sentido norte.
+corridas,campo_magnetico_abajo_uT,magnetic_field_vertical_down_uT,µT,"configuración, cabecera o registro de ejecución según el significado",Componente vertical del campo magnético en el sentido descendente.
+corridas,muestreo_thinning,thinning,booleano,"configuración, cabecera o registro de ejecución según el significado",Indica si se usó muestreo estadístico de partículas.
+corridas,semilla_1_solicitada,seed_sequence_1_requested,entero,"configuración, cabecera o registro de ejecución según el significado",Semilla inicial exacta de la primera secuencia en la tarjeta.
+corridas,semilla_2_solicitada,seed_sequence_2_requested,entero,"configuración, cabecera o registro de ejecución según el significado",Semilla inicial exacta de la segunda secuencia en la tarjeta.
+corridas,generador_aleatorio,random_engine,texto,"configuración, cabecera o registro de ejecución según el significado",Información documentada del generador de números aleatorios.
+corridas,numero_corrida_RUNH,run_header_run_number,entero,"configuración, cabecera o registro de ejecución según el significado",Número de corrida leído en la cabecera RUNH.
+corridas,version_RUNH,run_header_version,número,"configuración, cabecera o registro de ejecución según el significado",Versión que declara la cabecera RUNH.
+corridas,cascadas_RUNH,run_header_n_showers,eventos,"configuración, cabecera o registro de ejecución según el significado",Cantidad de eventos indicada en RUNH.
+corridas,cascadas_RUNE,run_end_n_showers,eventos,"configuración, cabecera o registro de ejecución según el significado",Cantidad de eventos indicada en el bloque de cierre RUNE.
+corridas,eventos_leidos,events_read,eventos,"configuración, cabecera o registro de ejecución según el significado",Eventos recuperados por el lector.
+corridas,perfiles_leidos,profiles_read,perfiles,"configuración, cabecera o registro de ejecución según el significado",Perfiles longitudinales recuperados por el lector.
+corridas,orden_bytes,layout_byte_order,categoría,"configuración, cabecera o registro de ejecución según el significado",Orden de bytes del archivo binario.
+corridas,bytes_marcador_fortran,layout_fortran_record_marker_bytes,bytes,"configuración, cabecera o registro de ejecución según el significado",Longitud del marcador que delimita un registro Fortran.
+corridas,bytes_utiles_registro,layout_record_payload_bytes,bytes,"configuración, cabecera o registro de ejecución según el significado",Tamaño de la carga útil de un registro.
+corridas,palabras_subbloque,layout_subblock_float_words,palabras float32,"configuración, cabecera o registro de ejecución según el significado",Tamaño de cada subbloque.
+corridas,palabras_particula,layout_particle_float_words,palabras float32,"configuración, cabecera o registro de ejecución según el significado",Tamaño de cada registro individual de partícula.
+corridas,formato_thinning,layout_thinning_format,booleano,"configuración, cabecera o registro de ejecución según el significado",Variante de formato identificada al inspeccionar el binario.
+corridas,registros_fortran,layout_records,registros,"configuración, cabecera o registro de ejecución según el significado",Cantidad de registros Fortran.
+corridas,etiquetas_bloque,layout_tags,JSON,"configuración, cabecera o registro de ejecución según el significado",Conteos de cabeceras y cierres del binario.
+corridas,bytes_binario_verificados,layout_file_bytes,bytes,"configuración, cabecera o registro de ejecución según el significado",Tamaño del archivo comprobado por el lector.
+cascadas,id_cascada,shower_id,texto,clave del dataset,Clave única de la cascada para cruzar tablas.
+cascadas,id_condicion,condition_id,texto,clave del dataset,Identifica un conjunto de parámetros iniciales comunes.
+cascadas,id_corrida,run_id,texto,clave del dataset,Identifica el bloque de simulación al que pertenece un evento.
+cascadas,numero_corrida_corsika,corsika_run_number,entero,identificador original de corrida o evento,Número de corrida original en CORSIKA.
+cascadas,numero_evento_corsika,corsika_event_number,entero,identificador original de corrida o evento,Número del evento original dentro de la corrida.
+cascadas,estado,status,categoría,"etiqueta, resumen o control del lector",Resultado de ejecución o estado de integridad del evento.
+cascadas,codigo_primaria_cabecera,primary_code_header,código CORSIKA,cabecera o cierre del evento,Especie primaria leída en la cabecera EVTH.
+cascadas,primaria_cabecera,primary_species_header,categoría,correspondencia con especie de la cabecera,Especie correspondiente al código en la cabecera EVTH.
+cascadas,energia_primaria_total_GeV,primary_energy_total_GeV_header,GeV,cabecera o cierre del evento,Energía total de la primaria completa en la cabecera. Incluye su energía en reposo.
+cascadas,cenit_primaria_grados,primary_zenith_deg_header,°,cabecera con conversión de unidades,Inclinación de la primaria en la cabecera.
+cascadas,azimut_primaria_grados,primary_azimuth_deg_header,°,cabecera con conversión de unidades,Azimut de la primaria en la cabecera.
+cascadas,momento_primaria_norte_GeV_c,primary_px_GeV_c_header,GeV/c,cabecera o cierre del evento,Componente norte del momento primario en EVTH.
+cascadas,momento_primaria_oeste_GeV_c,primary_py_GeV_c_header,GeV/c,cabecera o cierre del evento,Componente oeste del momento primario en EVTH.
+cascadas,momento_primaria_abajo_GeV_c,primary_pz_down_GeV_c_header,GeV/c,cabecera o cierre del evento,Componente descendente del momento primario en EVTH.
+cascadas,altura_primera_interaccion_original_cm,first_interaction_height_raw_cm,cm,cabecera o cierre del evento,EVTH(7) con su signo original. El signo negativo indica inicio del seguimiento en la entrada atmosférica.
+cascadas,altura_primera_interaccion_m_snm,first_interaction_height_m_asl,m sobre nivel del mar,cabecera con conversión de unidades,Magnitud de EVTH(7) convertida a metros.
+cascadas,inicio_en_borde_atmosfera,tracking_started_at_atmosphere_margin,booleano,"etiqueta, resumen o control del lector",Se interpreta a partir del signo de EVTH(7).
+cascadas,altura_observacion_m_snm,observation_level_m_asl,m sobre nivel del mar,"etiqueta, resumen o control del lector",Altura del nivel de observación.
+cascadas,semilla_1_cabecera,seed_sequence_1,entero,cabecera o cierre del evento,"Primera semilla en EVTH, almacenada con la precisión del archivo."
+cascadas,semilla_2_cabecera,seed_sequence_2,entero,cabecera o cierre del evento,"Segunda semilla en EVTH, almacenada con la precisión del archivo."
+cascadas,cantidad_llegadas,n_particle_records,registros,"etiqueta, resumen o control del lector",Total de partículas registradas al nivel de observación.
+cascadas,llegadas_electromagneticas,n_electromagnetic,registros,"etiqueta, resumen o control del lector","Fotones, electrones y positrones."
+cascadas,llegadas_muones,n_muon,registros,"etiqueta, resumen o control del lector",Muones de ambos signos.
+cascadas,llegadas_hadrones,n_hadron,registros,"etiqueta, resumen o control del lector",Hadrones del grupo hadrónico del lector.
+cascadas,llegadas_nucleos,n_nucleus,registros,"etiqueta, resumen o control del lector",Núcleos en su propio grupo.
+cascadas,llegadas_sin_identificar,n_unknown,registros,"etiqueta, resumen o control del lector",Registros cuyo código carece de conversión verificada.
+cascadas,conteos_codigo_particula,particle_code_counts_json,JSON,"etiqueta, resumen o control del lector",Recuento por código de especie de CORSIKA en ese evento.
+cascadas,energia_min_llegadas_GeV,particle_energy_total_min_GeV,GeV,"etiqueta, resumen o control del lector",Mínima energía total entre las llegadas con conversión verificada.
+cascadas,energia_mediana_llegadas_GeV,particle_energy_total_median_GeV,GeV,"etiqueta, resumen o control del lector",Mediana de energía total entre las llegadas con conversión verificada.
+cascadas,energia_max_llegadas_GeV,particle_energy_total_max_GeV,GeV,"etiqueta, resumen o control del lector",Máxima energía total entre las llegadas con conversión verificada.
+cascadas,radio_arco_max_m,radial_arc_max_m,m,"etiqueta, resumen o control del lector",Mayor radio de arco en la superficie curva.
+cascadas,distancia_eje_max_m,distance_to_axis_max_m,m,"etiqueta, resumen o control del lector",Mayor distancia perpendicular al eje ideal de la cascada.
+cascadas,tiempo_original_min_ns,time_corsika_min_ns,ns,"etiqueta, resumen o control del lector",Tiempo mínimo reportado entre las llegadas.
+cascadas,tiempo_original_max_ns,time_corsika_max_ns,ns,"etiqueta, resumen o control del lector",Tiempo máximo reportado entre las llegadas.
+cascadas,ventana_llegadas_ns,time_span_ns,ns,"etiqueta, resumen o control del lector",Tiempo máximo menos tiempo mínimo de las llegadas.
+cascadas,registros_EVTE,event_end_n_particles_written,registros,cabecera o cierre del evento,Número de partículas escritas declarado en EVTE.
+cascadas,chi_cuadrado_longitudinal,longitudinal_fit_chi_square,adimensional,cabecera o cierre del evento,Estadístico del ajuste longitudinal que reporta el simulador.
+cascadas,tiene_llegadas,has_ground_particles,booleano,"etiqueta, resumen o control del lector",Indica si la cascada registró llegadas.
+cascadas,tiene_perfil,has_longitudinal_profile,booleano,"etiqueta, resumen o control del lector",Indica si la cascada conserva perfil longitudinal.
+llegadas,id_cascada,shower_id,texto,clave del dataset,Clave única de la cascada para cruzar tablas.
+llegadas,fila_en_cascada,particle_row_id,entero,clave del dataset,"Número de fila en el evento, empezando en cero. Sirve para identificar una llegada o desempatar tiempos."
+llegadas,id_condicion,condition_id,texto,clave del dataset,Identifica un conjunto de parámetros iniciales comunes.
+llegadas,id_corrida,run_id,texto,clave del dataset,Identifica el bloque de simulación al que pertenece un evento.
+llegadas,numero_corrida_corsika,corsika_run_number,entero,identificador original de corrida o evento,Número de corrida original en CORSIKA.
+llegadas,numero_evento_corsika,corsika_event_number,entero,identificador original de corrida o evento,Número del evento original dentro de la corrida.
+llegadas,descriptor_original,particle_description_original,entero empaquetado,registro de partícula DAT,"Palabra original de CORSIKA con especie, generación y nivel de observación."
+llegadas,codigo_particula,corsika_particle_code,código CORSIKA,decodificación del descriptor DAT,Código de especie decodificado del descriptor.
+llegadas,generacion_hadronica,hadronic_generation,entero,decodificación del descriptor DAT,Generación hadrónica empaquetada por el simulador.
+llegadas,indice_nivel_observacion,observation_level_index,entero,decodificación del descriptor DAT,Índice de la superficie de observación de esa llegada.
+llegadas,especie,species,categoría,correspondencia con especie,Etiqueta correspondiente al código verificado. Véase categorias.csv.
+llegadas,codigo_PDG,pdg_id,código PDG,correspondencia con especie,Identificación estándar de especie cuando la correspondencia está verificada. Se conserva vacío para los fragmentos nucleares cuyo estado queda indeterminado.
+llegadas,grupo_particula,particle_group,categoría,correspondencia con especie,Agrupación física del registro.
+llegadas,masa_GeV_c2,mass_GeV_c2,GeV/c²,correspondencia con especie,"Masa de CORSIKA verificada en PAMAF para calcular la energía. Para un fragmento nuclear el modelo usa Z veces la masa del protón más (A−Z) veces la masa del neutrón, sin corrección por enlace nuclear."
+llegadas,momento_norte_GeV_c,px_GeV_c,GeV/c,registro de partícula DAT,Componente norte original del momento.
+llegadas,momento_oeste_GeV_c,py_GeV_c,GeV/c,registro de partícula DAT,Componente oeste original del momento.
+llegadas,momento_abajo_GeV_c,pz_down_GeV_c,GeV/c,registro de partícula DAT,Componente descendente original del momento.
+llegadas,magnitud_momento_GeV_c,momentum_GeV_c,GeV/c,cálculo o marca de procedencia del lector,Norma del vector momento.
+llegadas,energia_total_GeV,energy_total_GeV,GeV,cálculo o marca de procedencia del lector,"En condiciones es la energía total solicitada de la primaria. En llegadas es la energía total de la partícula individual, calculada con su momento y una masa verificada."
+llegadas,energia_cinetica_GeV,energy_kinetic_GeV,GeV,cálculo o marca de procedencia del lector,Energía total menos la energía en reposo.
+llegadas,direccion_norte,direction_north,adimensional,cálculo o marca de procedencia del lector,Componente norte del vector unitario de dirección local.
+llegadas,direccion_oeste,direction_west,adimensional,cálculo o marca de procedencia del lector,Componente oeste del vector unitario de dirección local.
+llegadas,direccion_abajo,direction_down,adimensional,cálculo o marca de procedencia del lector,Componente descendente del vector unitario de dirección local.
+llegadas,cenit_llegada_grados,direction_zenith_deg,°,cálculo o marca de procedencia del lector,Inclinación derivada del momento local respecto de la vertical descendente.
+llegadas,azimut_llegada_grados,direction_azimuth_deg,°,cálculo o marca de procedencia del lector,Azimut derivado del momento local en la convención norte-oeste.
+llegadas,x_salida_cm,x_output_cm,cm,registro de partícula DAT,Coordenada prima original de la superficie curva.
+llegadas,y_salida_cm,y_output_cm,cm,registro de partícula DAT,Segunda coordenada prima original de la superficie curva.
+llegadas,tiempo_original_ns,time_corsika_ns,ns,registro de partícula DAT,Tiempo original de CORSIKA respecto del inicio del seguimiento.
+llegadas,tiempo_desde_primera_ns,time_relative_first_particle_ns,ns,cálculo o marca de procedencia del lector,Tiempo de la partícula menos el mínimo registrado dentro de su cascada.
+llegadas,norte_m,x_cartesian_m,m,cálculo o marca de procedencia del lector,Coordenada norte cartesiana local derivada.
+llegadas,oeste_m,y_cartesian_m,m,cálculo o marca de procedencia del lector,Coordenada oeste cartesiana local derivada.
+llegadas,z_local_m,z_cartesian_local_m,m,cálculo o marca de procedencia del lector,"Coordenada vertical del sistema cartesiano local, con origen a nivel del mar bajo el núcleo de la cascada."
+llegadas,radio_arco_m,radial_arc_m,m,cálculo o marca de procedencia del lector,Radio de arco sobre la superficie curva de observación.
+llegadas,radio_horizontal_m,radial_chord_m,m,cálculo o marca de procedencia del lector,Distancia horizontal derivada en el sistema cartesiano.
+llegadas,distancia_eje_m,distance_to_shower_axis_m,m,cálculo o marca de procedencia del lector,Distancia perpendicular local al eje ideal de la cascada.
+llegadas,peso_estadistico,statistical_weight,adimensional,configuración sin thinning,Peso estadístico de la llegada.
+llegadas,origen_peso,statistical_weight_source,categoría,configuración sin thinning,Procedencia del peso. implicit_unthinned indica el peso unitario en salida sin thinning.
+llegadas,energia_derivada,is_derived_energy,booleano,cálculo o marca de procedencia del lector,Marca de procedencia de la energía.
+llegadas,coordenadas_derivadas,is_derived_coordinate,booleano,cálculo o marca de procedencia del lector,Marca de procedencia de las coordenadas cartesianas.
+poblaciones,id_cascada,shower_id,texto,clave del dataset,Clave única de la cascada para cruzar tablas.
+poblaciones,id_condicion,condition_id,texto,clave del dataset,Identifica un conjunto de parámetros iniciales comunes.
+poblaciones,id_corrida,run_id,texto,clave del dataset,Identifica el bloque de simulación al que pertenece un evento.
+poblaciones,numero_corrida_corsika,corsika_run_number,entero,identificador original de corrida o evento,Número de corrida original en CORSIKA.
+poblaciones,numero_evento_corsika,corsika_event_number,entero,identificador original de corrida o evento,Número del evento original dentro de la corrida.
+poblaciones,profundidad_vertical_g_cm2,depth_vertical_g_cm2,g/cm²,perfil original .long,Profundidad atmosférica vertical. En poblaciones es el punto de muestreo y en balance es el centro del intervalo.
+poblaciones,fotones,gammas,partículas,perfil original .long,Población de fotones al muestrear el perfil.
+poblaciones,positrones,positrons,partículas,perfil original .long,Población de positrones al muestrear el perfil.
+poblaciones,electrones,electrons,partículas,perfil original .long,Población de electrones al muestrear el perfil.
+poblaciones,muones_positivos,mu_plus,partículas,perfil original .long,Población de muones positivos.
+poblaciones,muones_negativos,mu_minus,partículas,perfil original .long,Población de muones negativos.
+poblaciones,hadrones,hadrons,partículas,perfil original .long,Población hadrónica exportada.
+poblaciones,cargadas,charged,partículas,perfil original .long,"Total de población cargada exportado, que incluye varias de las especies listadas aparte."
+poblaciones,nucleos,nuclei,partículas,perfil original .long,Población de núcleos exportada.
+poblaciones,cherenkov,cherenkov,fotones,perfil original .long,"Columna del formato para fotones Cherenkov, con producción desactivada en esta configuración."
+balance_energia,id_cascada,shower_id,texto,clave del dataset,Clave única de la cascada para cruzar tablas.
+balance_energia,id_condicion,condition_id,texto,clave del dataset,Identifica un conjunto de parámetros iniciales comunes.
+balance_energia,id_corrida,run_id,texto,clave del dataset,Identifica el bloque de simulación al que pertenece un evento.
+balance_energia,numero_corrida_corsika,corsika_run_number,entero,identificador original de corrida o evento,Número de corrida original en CORSIKA.
+balance_energia,numero_evento_corsika,corsika_event_number,entero,identificador original de corrida o evento,Número del evento original dentro de la corrida.
+balance_energia,profundidad_vertical_g_cm2,depth_vertical_g_cm2,g/cm²,perfil original .long,Profundidad atmosférica vertical. En poblaciones es el punto de muestreo y en balance es el centro del intervalo.
+balance_energia,fotones_bajo_corte_GeV,gamma_cut_GeV,GeV/intervalo,perfil original .long,Energía de fotones bajo corte en la capa.
+balance_energia,ionizacion_electromagnetica_GeV,em_ionization_GeV,GeV/intervalo,perfil original .long,Término de ionización electromagnética en la capa.
+balance_energia,electromagnetica_bajo_corte_GeV,em_cut_GeV,GeV/intervalo,perfil original .long,Término electromagnético bajo corte en la capa.
+balance_energia,ionizacion_muones_GeV,muon_ionization_GeV,GeV/intervalo,perfil original .long,Término de ionización de muones en la capa.
+balance_energia,muones_bajo_corte_GeV,muon_cut_GeV,GeV/intervalo,perfil original .long,Término de muones bajo corte en la capa.
+balance_energia,ionizacion_hadrones_GeV,hadron_ionization_GeV,GeV/intervalo,perfil original .long,Término de ionización hadrónica en la capa.
+balance_energia,hadrones_bajo_corte_GeV,hadron_cut_GeV,GeV/intervalo,perfil original .long,Término hadrónico bajo corte en la capa.
+balance_energia,neutrinos_GeV,neutrino_GeV,GeV/intervalo,perfil original .long,Energía transportada por neutrinos computada en el balance de la capa.
+balance_energia,suma_balance_GeV,sum_deposit_GeV,GeV/intervalo,perfil original .long,"Suma que exporta CORSIKA, incluidos términos de corte, ionización y neutrinos."
+balance_energia,limite_inferior_g_cm2,limite_inferior_g_cm2,g/cm²,cálculo a partir del centro y del paso,Centro de la capa menos la mitad del paso vertical del perfil. Columna calculada para el CSV.
+balance_energia,limite_superior_g_cm2,limite_superior_g_cm2,g/cm²,cálculo a partir del centro y del paso,Centro de la capa más la mitad del paso vertical del perfil. Columna calculada para el CSV.
+eventos_foton_egs,id_cascada,shower_id,texto,clave del dataset,Clave única de la cascada para cruzar tablas.
+eventos_foton_egs,id_condicion,condition_id,texto,clave del dataset,Identifica un conjunto de parámetros iniciales comunes.
+eventos_foton_egs,id_corrida,run_id,texto,clave del dataset,Identifica el bloque de simulación al que pertenece un evento.
+eventos_foton_egs,numero_corrida_corsika,corsika_run_number,entero,identificador original de corrida o evento,Número de corrida original en CORSIKA.
+eventos_foton_egs,numero_evento_corsika,corsika_event_number,entero,identificador original de corrida o evento,Número del evento original dentro de la corrida.
+eventos_foton_egs,egs_estado,egs_estado,categoría,réplica instrumental EGS4 identificada en metadatos_egs.json,Estado de la lectura de productos en el primer vértice registrado por PHOTON.
+eventos_foton_egs,egs_proceso,egs_proceso,categoría,réplica instrumental EGS4 identificada en metadatos_egs.json,Rama de interacción observada directamente en PHOTON.
+eventos_foton_egs,egs_cantidad_productos,egs_cantidad_productos,filas,réplica instrumental EGS4 identificada en metadatos_egs.json,Número de estados salientes EGS4 que el canal documentado permite exportar.
+eventos_foton_egs,egs_energia_foton_incidente_MeV,egs_energia_foton_incidente_MeV,MeV,réplica instrumental EGS4 identificada en metadatos_egs.json,Energía del fotón en la pila EGS4 inmediatamente antes de seleccionar la reacción.
+eventos_foton_egs,egs_altitud_vertice_m_snm,egs_altitud_vertice_m_snm,m s. n. m.,réplica instrumental EGS4 identificada en metadatos_egs.json,"Altitud del vértice PRMPAR(5) en centímetros, convertida a metros y contrastada con el valor absoluto de EVTH(7)."
+eventos_foton_egs,egs_tiempo_vertice_ns,egs_tiempo_vertice_ns,ns,réplica instrumental EGS4 identificada en metadatos_egs.json,"Tiempo de PRMPAR(6) en segundos, convertido a nanosegundos desde la entrada de la primaria en la atmósfera en esta configuración CURVED."
+eventos_foton_egs,egs_vertice_norte_m,egs_vertice_norte_m,m,réplica instrumental EGS4 identificada en metadatos_egs.json,"Coordenada horizontal PRMPAR(7) en el sistema del observador convertida de centímetros a metros, x hacia norte magnético."
+eventos_foton_egs,egs_vertice_oeste_m,egs_vertice_oeste_m,m,réplica instrumental EGS4 identificada en metadatos_egs.json,"Coordenada horizontal PRMPAR(8) en el sistema del observador convertida de centímetros a metros, y hacia oeste."
+eventos_foton_egs,egs_masa_reposo_electron_MeV_c2,egs_masa_reposo_electron_MeV_c2,MeV/c²,réplica instrumental EGS4 identificada en metadatos_egs.json,Valor interno PRM utilizado en EGS4 y leído en el vértice.
+primera_interaccion,id_cascada,shower_id,texto,clave del dataset,Clave única de la cascada para cruzar tablas.
+primera_interaccion,id_condicion,condition_id,texto,clave del dataset,Identifica un conjunto de parámetros iniciales comunes.
+primera_interaccion,id_corrida,run_id,texto,clave del dataset,Identifica el bloque de simulación al que pertenece un evento.
+primera_interaccion,numero_corrida_corsika,corsika_run_number,entero,identificador original de corrida o evento,Número de corrida original en CORSIKA.
+primera_interaccion,numero_evento_corsika,corsika_event_number,entero,identificador original de corrida o evento,Número del evento original dentro de la corrida.
+primera_interaccion,estado_de_la_lista,outfile_estado,categoría,OUTFILE o interpretación documentada en metadatos,Estado del registro específico OUTFILE. Ver estados en metadatos.
+primera_interaccion,tamano_archivo_original_bytes,outfile_tamano_bytes,bytes,OUTFILE o interpretación documentada en metadatos,"Tamaño del archivo original, incluido el caso de archivo vacío."
+primera_interaccion,sha256_archivo_original,outfile_sha256,hexadecimal,OUTFILE o interpretación documentada en metadatos,"SHA-256 del archivo original, comprobado contra la ficha de corrida."
+primera_interaccion,superposicion_simple_segun_listado,outfile_superposicion_simple_log,booleano,OUTFILE o interpretación documentada en metadatos,El listado informa que se utilizó el modelo de superposición simple para el núcleo.
+primera_interaccion,productos_declarados,outfile_n_declarados,conteo,OUTFILE o interpretación documentada en metadatos,Primer entero de cabecera. Cantidad de productos en esta lista. Nulo si falta la cabecera.
+primera_interaccion,energia_primaria_en_la_lista_GeV,outfile_energia_primaria_GeV,GeV,OUTFILE o interpretación documentada en metadatos,Energía total primaria que CORSIKA escribió en la cabecera OUTFILE.
+primera_interaccion,codigo_primaria_en_la_lista,outfile_codigo_primaria,código CORSIKA,OUTFILE o interpretación documentada en metadatos,Tipo original del proyectil en la cabecera OUTFILE.
+primera_interaccion,altura_interaccion_segun_lista_cm,outfile_altura_interaccion_cm,cm,OUTFILE o interpretación documentada en metadatos,Altura H escrita por NUCINT al emitir la lista. Puede diferir de la altura de primera interacción en EVTH.
+primera_interaccion,numero_masico_del_blanco,outfile_A_blanco,número másico,OUTFILE o interpretación documentada en metadatos,TARG1I original. Número másico registrado para el blanco; un cero conserva el valor que dejó el simulador.
+primera_interaccion,semilla_tras_la_interaccion,outfile_semilla_post,entero,OUTFILE o interpretación documentada en metadatos,"Primera palabra de ISEED1I, estado aleatorio registrado tras la interacción."
+primera_interaccion,llamadas_tras_la_interaccion,outfile_llamadas_post,llamadas,OUTFILE o interpretación documentada en metadatos,"Segunda palabra de ISEED1I, contador de llamadas de la secuencia registrado tras la interacción."
+primera_interaccion,miles_de_millones_de_llamadas,outfile_miles_de_millones_post,10⁹ llamadas,OUTFILE o interpretación documentada en metadatos,"Tercera palabra de ISEED1I, bloques de mil millones de llamadas."
+productos_primarios_foton_egs,id_cascada,shower_id,texto,clave del dataset,Clave única de la cascada para cruzar tablas.
+productos_primarios_foton_egs,id_condicion,condition_id,texto,clave del dataset,Identifica un conjunto de parámetros iniciales comunes.
+productos_primarios_foton_egs,id_corrida,run_id,texto,clave del dataset,Identifica el bloque de simulación al que pertenece un evento.
+productos_primarios_foton_egs,numero_corrida_corsika,corsika_run_number,entero,identificador original de corrida o evento,Número de corrida original en CORSIKA.
+productos_primarios_foton_egs,numero_evento_corsika,corsika_event_number,entero,identificador original de corrida o evento,Número del evento original dentro de la corrida.
+productos_primarios_foton_egs,egs_proceso,egs_proceso,categoría,réplica instrumental EGS4 identificada en metadatos_egs.json,Rama de interacción observada directamente en PHOTON.
+productos_primarios_foton_egs,egs_indice_producto,egs_indice_producto,índice local,réplica instrumental EGS4 identificada en metadatos_egs.json,"1 o 2 dentro de la reacción, en orden de pila después de generar ambos productos. Sólo identifica la fila en este vértice."
+productos_primarios_foton_egs,egs_codigo_producto,egs_codigo_producto,código CORSIKA,réplica instrumental EGS4 identificada en metadatos_egs.json,IQ en la pila EGS4 de esta compilación CORSIKA para el estado saliente.
+productos_primarios_foton_egs,egs_especie_producto,egs_especie_producto,categoría,réplica instrumental EGS4 identificada en metadatos_egs.json,"Etiqueta correspondiente a IQ. 1 fotón, 2 positrón y 3 electrón."
+productos_primarios_foton_egs,egs_papel_producto,egs_papel_producto,categoría,réplica instrumental EGS4 identificada en metadatos_egs.json,"Miembro del par creado, fotón dispersado o electrón de retroceso según la reacción y la especie."
+productos_primarios_foton_egs,egs_energia_producto_MeV,egs_energia_producto_MeV,MeV,réplica instrumental EGS4 identificada en metadatos_egs.json,Energía total E de la entrada de pila inmediatamente después de PAIRLPM o COMPT.
+productos_primarios_foton_egs,egs_energia_producto_GeV,egs_energia_producto_GeV,GeV,réplica instrumental EGS4 identificada en metadatos_egs.json,Energía total anterior dividida por 1000.
+productos_primarios_foton_egs,egs_u,egs_u,adimensional,réplica instrumental EGS4 identificada en metadatos_egs.json,Coseno director U nativo de EGS4 en el vértice. AUSGAB lo transmite como componente x local de CORSIKA.
+productos_primarios_foton_egs,egs_v,egs_v,adimensional,réplica instrumental EGS4 identificada en metadatos_egs.json,Coseno director V nativo de EGS4 en el vértice. El signo de la componente y que transmite AUSGAB es −V.
+productos_primarios_foton_egs,egs_w,egs_w,adimensional,réplica instrumental EGS4 identificada en metadatos_egs.json,Coseno director W nativo de EGS4 en el vértice. Su sentido positivo es descendente.
+secundarios_primera_interaccion,id_cascada,shower_id,texto,clave del dataset,Clave única de la cascada para cruzar tablas.
+secundarios_primera_interaccion,id_condicion,condition_id,texto,clave del dataset,Identifica un conjunto de parámetros iniciales comunes.
+secundarios_primera_interaccion,id_corrida,run_id,texto,clave del dataset,Identifica el bloque de simulación al que pertenece un evento.
+secundarios_primera_interaccion,numero_corrida_corsika,corsika_run_number,entero,identificador original de corrida o evento,Número de corrida original en CORSIKA.
+secundarios_primera_interaccion,numero_evento_corsika,corsika_event_number,entero,identificador original de corrida o evento,Número del evento original dentro de la corrida.
+secundarios_primera_interaccion,numero_de_producto,outfile_numero_producto,entero desde 1,OUTFILE o interpretación documentada en metadatos,Primer entero de la fila. Ordinal nativo del producto dentro de esta lista.
+secundarios_primera_interaccion,codigo_corsika_del_producto,outfile_codigo_producto,código CORSIKA,OUTFILE o interpretación documentada en metadatos,Segundo entero de la fila. Especie o código nuclear nativo.
+secundarios_primera_interaccion,energia_total_del_producto_GeV,outfile_E_producto_GeV,GeV,OUTFILE o interpretación documentada en metadatos,Energía total escrita por TSTACK antes del corte cinético de transporte.
+secundarios_primera_interaccion,momento_longitudinal_pz_GeV_c,outfile_pz_producto_GeV_c,GeV/c,OUTFILE o interpretación documentada en metadatos,Componente longitudinal respecto a la dirección del proyectil. El sentido positivo sigue su avance.
+secundarios_primera_interaccion,momento_transversal_px_GeV_c,outfile_px_producto_GeV_c,GeV/c,OUTFILE o interpretación documentada en metadatos,"Primera componente transversal en el marco de la primaria, conservando el signo de OUTFILE."
+secundarios_primera_interaccion,momento_transversal_py_GeV_c,outfile_py_producto_GeV_c,GeV/c,OUTFILE o interpretación documentada en metadatos,"Segunda componente transversal en el marco de la primaria, conservando el signo de OUTFILE."
+secundarios_primera_interaccion,especie_del_producto,outfile_especie_producto,categoría,OUTFILE o interpretación documentada en metadatos,Nombre técnico derivado de la tabla de especies. Nulo para códigos sin correspondencia verificada.
+secundarios_primera_interaccion,nucleones_del_fragmento,outfile_A_producto_nuclear,nucleones,OUTFILE o interpretación documentada en metadatos,Número másico A del fragmento si el código está identificado como núcleo.
+secundarios_primera_interaccion,protones_del_fragmento,outfile_Z_producto_nuclear,protones,OUTFILE o interpretación documentada en metadatos,Número atómico Z del fragmento si el código está identificado como núcleo.
