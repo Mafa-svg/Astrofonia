@@ -19,33 +19,35 @@
             <div class="container topbar-inner">
                 <a href="#inicio" class="brand"> <span>Cascadas</span> </a>
                 <nav class="nav-links" aria-label="Navegación principal">
-                    <a href="#visor-3d">Visor 3D</a>
+                    <a href="#resumen">Resumen</a>
+                    <a href="#astroparticulas">Astropartículas</a>
                     <a href="#mapeo">Mapeo Sonoro</a>
                     <a href="#proceso">Cómo Funciona</a>
-                    <a href="#astroparticulas">Astropartículas</a>
                     <a href="#datos-abiertos">Datos Abiertos</a>
-                    <a href="https://github.com/tu-usuario/coafina-2026-cascadas-sonoras" target="_blank" rel="noopener noreferrer" class="btn-outline-nav">
-          Ver en GitHub </a>
+                    <a href="#visor-3d">Visor 3D</a>
+                    <a href="https://github.com/tu-usuario/coafina-2026-cascadas-sonoras" target="_blank" rel="noopener noreferrer" class="btn-outline-nav"> <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+                        </svg> <span>Ver en GitHub</span> </a>
                 </nav>
                 <button class="mobile-toggle" id="mobile-toggle" aria-label="Abrir menú" aria-expanded="false">
                     <span></span><span></span><span></span>
                 </button>
             </div>
             <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
-                <a href="#visor-3d">Visor 3D</a>
+                <a href="#resumen">Resumen</a>
+                <a href="#astroparticulas">Astropartículas</a>
                 <a href="#mapeo">Mapeo Sonoro</a>
                 <a href="#proceso">Cómo Funciona</a>
-                <a href="#astroparticulas">Astropartículas</a>
                 <a href="#datos-abiertos">Datos Abiertos</a>
-                <a href="https://github.com/tu-usuario/coafina-2026-cascadas-sonoras" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                <a href="#visor-3d">Visor 3D</a>
+                <a href="https://github.com/tu-usuario/coafina-2026-cascadas-sonoras" target="_blank" rel="noopener noreferrer" class="mobile-gh-link"> <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+                    </svg> <span>GitHub ↗</span> </a>
             </div>
         </header>
         <main>
             <!-- ===================================================================== -->
-            <!-- HERO (2 COLUMNAS ESTILO POSITIVUS DARK + GRÁFICO GEOMÉTRICO)          -->
-            <!-- ===================================================================== -->
-            <!-- ===================================================================== -->
-            <!-- SECCIÓN 1: VISOR 3D WEBGL REAL (IFRAME DEL USUARIO)                   -->
+            <!-- HERO (PROPÓSITO + ATAJO AL VISOR 3D)                                  -->
             <!-- ===================================================================== -->
             <section class="hero" id="inicio">
                 <div class="container hero-grid">
@@ -54,8 +56,8 @@
                         <p>
             Llevamos simulaciones abiertas de <strong>CORSIKA</strong> a un entorno divulgativo sonoro con visualización 3D para acercar la física de astropartículas a cualquier persona interesada en la ciencia. </p>
                         <div class="hero-actions">
-                            <a href="#visor-3d" class="btn-lime">Explorar Visor 3D</a>
-                            <a href="#mapeo" class="btn-dark-outline">Ver mapeo sonoro</a>
+                            <a href="#resumen" class="btn-lime">Ver resumen del proyecto</a>
+                            <a href="#visor-3d" class="btn-dark-outline">Ir directo al Visor 3D</a>
                         </div>
                     </div>
                     <div class="hero-art" aria-hidden="true">
@@ -63,30 +65,30 @@
                         <svg viewBox="0 0 460 400" fill="none" xmlns="http://www.w3.org/2000/svg" class="hero-svg">
                             <!-- Órbitas inclinadas -->
                             <ellipse cx="230" cy="210" rx="185" ry="62" transform="rotate(-18 230 210)" stroke="#2F3242" stroke-width="1.5" stroke-dasharray="6 6"/>
-                            <ellipse cx="230" cy="210" rx="145" ry="48" transform="rotate(14 230 210)" stroke="#B9FF66" stroke-opacity="0.35" stroke-width="1.5"/>
+                            <ellipse cx="230" cy="210" rx="145" ry="48" transform="rotate(14 230 210)" stroke="var(--lime)" stroke-opacity="0.35" stroke-width="1.5"/>
                             <!-- Rayo primario entrante -->
-                            <line x1="230" y1="22" x2="230" y2="128" stroke="#B9FF66" stroke-width="3" stroke-linecap="round"/>
-                            <circle cx="230" cy="128" r="9" fill="#B9FF66"/>
-                            <circle cx="230" cy="128" r="18" stroke="#B9FF66" stroke-opacity="0.35" stroke-width="1.5"/>
+                            <line x1="230" y1="22" x2="230" y2="128" stroke="var(--lime)" stroke-width="3" stroke-linecap="round"/>
+                            <circle cx="230" cy="128" r="9" fill="var(--lime)"/>
+                            <circle cx="230" cy="128" r="18" stroke="var(--lime)" stroke-opacity="0.35" stroke-width="1.5"/>
                             <!-- Ramificación de la cascada secundaria -->
                             <path d="M230 128 L135 280 M230 128 L185 310 M230 128 L230 330 M230 128 L275 305 M230 128 L330 278" stroke="#F3F3F3" stroke-opacity="0.82" stroke-width="2" stroke-linecap="round"/>
-                            <path d="M185 200 L108 315 M275 198 L355 312 M230 210 L160 332 M230 210 L300 330" stroke="#B9FF66" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round"/>
+                            <path d="M185 200 L108 315 M275 198 L355 312 M230 210 L160 332 M230 210 L300 330" stroke="var(--lime)" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round"/>
                             <!-- Plano detector inferior -->
-                            <ellipse cx="230" cy="318" rx="155" ry="34" fill="#191A23" stroke="#B9FF66" stroke-width="2"/>
+                            <ellipse cx="230" cy="318" rx="155" ry="34" fill="#191A23" stroke="var(--lime)" stroke-width="2"/>
                             <ellipse cx="230" cy="318" rx="95" ry="20" stroke="#3B3E52" stroke-width="1.2"/>
                             <!-- Puntos de impacto -->
-                            <circle cx="135" cy="306" r="4.5" fill="#B9FF66"/>
+                            <circle cx="135" cy="306" r="4.5" fill="var(--lime)"/>
                             <circle cx="185" cy="318" r="5" fill="#F3F3F3"/>
-                            <circle cx="230" cy="326" r="6" fill="#B9FF66"/>
+                            <circle cx="230" cy="326" r="6" fill="var(--lime)"/>
                             <circle cx="275" cy="315" r="4.5" fill="#F3F3F3"/>
-                            <circle cx="328" cy="304" r="4.5" fill="#B9FF66"/>
+                            <circle cx="328" cy="304" r="4.5" fill="var(--lime)"/>
                             <!-- Estrellas Positivus -->
-                            <path d="M84 92L91 114L113 121L91 128L84 150L77 128L55 121L77 114L84 92Z" fill="#B9FF66"/>
+                            <path d="M84 92L91 114L113 121L91 128L84 150L77 128L55 121L77 114L84 92Z" fill="var(--lime)"/>
                             <path d="M378 72L383 88L399 93L383 98L378 114L373 98L357 93L373 88L378 72Z" fill="#F3F3F3"/>
-                            <path d="M392 214L395.5 225.5L407 229L395.5 232.5L392 244L388.5 232.5L377 229L388.5 225.5L392 214Z" fill="#B9FF66"/>
+                            <path d="M392 214L395.5 225.5L407 229L395.5 232.5L392 244L388.5 232.5L377 229L388.5 225.5L392 214Z" fill="var(--lime)"/>
                             <!-- Etiquetas de onda sonora -->
-                            <rect x="302" y="128" width="118" height="44" rx="14" fill="#191A23" stroke="#B9FF66" stroke-width="1.5"/>
-                            <path d="M320 150 H332 L338 138 L346 162 L354 142 L362 156 L368 150 H402" stroke="#B9FF66" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <rect x="302" y="128" width="118" height="44" rx="14" fill="#191A23" stroke="var(--lime)" stroke-width="1.5"/>
+                            <path d="M320 150 H332 L338 138 L346 162 L354 142 L362 156 L368 150 H402" stroke="var(--lime)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </div>
                 </div>
@@ -95,243 +97,70 @@
 </div>
             </section>
             <hr class="divisor">
-            <section class="section-block" id="visor-3d">
+            <!-- ===================================================================== -->
+            <!-- SECCIÓN 0: RESUMEN DEL PROYECTO (DIAGRAMA DE FLUJO + VIDEO YOUTUBE)   -->
+            <!-- ===================================================================== -->
+            <section class="section-block" id="resumen">
                 <div class="container">
                     <div class="section-heading">
-                        <h2><span class="hl-lime">Visor 3D</span></h2>
+                        <h2><span class="hl-lime">Resumen del Proyecto</span></h2>
                         <p>
-            Explora la reconstrucción tridimensional interactiva en WebGL de eventos simulados en CORSIKA. Rota la escena, cambia el modo de color, filtra familias y carga tus propios archivos CSV. </p>
+            Traducimos simulaciones abiertas de cascadas atmosféricas de <strong>CORSIKA</strong> en una experiencia interactiva que une&nbsp;sonificación determinista y visualización 3D en WebGL, permitiendo explorar la física de astropartículas de una manera diferente.</p>
                     </div>
-                    <div class="visor-frame-card">
+                    <!-- Diagrama de flujo didáctico del proceso -->
+                    <div class="pipeline-card">
+                        <div class="pipeline-top mono">
+                            <span style="font-size: 23px;">FLUJO DEL PROYECTO &middot; DE LA SIMULACIÓN A LA EXPERIENCIA</span>
+                        </div>
+                        <div class="pipeline-grid" role="list" aria-label="Diagrama de flujo del proyecto">
+                            <article class="pipe-step" role="listitem">
+                                <span class="pipe-num mono">01</span>
+                                <h3>Selección de Datos</h3>
+                                <p>Partimos de simulaciones abiertas de CORSIKA generadas por terceros y seleccionamos los archivos CSV de interés (especies y energías clave).</p>
+                                <span class="pipe-tag mono">Dataset abierto · CSV</span>
+                            </article>
+                            <div class="pipe-arrow" aria-hidden="true">→</div>
+                            <article class="pipe-step" role="listitem">
+                                <span class="pipe-num mono">02</span>
+                                <h3>Tratamiento de Datos</h3>
+                                <p>Filtramos, limpiamos y normalizamos las trayectorias para preparar las variables físicas del mapeo y empaquetarlas en formato ligero (<code>.c3d</code>).</p>
+                                <span class="pipe-tag mono">Limpieza · C3D</span>
+                            </article>
+                            <div class="pipe-arrow" aria-hidden="true">→</div>
+                            <article class="pipe-step pipe-step-accent" role="listitem">
+                                <span class="pipe-num mono">03</span>
+                                <h3>Mapeo y Síntesis Sonora</h3>
+                                <p>Traducimos energía, tiempo de vida, altura Z, especie y densidad a parámetros MIDI y audio en modos Didáctico y Experimental.</p>
+                                <span class="pipe-tag mono">Sonificación · MIDI / Audio</span>
+                            </article>
+                            <div class="pipe-arrow" aria-hidden="true">→</div>
+                            <article class="pipe-step" role="listitem">
+                                <span class="pipe-num mono">04</span>
+                                <h3>Visualizador 3D</h3>
+                                <p>Integramos los datos tratados en un entorno WebGL (Three.js) con vista en 1ª persona dentro del domo y modo orbital 3D.</p>
+                                <span class="pipe-tag mono">Three.js · WebGL</span>
+                            </article>
+                        </div>
+                    </div>
+                    <!-- Video de sustentación en YouTube -->
+                    <div class="video-showcase-card" id="video-sustentacion">
                         <div class="visor-frame-bar mono">
                             <div class="visor-frame-meta">
                                 <span class="dot-lime"></span>
-                                <span>VISOR WEBGL CORSIKA &middot; 100 GeV &middot; THREE.JS</span>
+                                <span>VIDEO DE SUSTENTACIÓN · YOUTUBE · HACKATHON COAFINA 2026</span>
                             </div>
-                            <a href="./visor/index.html" target="_blank" rel="noopener noreferrer" class="btn-mini-pill">
-              Abrir en pantalla completa &#8599; </a>
+                            <span class="video-badge">Presentación del proyecto</span>
                         </div>
-                        <iframe src="./visor/index.html" class="visor-iframe" title="Visor 3D WebGL de Cascadas Atmosféricas" loading="lazy"></iframe>
-                    </div>
-                </div>
-            </section>
-            <!-- ===================================================================== -->
-            <!-- SECCIÓN 2: MAPEO FÍSICO → SONORO (GRID 2x2 ESTILO SERVICES POSITIVUS) -->
-            <!-- ===================================================================== -->
-            <section class="section-block" id="mapeo">
-                <div class="container">
-                    <div class="section-heading">
-                        <h2><span class="hl-lime">Mapeo Sonoro</span></h2>
-                        <p>
-            Cada parámetro acústico responde de forma determinista a una variable física real de CORSIKA, permitiendo percibir la singularidad de cada cascada mediante el oído. </p>
-                    </div>
-                    <div class="services-grid">
-                        <!-- Card 1: Dark Surface -->
-                        <article class="service-card card-dark">
-                            <div class="service-copy">
-                                <div class="service-title-stack">
-                                    <span class="badge-lime">Energía (E)</span>
-                                    <span class="badge-lime">Altura e Intensidad</span>
-                                </div>
-                                <p class="service-desc">
-                Comprimimos la energía en escala logarítmica <code>log₁₀(E + 1)</code> para modular la frecuencia fundamental y el volumen sin que las partículas más energéticas opaquen el resto. </p>
-                                <a href="#laboratorio" class="learn-link"> <span class="arrow-circle circle-lime">↗</span> <span>Probar en laboratorio</span> </a>
-                            </div>
-                            <div class="service-icon" aria-hidden="true">
-                                <svg viewBox="0 0 110 110" fill="none">
-                                    <rect x="12" y="64" width="14" height="32" rx="4" fill="#2E3040" stroke="#B9FF66" stroke-width="2"/>
-                                    <rect x="34" y="44" width="14" height="52" rx="4" fill="#2E3040" stroke="#B9FF66" stroke-width="2"/>
-                                    <rect x="56" y="22" width="14" height="74" rx="4" fill="#B9FF66"/>
-                                    <rect x="78" y="52" width="14" height="44" rx="4" fill="#2E3040" stroke="#F3F3F3" stroke-width="2"/>
-                                </svg>
-                            </div>
-                        </article>
-                        <!-- Card 2: Lime Accent Card (signature Positivus) -->
-                        <article class="service-card card-lime">
-                            <div class="service-copy">
-                                <div class="service-title-stack">
-                                    <span class="badge-dark">Posición (X, Y)</span>
-                                    <span class="badge-dark">Paneo Estéreo</span>
-                                </div>
-                                <p class="service-desc">
-                La coordenada lateral sobre el plano del detector ubica cada partícula entre el canal izquierdo y el derecho, traduciendo la anchura de la huella a espacio acústico. </p>
-                                <a href="#laboratorio" class="learn-link link-dark"> <span class="arrow-circle circle-dark">↗</span> <span>Probar en laboratorio</span> </a>
-                            </div>
-                            <div class="service-icon" aria-hidden="true">
-                                <svg viewBox="0 0 110 110" fill="none">
-                                    <circle cx="55" cy="55" r="40" stroke="#191A23" stroke-width="2.5" stroke-dasharray="6 5"/>
-                                    <circle cx="55" cy="55" r="20" stroke="#191A23" stroke-width="2.5"/>
-                                    <line x1="12" y1="55" x2="98" y2="55" stroke="#191A23" stroke-width="2"/>
-                                    <circle cx="75" cy="55" r="8" fill="#191A23"/>
-                                </svg>
-                            </div>
-                        </article>
-                        <!-- Card 3: Elevated Dark -->
-                        <article class="service-card card-elevated">
-                            <div class="service-copy">
-                                <div class="service-title-stack">
-                                    <span class="badge-light">Tiempo (t)</span>
-                                    <span class="badge-light">Ritmo y Frente</span>
-                                </div>
-                                <p class="service-desc">
-                Dilatamos ~200 nanosegundos físicos en una ventana audible de varios segundos, preservando el orden exacto de arribo y la curvatura temporal del frente de cascada. </p>
-                                <a href="#laboratorio" class="learn-link"> <span class="arrow-circle circle-light">↗</span> <span>Probar en laboratorio</span> </a>
-                            </div>
-                            <div class="service-icon" aria-hidden="true">
-                                <svg viewBox="0 0 110 110" fill="none">
-                                    <path d="M12 58 H28 L38 28 L52 84 L66 36 L78 66 L86 58 H98" stroke="#B9FF66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <circle cx="38" cy="28" r="4.5" fill="#F3F3F3"/>
-                                    <circle cx="66" cy="36" r="4.5" fill="#F3F3F3"/>
-                                </svg>
-                            </div>
-                        </article>
-                        <!-- Card 4: Dark Surface -->
-                        <article class="service-card card-dark">
-                            <div class="service-copy">
-                                <div class="service-title-stack">
-                                    <span class="badge-lime">Especie (ID)</span>
-                                    <span class="badge-lime">Timbre Acústico</span>
-                                </div>
-                                <p class="service-desc">
-                Asignamos una forma de onda distinta a cada familia: senoidal grave para muones (μ±), triangular media para electrones (e±) y pulsos cristalinos agudos para fotones (γ). </p>
-                                <a href="#laboratorio" class="learn-link"> <span class="arrow-circle circle-lime">↗</span> <span>Probar en laboratorio</span> </a>
-                            </div>
-                            <div class="service-icon" aria-hidden="true">
-                                <svg viewBox="0 0 110 110" fill="none">
-                                    <path d="M55 12L63 40L91 48L63 56L55 84L47 56L19 48L47 40L55 12Z" fill="#B9FF66"/>
-                                    <circle cx="84" cy="84" r="10" stroke="#F3F3F3" stroke-width="2.5"/>
-                                    <circle cx="26" cy="82" r="6" fill="#F3F3F3"/>
-                                </svg>
-                            </div>
-                        </article>
-                    </div>
-                    <!-- CTA BANNER INTERACTIVO (ESTILO "LET'S MAKE THINGS HAPPEN" CON LABORATORIO) -->
-                    <div class="cta-lab-banner" id="laboratorio">
-                        <div class="cta-lab-left">
-                            <span class="mono kicker-lime">LABORATORIO EN VIVO · WEB AUDIO API</span>
-                            <h3>Experimenta cómo suena una partícula mapeada</h3>
-                            <p>
-              Ajusta especie, energía, posición lateral y separación temporal para escuchar al instante cómo el motor transforma los datos físicos en sonido. </p>
-                            <button class="btn-lime" id="btn-test-particle">▶ Escuchar partícula</button>
-                        </div>
-                        <div class="cta-lab-right">
-                            <div class="scope-box">
-                                <canvas id="lab-scope" width="480" height="86"></canvas>
-                                <div class="scope-meta mono">
-                                    <span id="scope-freq-readout">240 Hz · SINE</span>
-                                    <span id="scope-pan-readout">PAN 0.00</span>
-                                </div>
-                            </div>
-                            <div class="lab-sliders">
-                                <div class="sl-row">
-                                    <div class="sl-head">
-                                        <span>Especie (Timbre)</span>
-                                        <span class="mono" id="lab-species-out">Muón · Senoidal</span>
-                                    </div>
-                                    <div class="seg-3" id="lab-species-group">
-                                        <button class="seg-btn is-active" data-species="muon">Muón (μ±)</button>
-                                        <button class="seg-btn" data-species="electron">Electrón (e±)</button>
-                                        <button class="seg-btn" data-species="photon">Fotón (γ)</button>
-                                    </div>
-                                </div>
-                                <div class="sl-row">
-                                    <div class="sl-head">
-                                        <span>Energía E (Altura e Intensidad)</span>
-                                        <span class="mono" id="lab-energy-out">10.0 GeV</span>
-                                    </div>
-                                    <input type="range" id="lab-energy" min="1" max="100" value="48"/>
-                                </div>
-                                <div class="sl-row">
-                                    <div class="sl-head">
-                                        <span>Posición lateral X (Paneo)</span>
-                                        <span class="mono" id="lab-position-out">0 m (Centro)</span>
-                                    </div>
-                                    <input type="range" id="lab-position" min="-100" max="100" value="0"/>
-                                </div>
-                                <div class="sl-row">
-                                    <div class="sl-head">
-                                        <span>Separación Δt (Ritmo)</span>
-                                        <span class="mono" id="lab-spread-out">60 ns</span>
-                                    </div>
-                                    <input type="range" id="lab-spread" min="5" max="100" value="30"/>
-                                </div>
-                            </div>
+                        <div class="video-responsive">
+                            <!-- REEMPLAZA "TU_ID_DE_VIDEO" POR EL ID REAL DE TU VIDEO DE YOUTUBE (ej: dQw4w9WgXcQ) -->
+                            <iframe src="https://www.youtube.com/embed/TU_ID_DE_VIDEO" title="Video de sustentación · Cascadas Cósmicas CoAfina 2026" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy">
+</iframe>
                         </div>
                     </div>
                 </div>
             </section>
             <!-- ===================================================================== -->
-            <!-- SECCIÓN 3: PROCESO EN ACORDEÓN (ESTILO "OUR WORKING PROCESS" PDF)     -->
-            <!-- ===================================================================== -->
-            <section class="section-block" id="proceso">
-                <div class="container">
-                    <div class="section-heading">
-                        <h2><span class="hl-lime">Cómo Funciona</span></h2>
-                        <p>
-            Guía paso a paso desde la simulación Monte Carlo en CORSIKA hasta la reconstrucción tridimensional y la síntesis de audio abierta. </p>
-                    </div>
-                    <div class="accordion" id="process-accordion">
-                        <div class="acc-item is-open">
-                            <button class="acc-trigger" type="button" aria-expanded="true">
-                                <div class="acc-left">
-                                    <span class="acc-num">01</span>
-                                    <span class="acc-title">Simulación de cascadas en CORSIKA</span>
-                                </div>
-                                <span class="acc-toggle-icon" aria-hidden="true">−</span>
-                            </button>
-                            <div class="acc-body">
-                                <div class="acc-divider"></div>
-                                <p>
-                CORSIKA (COsmic Ray SImulations for KAscade) modela las interacciones nucleares y electromagnéticas de un rayo cósmico primario al atravesar la atmósfera terrestre, registrando especie, momento tridimensional, posición y tiempo de arribo de cada partícula secundaria. </p>
-                            </div>
-                        </div>
-                        <div class="acc-item">
-                            <button class="acc-trigger" type="button" aria-expanded="false">
-                                <div class="acc-left">
-                                    <span class="acc-num">02</span>
-                                    <span class="acc-title">Limpieza, normalización y datos abiertos</span>
-                                </div>
-                                <span class="acc-toggle-icon" aria-hidden="true">+</span>
-                            </button>
-                            <div class="acc-body">
-                                <div class="acc-divider"></div>
-                                <p>
-                Convertimos las salidas de CORSIKA en tablas abiertas (CSV/JSON) conservando sus magnitudes físicas originales. Aplicamos escalado logarítmico en energía y dilatación temporal para que el fenómeno sea legible visual y auditivamente. </p>
-                            </div>
-                        </div>
-                        <div class="acc-item">
-                            <button class="acc-trigger" type="button" aria-expanded="false">
-                                <div class="acc-left">
-                                    <span class="acc-num">03</span>
-                                    <span class="acc-title">Reconstrucción 3D interactiva en WebGL</span>
-                                </div>
-                                <span class="acc-toggle-icon" aria-hidden="true">+</span>
-                            </button>
-                            <div class="acc-body">
-                                <div class="acc-divider"></div>
-                                <p>
-                Mediante Three.js representamos la trayectoria longitudinal y lateral de miles de partículas, permitiendo comparar primarias, cambiar entre núcleo y atmósfera completa (~113 km) y colorear por energía, familia o especie. </p>
-                            </div>
-                        </div>
-                        <div class="acc-item">
-                            <button class="acc-trigger" type="button" aria-expanded="false">
-                                <div class="acc-left">
-                                    <span class="acc-num">04</span>
-                                    <span class="acc-title">Sonificación determinista en Web Audio API</span>
-                                </div>
-                                <span class="acc-toggle-icon" aria-hidden="true">+</span>
-                            </button>
-                            <div class="acc-body">
-                                <div class="acc-divider"></div>
-                                <p>
-                Traducimos energía, posición lateral, tiempo de llegada y especie a osciladores, filtros, envolventes ADSR y paneo estéreo. Así se revela la identidad acústica única de cada evento y se abre la física de altas energías a audiencias más amplias e inclusivas. </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-            <!-- ===================================================================== -->
-            <!-- SECCIÓN 4: ASTROPARTÍCULAS (BLOQUE 3 COLUMNAS ESTILO CASE STUDIES)    -->
+            <!-- SECCIÓN 1: EL FENÓMENO Y EL POTENCIAL (ASTROPARTÍCULAS)               -->
             <!-- ===================================================================== -->
             <section class="section-block" id="astroparticulas">
                 <div class="container">
@@ -366,54 +195,417 @@
                 </div>
             </section>
             <!-- ===================================================================== -->
-            <!-- SECCIÓN 5: CORSIKA Y DATOS ABIERTOS (TABLA + DESCARGAS)               -->
+            <!-- SECCIÓN 2: MAPEO FÍSICO → SONORO + LABORATORIO EN VIVO                -->
+            <!-- ===================================================================== -->
+            <section class="section-block" id="mapeo">
+                <div class="container">
+                    <div class="section-heading section-heading-with-info">
+                        <h2><span class="hl-lime">Mapeo Sonoro</span></h2>
+                        <p>
+            Cada parámetro acústico responde de forma determinista a una variable física real de CORSIKA, permitiendo percibir la singularidad de cada cascada mediante el oído. </p>
+                        <!-- Botón pill con icono ⓘ estilo popover informativo -->
+                        <div class="info-popover-wrap" id="mapping-info-wrap">
+                            <button type="button" class="info-pill-btn" id="btn-mapping-info" aria-expanded="false" aria-controls="mapping-info-popover">
+                                <svg class="info-pill-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.8"/>
+                                    <circle cx="12" cy="8" r="1.1" fill="currentColor"/>
+                                    <path d="M12 11.2V16.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                                </svg>
+                                <span style="font-size: 15px;">Detalle del mapeo</span>
+                            </button>
+                            <div class="info-popover-panel" id="mapping-info-popover" role="dialog" aria-label="Tabla comparativa de mapeo sonoro" hidden>
+                                <div class="info-popover-head">
+                                    <div>
+                                        <span class="mono info-popover-kicker">ESPECIFICACIÓN DE MAPEO SONORO</span>
+                                        <h3>Modo Didáctico vs. Modo Experimental</h3>
+                                    </div>
+                                    <button type="button" class="info-popover-close" id="btn-mapping-info-close" aria-label="Cerrar tabla">×</button>
+                                </div>
+                                <div class="table-scroll">
+                                    <table class="data-table mapping-table">
+                                        <thead>
+                                            <tr class="mono">
+                                                <th>Parámetro</th>
+                                                <th>Modo Didáctico</th>
+                                                <th>Modo Experimental</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td class="mono map-param">Momento</td>
+                                                <td>Nacimiento <code>t (μs)</code> en reloj del visor</td>
+                                                <td>Nacimiento <code>t</code> o fin <code>t_f</code> + ajuste <code>Vel</code></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="mono map-param">Intensidad</td>
+                                                <td>Energía / vida · log <code>10–100%</code> (<code>-20 a 0 dB</code>)</td>
+                                                <td>Energía, vida o constante · exponente ajustable</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="mono map-param">Duración</td>
+                                                <td>Vida / energía · log <code>0,06–2,5 s</code> ÷ <code>Vel</code></td>
+                                                <td>Tiempo de vida · log <code>0,06–2,5 s</code> ÷ <code>Vel</code></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="mono map-param">Altura (MIDI)</td>
+                                                <td>Altitud <code>Z</code> → escala cromática, hexatonal o continua</td>
+                                                <td>Energía, vida, <code>Z</code> o radio → 6 escalas MIDI</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="mono map-param">Instrumento</td>
+                                                <td>1 pista por componente (<code>hd</code>, <code>EM</code>, <code>μ</code>)</td>
+                                                <td>1 pista por componente (<code>hd</code>, <code>EM</code>, <code>μ</code>)</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="mono map-param">Paneo (L / R)</td>
+                                                <td>Cascada A (izq.) vs. Cascada B (der.)</td>
+                                                <td>Cascada A (izq.) vs. Cascada B (der.)</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="mono map-param">Densidad</td>
+                                                <td>Fija: ~<code>14 notas/s</code> (prioriza mayor energía)</td>
+                                                <td>Agrupación por cercanía (suma volumen)</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="services-grid">
+                        <!-- Card 1: Intensidad y Duración (Curva Logarítmica / dB) -->
+                        <article class="service-card card-dark">
+                            <div class="service-copy">
+                                <div class="service-title-stack">
+                                    <span class="badge-lime">Intensidad y Duración</span>
+                                    <span class="badge-lime">Energía (GeV) · Vida (μs)</span>
+                                </div>
+                                <p class="service-desc">
+                La energía al nacer y el tiempo de vida controlan el volumen en escala logarítmica (<code>10%–100%</code>, <code>-20 a 0 dB</code> con curva exponencial) y la duración de cada nota entre <code>0,06 s</code> y <code>2,5 s</code>. </p>
+                                <a href="#laboratorio" class="learn-link"> <span class="arrow-circle circle-lime">↗</span> <span style="font-size: 20px;">Probar en laboratorio</span> </a>
+                            </div>
+                            <div class="service-icon" aria-hidden="true">
+                                <!-- SVG: Curva logarítmica tipo diagrama de Bode (dB vs log E) -->
+                                <svg viewBox="0 0 110 110" fill="none">
+                                    <line x1="16" y1="16" x2="16" y2="92" stroke="#A8AAB8" stroke-width="1.8" stroke-linecap="round"/>
+                                    <line x1="16" y1="92" x2="96" y2="92" stroke="#A8AAB8" stroke-width="1.8" stroke-linecap="round"/>
+                                    <!-- Grilla logarítmica vertical -->
+                                    <line x1="30" y1="20" x2="30" y2="92" stroke="#2F3242" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <line x1="50" y1="20" x2="50" y2="92" stroke="#2F3242" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <line x1="76" y1="20" x2="76" y2="92" stroke="#2F3242" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <!-- Grilla horizontal dB -->
+                                    <line x1="16" y1="30" x2="94" y2="30" stroke="#2F3242" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <line x1="16" y1="60" x2="94" y2="60" stroke="#2F3242" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <!-- Curva logarítmica suave -->
+                                    <path d="M18 86 C26 56, 44 36, 94 26" stroke="var(--lime)" stroke-width="3" stroke-linecap="round"/>
+                                    <circle cx="30" cy="59" r="3.5" fill="#F3F3F3"/>
+                                    <circle cx="50" cy="40" r="3.5" fill="var(--lime)"/>
+                                    <circle cx="76" cy="30" r="4" fill="var(--lime)"/>
+                                    <text x="68" y="21" fill="var(--lime)" font-size="9" font-family="IBM Plex Mono, monospace">0 dB</text>
+                                    <text x="20" y="104" fill="#A8AAB8" font-size="8.5" font-family="IBM Plex Mono, monospace">log₁₀(E)</text>
+                                </svg>
+                            </div>
+                        </article>
+                        <!-- Card 2: Altura (Nota MIDI) — Altitud Z a Pentagrama / Notas -->
+                        <article class="service-card card-lime">
+                            <div class="service-copy">
+                                <div class="service-title-stack">
+                                    <span class="badge-dark">Altura (Nota MIDI)</span>
+                                    <span class="badge-dark">Altitud Z · Escalas</span>
+                                </div>
+                                <p class="service-desc">
+                En <strong>Modo Didáctico</strong> la altitud <code>Z</code> define la nota MIDI; en <strong>Modo Experimental</strong> puedes mapear energía, vida, altura o radio sobre escalas pentatónica, mayor, menor, cromática o hexatonal. </p>
+                                <a href="#laboratorio" class="learn-link link-dark"> <span class="arrow-circle circle-dark">↗</span> <span style="font-size: 20px;">Probar en laboratorio</span> </a>
+                            </div>
+                            <div class="service-icon" aria-hidden="true">
+                                <!-- SVG: Eje vertical Z conectado a líneas de pentagrama / notas MIDI -->
+                                <svg viewBox="0 0 110 110" fill="none">
+                                    <!-- Eje de altitud Z -->
+                                    <line x1="20" y1="90" x2="20" y2="18" stroke="#191A23" stroke-width="2.2" stroke-linecap="round"/>
+                                    <path d="M15 24 L20 16 L25 24" stroke="#191A23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <text x="14" y="103" fill="#191A23" font-size="9" font-weight="600" font-family="IBM Plex Mono, monospace">Z</text>
+                                    <!-- Líneas tipo pentagrama / rejilla MIDI -->
+                                    <line x1="34" y1="28" x2="96" y2="28" stroke="#191A23" stroke-opacity="0.45" stroke-width="1.4"/>
+                                    <line x1="34" y1="43" x2="96" y2="43" stroke="#191A23" stroke-opacity="0.45" stroke-width="1.4"/>
+                                    <line x1="34" y1="58" x2="96" y2="58" stroke="#191A23" stroke-opacity="0.45" stroke-width="1.4"/>
+                                    <line x1="34" y1="73" x2="96" y2="73" stroke="#191A23" stroke-opacity="0.45" stroke-width="1.4"/>
+                                    <line x1="34" y1="88" x2="96" y2="88" stroke="#191A23" stroke-opacity="0.45" stroke-width="1.4"/>
+                                    <!-- Notas MIDI cuantizadas -->
+                                    <rect x="38" y="68" width="14" height="9" rx="4.5" fill="#191A23"/>
+                                    <rect x="56" y="53" width="14" height="9" rx="4.5" fill="#191A23"/>
+                                    <rect x="74" y="23" width="16" height="9" rx="4.5" fill="#191A23"/>
+                                    <path d="M45 68 L63 58 L82 28" stroke="#191A23" stroke-width="1.6" stroke-dasharray="3 3"/>
+                                </svg>
+                            </div>
+                        </article>
+                        <!-- Card 3: Momento y Densidad — Tren de impulsos en el tiempo t (μs) -->
+                        <article class="service-card card-elevated">
+                            <div class="service-copy">
+                                <div class="service-title-stack">
+                                    <span class="badge-light">Momento y Densidad</span>
+                                    <span class="badge-light">Reloj t (μs) · Notas/s</span>
+                                </div>
+                                <p class="service-desc">
+                Sigue el reloj del visor al nacer (<code>t</code>) o finalizar (<code>t_f</code>). Prioriza hasta ~<code>14 notas/s</code> más energéticas en modo didáctico, o agrupa partículas cercanas sumando volumen en modo experimental. </p>
+                                <a href="#laboratorio" class="learn-link"> <span class="arrow-circle circle-light">↗</span> <span style="font-size: 20px;">Probar en laboratorio</span> </a>
+                            </div>
+                            <div class="service-icon" aria-hidden="true">
+                                <!-- SVG: Tren de impulsos temporales (stem plot) -->
+                                <svg viewBox="0 0 110 110" fill="none">
+                                    <line x1="12" y1="84" x2="98" y2="84" stroke="#A8AAB8" stroke-width="1.8" stroke-linecap="round"/>
+                                    <!-- Impulsos de llegada de partículas -->
+                                    <line x1="22" y1="84" x2="22" y2="56" stroke="#F3F3F3" stroke-width="2.2" stroke-linecap="round"/>
+                                    <circle cx="22" cy="54" r="3.5" fill="#F3F3F3"/>
+                                    <line x1="36" y1="84" x2="36" y2="30" stroke="var(--lime)" stroke-width="2.6" stroke-linecap="round"/>
+                                    <circle cx="36" cy="28" r="4.5" fill="var(--lime)"/>
+                                    <line x1="48" y1="84" x2="48" y2="62" stroke="#A8AAB8" stroke-width="2" stroke-linecap="round"/>
+                                    <circle cx="48" cy="60" r="3" fill="#A8AAB8"/>
+                                    <line x1="62" y1="84" x2="62" y2="22" stroke="var(--lime)" stroke-width="2.6" stroke-linecap="round"/>
+                                    <circle cx="62" cy="20" r="4.5" fill="var(--lime)"/>
+                                    <line x1="76" y1="84" x2="76" y2="48" stroke="#F3F3F3" stroke-width="2.2" stroke-linecap="round"/>
+                                    <circle cx="76" cy="46" r="3.5" fill="#F3F3F3"/>
+                                    <line x1="88" y1="84" x2="88" y2="66" stroke="#A8AAB8" stroke-width="2" stroke-linecap="round"/>
+                                    <circle cx="88" cy="64" r="3" fill="#A8AAB8"/>
+                                    <text x="66" y="100" fill="#A8AAB8" font-size="8.5" font-family="IBM Plex Mono, monospace">t (μs)</text>
+                                </svg>
+                            </div>
+                        </article>
+                        <!-- Card 4: Instrumento y Paneo — Estéreo L / R (Cascada A vs B) -->
+                        <article class="service-card card-dark">
+                            <div class="service-copy">
+                                <div class="service-title-stack">
+                                    <span class="badge-lime">Instrumento y Paneo</span>
+                                    <span class="badge-lime">hd / EM / μ · Cascada A/B</span>
+                                </div>
+                                <p class="service-desc">
+                Asigna una pista e instrumento por componente (<code>hd</code>, <code>EM</code>, <code>μ</code>). Al comparar dos eventos, la <strong>Cascada A</strong> se ubica en el canal izquierdo y la <strong>Cascada B</strong> en el derecho. </p>
+                                <a href="#laboratorio" class="learn-link"> <span class="arrow-circle circle-lime">↗</span> <span style="font-size: 20px;">Probar en laboratorio</span> </a>
+                            </div>
+                            <div class="service-icon" aria-hidden="true">
+                                <!-- SVG: Separación estéreo L (Cascada A) / R (Cascada B) -->
+                                <svg viewBox="0 0 110 110" fill="none">
+                                    <!-- Arco superior de audífonos / campo estéreo -->
+                                    <path d="M22 58 A33 33 0 0 1 88 58" stroke="#2F3242" stroke-width="2.2" stroke-dasharray="4 4"/>
+                                    <!-- Canal L (Cascada A) -->
+                                    <rect x="14" y="46" width="22" height="32" rx="8" fill="#222430" stroke="var(--lime)" stroke-width="2"/>
+                                    <text x="21" y="66" fill="var(--lime)" font-size="11" font-weight="600" font-family="IBM Plex Mono, monospace">A</text>
+                                    <!-- Canal R (Cascada B) -->
+                                    <rect x="74" y="46" width="22" height="32" rx="8" fill="#222430" stroke="#F3F3F3" stroke-width="2"/>
+                                    <text x="81" y="66" fill="#F3F3F3" font-size="11" font-weight="600" font-family="IBM Plex Mono, monospace">B</text>
+                                    <!-- Ondas sonoras hacia el centro -->
+                                    <path d="M42 54 Q47 62 42 70" stroke="var(--lime)" stroke-width="2" stroke-linecap="round"/>
+                                    <path d="M68 54 Q63 62 68 70" stroke="#F3F3F3" stroke-width="2" stroke-linecap="round"/>
+                                    <circle cx="55" cy="62" r="4" fill="var(--lime)"/>
+                                    <text x="20" y="94" fill="#A8AAB8" font-size="9" font-family="IBM Plex Mono, monospace">L</text>
+                                    <text x="83" y="94" fill="#A8AAB8" font-size="9" font-family="IBM Plex Mono, monospace">R</text>
+                                </svg>
+                            </div>
+                        </article>
+                    </div>
+                    <!-- CTA BANNER INTERACTIVO (ESTILO "LET'S MAKE THINGS HAPPEN" CON LABORATORIO) -->
+                    <div class="cta-lab-banner" id="laboratorio">
+                        <div class="cta-lab-left">
+                            <span class="mono kicker-lime">LABORATORIO EN VIVO · WEB AUDIO API</span>
+                            <h3>Experimenta el mapeo sonoro real</h3>
+                            <p>
+              Prueba cómo el componente, la altitud Z (nota MIDI), la energía (dB), el tiempo de vida (duración) y la cascada (A/B) construyen el sonido de cada partícula. </p>
+                            <button class="btn-lime" id="btn-test-particle">▶ Escuchar partícula</button>
+                        </div>
+                        <div class="cta-lab-right">
+                            <div class="scope-box">
+                                <canvas id="lab-scope" width="480" height="86"></canvas>
+                                <div class="scope-meta mono">
+                                    <span id="scope-freq-readout">MIDI 60 · 262 Hz</span>
+                                    <span id="scope-pan-readout">CASCADA A · -12 dB</span>
+                                </div>
+                            </div>
+                            <div class="lab-sliders">
+                                <div class="sl-row">
+                                    <div class="sl-head">
+                                        <span>Componente (Instrumento)</span>
+                                        <span class="mono" id="lab-species-out">Muón (μ) · Senoidal</span>
+                                    </div>
+                                    <div class="seg-3" id="lab-species-group">
+                                        <button class="seg-btn is-active" data-species="mu">Muón (μ)</button>
+                                        <button class="seg-btn" data-species="em">EM (e±/γ)</button>
+                                        <button class="seg-btn" data-species="hd">Hadrón (hd)</button>
+                                    </div>
+                                </div>
+                                <div class="sl-row">
+                                    <div class="sl-head">
+                                        <span>Altitud Z (Altura · Nota MIDI)</span>
+                                        <span class="mono" id="lab-alt-out">12.0 km → C4 (262 Hz)</span>
+                                    </div>
+                                    <input type="range" id="lab-altitude" min="0" max="100" value="50"/>
+                                </div>
+                                <div class="sl-row">
+                                    <div class="sl-head">
+                                        <span>Energía al nacer (Intensidad log · dB)</span>
+                                        <span class="mono" id="lab-energy-out">10.0 GeV · 55% (-5.2 dB)</span>
+                                    </div>
+                                    <input type="range" id="lab-energy" min="1" max="100" value="55"/>
+                                </div>
+                                <div class="sl-row">
+                                    <div class="sl-head">
+                                        <span>Tiempo de vida (Duración log)</span>
+                                        <span class="mono" id="lab-life-out">0.38 s (1×)</span>
+                                    </div>
+                                    <input type="range" id="lab-life" min="0" max="100" value="45"/>
+                                </div>
+                                <div class="sl-row">
+                                    <div class="sl-head">
+                                        <span>Paneo Estéreo (Cascada A / B)</span>
+                                        <span class="mono" id="lab-pan-out">Centro (0.0)</span>
+                                    </div>
+                                    <div class="seg-3" id="lab-cascade-group">
+                                        <button class="seg-btn" data-pan="-0.85">Cascada A (Izq)</button>
+                                        <button class="seg-btn is-active" data-pan="0">Centro</button>
+                                        <button class="seg-btn" data-pan="0.85">Cascada B (Der)</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- ===================================================================== -->
+            <!-- SECCIÓN 3: CÓMO FUNCIONA (ACORDEÓN PASO A PASO)                       -->
+            <!-- ===================================================================== -->
+            <section class="section-block" id="proceso">
+                <div class="container">
+                    <div class="section-heading">
+                        <h2><span class="hl-lime">Cómo Funciona</span></h2>
+                        <p>
+            Guía paso a paso desde los datos abiertos de CORSIKA hasta la reconstrucción tridimensional en WebGL y la sonificación en modos Didáctico y Experimental. </p>
+                    </div>
+                    <div class="accordion" id="process-accordion">
+                        <div class="acc-item is-open">
+                            <button class="acc-trigger" type="button" aria-expanded="true">
+                                <div class="acc-left">
+                                    <span class="acc-num">01</span>
+                                    <span class="acc-title">Datos abiertos de simulaciones CORSIKA</span>
+                                </div>
+                                <span class="acc-toggle-icon" aria-hidden="true">−</span>
+                            </button>
+                            <div class="acc-body">
+                                <div class="acc-divider"></div>
+                                <p>
+                CORSIKA (COsmic Ray SImulations for KAscade) modela las interacciones nucleares y electromagnéticas de un rayo cósmico primario al atravesar la atmósfera terrestre, registrando especie, momento tridimensional, posición y tiempo de arribo de cada partícula secundaria. </p>
+                            </div>
+                        </div>
+                        <div class="acc-item">
+                            <button class="acc-trigger" type="button" aria-expanded="false">
+                                <div class="acc-left">
+                                    <span class="acc-num">02</span>
+                                    <span class="acc-title">Selección de cascadas y seguimiento</span>
+                                </div>
+                                <span class="acc-toggle-icon" aria-hidden="true">+</span>
+                            </button>
+                            <div class="acc-body">
+                                <div class="acc-divider"></div>
+                                <p>
+                Partimos del paquete de simulaciones en CSV provisto por el investigador y seleccionamos específicamente las cascadas y tablas de seguimiento que interesan para este estudio (7 primarias entre 100 GeV y 10 TeV). Luego empaquetamos esos segmentos en archivos binarios ligeros (<code>.c3d</code>) para que carguen al instante en el navegador sin perder sus variables físicas. </p>
+                            </div>
+                        </div>
+                        <div class="acc-item">
+                            <button class="acc-trigger" type="button" aria-expanded="false">
+                                <div class="acc-left">
+                                    <span class="acc-num">03</span>
+                                    <span class="acc-title">Reconstrucción 3D interactiva en WebGL</span>
+                                </div>
+                                <span class="acc-toggle-icon" aria-hidden="true">+</span>
+                            </button>
+                            <div class="acc-body">
+                                <div class="acc-divider"></div>
+                                <p>
+                El visor modular en Three.js decodifica los archivos <code>.c3d</code> (o CSV cargados por el usuario) y renderiza miles de segmentos con shaders GLSL personalizados para colorear por energía, familia (<code>EM</code>, <code>μ</code>, <code>hd</code>) o especie. Permite recorrer la cascada en 1ª persona dentro de un domo protector con recorte esférico e impactos en tiempo real, o salir a la vista 3D orbital para comparar eventos A vs. B, inspeccionar la huella de retardos (Δt) en la base y seguir el perfil longitudinal. </p>
+                            </div>
+                        </div>
+                        <div class="acc-item">
+                            <button class="acc-trigger" type="button" aria-expanded="false">
+                                <div class="acc-left">
+                                    <span class="acc-num">04</span>
+                                    <span class="acc-title">Sonificación en modos Didáctico y Experimental</span>
+                                </div>
+                                <span class="acc-toggle-icon" aria-hidden="true">+</span>
+                            </button>
+                            <div class="acc-body">
+                                <div class="acc-divider"></div>
+                                <p>
+                Aplicamos el mapeo sonoro sincronizado con el reloj del visor (nacimiento <code>t</code> o fin <code>t_f</code>): la energía y el tiempo de vida modulan la intensidad en escala logarítmica (<code>10–100%</code>, <code>-20 a 0 dB</code> con curva exponencial) y la duración (<code>0,06–2,5 s</code> ajustada por velocidad); la altitud <code>Z</code> (u otras variables en modo experimental) define la nota MIDI sobre escalas musicales; cada componente (<code>hd</code>, <code>EM</code>, <code>μ</code>) usa su propia pista e instrumento; y al comparar dos cascadas, A y B se separan en estéreo (izquierda/derecha). </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- ===================================================================== -->
+            <!-- SECCIÓN 4: CORSIKA Y DATOS ABIERTOS (TABLA CSV REAL + DESCARGA)       -->
             <!-- ===================================================================== -->
             <section class="section-block" id="datos-abiertos">
                 <div class="container">
                     <div class="section-heading">
                         <h2><span class="hl-lime">Datos Abiertos</span></h2>
                         <p>
-            Descarga las muestras de eventos simulados en formatos abiertos o procesa tus propias simulaciones de CORSIKA con el script Python incluido en el repositorio. </p>
+            Explora la estructura real de los segmentos de trayectoria CORSIKA utilizados por el visor 3D y descarga una muestra del archivo. </p>
                     </div>
                     <div class="data-card">
                         <div class="data-left">
                             <span class="mono kicker-lime">CIENCIA ABIERTA · REPRODUCIBILIDAD</span>
-                            <h3>Explora y reutiliza los registros de CORSIKA</h3>
+                            <h3>Datos de trayectoria del visor 3D</h3>
                             <p>
-              Todos los conjuntos de datos y el código del visor y motor sonoro se publican bajo licencia abierta para estudiantes, docentes y personas interesadas en la física de astropartículas. </p>
-                            <div class="event-pills" id="event-selector"></div>
+              Cada fila representa un segmento de partícula. Las posiciones están en centímetros, el tiempo en segundos y la energía en GeV, tal como en el CSV original. </p>
                             <div class="data-actions">
-                                <button class="btn-lime" id="btn-corsika-csv">↓ Descargar CSV</button>
-                                <button class="btn-dark-outline" id="btn-corsika-json">↓ Exportar JSON</button>
+                                <a class="btn-lime" id="btn-corsika-csv" href="./data/carbono_E00100GeV_Z00_A000_preview.csv" download="carbono_E00100GeV_Z00_A000_preview.csv">↓ Descargar muestra CSV</a>
                             </div>
                             <div class="cli-box mono">
-                                <span>Convertir CSV real de CORSIKA:</span>
-                                <code>python scripts/corsika_to_json.py entrada.csv evento.json</code>
+                                <span>Archivo de referencia:</span>
+                                <code>carbono_E00100GeV_Z00_A000.csv · seguimiento · 100 GeV</code>
                             </div>
                         </div>
                         <div class="data-right">
                             <div class="table-wrap-card">
                                 <div class="table-top mono">
-                                    <span>MUESTRA DE REGISTROS</span>
-                                    <span id="table-event-name">EV-042</span>
+                                    <span>SEGMENTOS CSV · 12 FILAS DE MUESTRA</span>
+                                    <span>carbono · 100 GeV</span>
                                 </div>
                                 <div class="table-scroll">
                                     <table class="data-table mono">
                                         <thead>
-                                            <tr>
-                                                <th>ID</th>
-                                                <th>Especie</th>
-                                                <th>X (m)</th>
-                                                <th>Y (m)</th>
-                                                <th>t (ns)</th>
-                                                <th>E (GeV)</th>
-                                            </tr>
+                                            <tr id="corsika-table-head"></tr>
                                         </thead>
-                                        <tbody id="corsika-table-body"></tbody>
+                                        <tbody id="corsika-table-body">
+                                            <tr>
+                                                <td colspan="13">Cargando muestra CSV…</td>
+                                            </tr>
+                                        </tbody>
                                     </table>
                                 </div>
+                                <p class="csv-preview-status mono" id="csv-preview-status" role="status" aria-live="polite"></p>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </section>
+            <!-- ===================================================================== -->
+            <!-- SECCIÓN 5: EL CLÍMAX — VISOR 3D WEBGL Y EXPERIENCIA SONORA            -->
+            <!-- ===================================================================== -->
+            <section class="section-block" id="visor-3d">
+                <div class="container">
+                    <div class="section-heading">
+                        <h2><span class="hl-lime">Visor 3D</span></h2>
+                        <p>
+            Ahora que conoces el fenómeno, el mapeo sonoro y los datos reales de CORSIKA, entra al domo y explora la reconstrucción tridimensional interactiva en WebGL. Rota la escena, cambia el modo de color, filtra familias y carga tus propios archivos CSV. </p>
+                    </div>
+                    <div class="visor-frame-card">
+                        <div class="visor-frame-bar mono">
+                            <div class="visor-frame-meta">
+                                <span class="dot-lime"></span>
+                                <span>VISOR WEBGL CORSIKA &middot; 100 GeV &middot; THREE.JS</span>
+                            </div>
+                            <a href="./visor/index.html" target="_blank" rel="noopener noreferrer" class="btn-mini-pill">
+              Abrir en pantalla completa &#8599; </a>
+                        </div>
+                        <iframe src="./visor/index.html" class="visor-iframe" title="Visor 3D WebGL de Cascadas Atmosféricas" loading="lazy"></iframe>
                     </div>
                 </div>
             </section>
@@ -426,14 +618,15 @@
                 <div class="footer-shell">
                     <div class="footer-top">
                         <a href="#inicio" class="brand"> <svg class="brand-star" viewBox="0 0 36 36" width="26" height="26" fill="none" aria-hidden="true">
-                                <path d="M18 0L22.2 13.8L36 18L22.2 22.2L18 36L13.8 22.2L0 18L13.8 13.8L18 0Z" fill="#B9FF66"/>
+                                <path d="M18 0L22.2 13.8L36 18L22.2 22.2L18 36L13.8 22.2L0 18L13.8 13.8L18 0Z" fill="var(--lime)"/>
                             </svg> <span>Cascadas</span> </a>
                         <div class="footer-nav">
-                            <a href="#visor-3d">Visor 3D</a>
+                            <a href="#resumen">Resumen</a>
+                            <a href="#astroparticulas">Astropartículas</a>
                             <a href="#mapeo">Mapeo Sonoro</a>
                             <a href="#proceso">Cómo Funciona</a>
-                            <a href="#astroparticulas">Astropartículas</a>
                             <a href="#datos-abiertos">Datos Abiertos</a>
+                            <a href="#visor-3d">Visor 3D</a>
                         </div>
                     </div>
                     <div class="footer-mid">
@@ -444,9 +637,18 @@
                         </div>
                         <div class="footer-github-box">
                             <p class="">Accede al código fuente completo, los scripts de procesamiento y los datos abiertos:</p>
-                            <a href="https://github.com/tu-usuario/coafina-2026-cascadas-sonoras" target="_blank" rel="noopener noreferrer" class="btn-lime">
-              Abrir repositorio en GitHub &#8599; </a>
+                            <a href="https://github.com/tu-usuario/coafina-2026-cascadas-sonoras" target="_blank" rel="noopener noreferrer" class="btn-lime"> <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+                                    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+                                </svg> <span>Abrir repositorio en GitHub &#8599;</span> </a>
                         </div>
+                    </div>
+                    <div class="footer-ai-disclosure" id="declaracion-ia">
+                        <div class="ai-disclosure-head mono">
+                            <span class="dot-lime"></span>
+                            <span>DECLARACIÓN DE TRANSPARENCIA · USO DE INTELIGENCIA ARTIFICIAL</span>
+                        </div>
+                        <p>
+                            En la creación de esta página web se emplearon herramientas de inteligencia artificial generativa como apoyo para la maquetación HTML/CSS, la creación de gráficos vectoriales (SVG) y la implementación de componentes interactivos en JavaScript (osciloscopio Web Audio y animaciones de fondo). La selección de los datos de <strong>CORSIKA</strong>, la definición física del mapeo sonoro, la validación científica y la curaduría final fueron realizadas y supervisadas íntegramente por el equipo del proyecto. </p>
                     </div>
                     <div class="footer-bottom">
                         <span>© 2026 Cascadas Cósmicas · Desarrollado en el marco de la Hackathon CoAfina 2026.</span>

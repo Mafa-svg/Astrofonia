@@ -17,6 +17,8 @@ document.addEventListener('DOMContentLoaded', () => {
     '.hero-art',
     '.logo-strip',
     '.section-heading',
+    '.pipeline-card',
+    '.video-showcase-card',
     '.visor-frame-card',
     '.service-card',
     '.cta-lab-banner',
@@ -67,10 +69,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const Z_TOP = 1.04;
 
-  // Paleta multicomponente coherente con el visor 3D y Positivus Dark
-  // 0: gamma (lima), 1: e-/e+ (ámbar EM), 2: muones (azul eléctrico), 3: hadrones (verde esmeralda)
+  // Lee el color --lime desde :root para que las figuras de fondo cambien automáticamente
+  function hexToRgbTuple(colorStr, fallback = [185, 255, 102]) {
+    const c = (colorStr || '').trim();
+    const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c);
+    if (hexMatch) {
+      let h = hexMatch[1];
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    const rgbMatch = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(c);
+    if (rgbMatch) return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+    return fallback;
+  }
+
+  const rootAccentRgb = hexToRgbTuple(
+    getComputedStyle(document.documentElement).getPropertyValue('--lime')
+  );
+
+  // Paleta multicomponente coherente con el visor 3D y :root (--lime)
+  // 0: gamma (color --lime), 1: e-/e+ (ámbar EM), 2: muones (azul eléctrico), 3: hadrones (verde esmeralda)
   const compColors = [
-    [185, 255, 102], // 0: fotones gamma (EM)
+    rootAccentRgb,   // 0: fotones gamma (EM) — sincronizado con --lime
     [240, 152, 78],  // 1: electrones / positrones (EM)
     [79, 141, 255],  // 2: muones (μ±)
     [94, 224, 134]   // 3: hadrones (hd)
@@ -143,7 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function drawCornerGlow(ox, oy, intensity) {
     const r = Math.min(width, height) * (0.26 + intensity * 0.2);
     const grad = ctx.createRadialGradient(ox, oy, 0, ox, oy, r);
-    grad.addColorStop(0, `rgba(185, 255, 102, ${(0.11 + intensity * 0.07).toFixed(3)})`);
+    grad.addColorStop(0, `rgba(${rootAccentRgb[0]}, ${rootAccentRgb[1]}, ${rootAccentRgb[2]}, ${(0.11 + intensity * 0.07).toFixed(3)})`);
     grad.addColorStop(0.45, `rgba(79, 141, 255, ${(0.05 + intensity * 0.04).toFixed(3)})`);
     grad.addColorStop(1, 'rgba(14, 15, 20, 0)');
     ctx.fillStyle = grad;
