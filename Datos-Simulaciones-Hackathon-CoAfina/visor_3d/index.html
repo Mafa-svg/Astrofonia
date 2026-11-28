@@ -121,6 +121,9 @@
         <input type="range" id="timeline" min="0" max="1000" value="0">
         <span id="timeReadout">t = 0.0 µs</span>
         <label class="chip-toggle" title="Ventana móvil del frente instantáneo a velocidad c con estela fantasma (V)"><input type="checkbox" id="chkLiveFront"><span>Frente vivo</span></label>
+        <label class="chip-toggle" title="Desvanece gradualmente la trayectoria detrás del frente (D)"><input type="checkbox" id="chkFadeTrail"><span>Desvanecer</span></label>
+        <label class="chip-toggle" title="Reconstruye la trayectoria en reversa desde el final hacia el origen (B)"><input type="checkbox" id="chkReverse"><span>Reversa</span></label>
+        <label class="chip-toggle" title="Bucle ida y vuelta: cae y se reconstruye en reversa automáticamente (C)"><input type="checkbox" id="chkLoop"><span>Ciclo</span></label>
         <label class="chip-toggle"><input type="checkbox" id="chkSparks" checked><span>Puntas</span></label>
         <label class="chip-toggle"><input type="checkbox" id="chkEnv" checked><span>Escenario</span></label>
         <label class="chip-toggle" title="Seguir el frente de partículas al descender (F)"><input type="checkbox" id="chkFollow"><span>Seguir</span></label>
@@ -129,7 +132,7 @@
           <input type="range" id="bloomSlider" min="0" max="2.0" step="0.05" value="0.55">
         </label>
       </div>
-      <div id="hint">Arrastra: rotar · Clic derecho: desplazar · Rueda: zoom · Espacio: pausa · V: frente vivo · F: seguir · O: órbita · H: modo cine</div>
+      <div id="hint">Arrastra: rotar · Clic derecho: desplazar · Rueda: zoom · Espacio: pausa · V: frente vivo · D: desvanecer · B: reversa · C: ciclo · F: seguir · O: órbita · H: modo cine</div>
     </div>
   </div>
 
