@@ -1,44 +1,44 @@
 ﻿# ============================================================
 # DATASET LOCAL — se descarga de Releases, no va al repo
 # ============================================================
-Cascadas/TRANSPORTE/
-Cascadas/PRODUCCION_ATMOSFERICA/
-Cascadas/GUIAS/
-Cascadas/TECNICO/
-Cascadas/MANIFIESTO.csv
-Cascadas/METADATOS.json
-Cascadas/LEEME.txt
+src/datos/TRANSPORTE/
+src/datos/PRODUCCION_ATMOSFERICA/
+src/datos/GUIAS/
+src/datos/TECNICO/
+src/datos/MANIFIESTO.csv
+src/datos/METADATOS.json
+src/datos/LEEME.txt
 
 # CSVs de datos grandes (generados/descargados)
-Cascadas/DATOS_CSV/adicionales/
-Cascadas/DATOS_CSV/balance_energia/
-Cascadas/DATOS_CSV/eventos_foton_egs/
-Cascadas/DATOS_CSV/figuras/
-Cascadas/DATOS_CSV/llegadas/
-Cascadas/DATOS_CSV/poblaciones/
-Cascadas/DATOS_CSV/primera_interaccion/
-Cascadas/DATOS_CSV/produccion_atmosferica/
-Cascadas/DATOS_CSV/productos_primarios_foton_egs/
-Cascadas/DATOS_CSV/secundarios_primera_interaccion/
-Cascadas/DATOS_CSV/cascadas.csv
-Cascadas/DATOS_CSV/condiciones.csv
-Cascadas/DATOS_CSV/corridas.csv
-Cascadas/DATOS_CSV/huellas_tablas_condicion.csv
-Cascadas/DATOS_CSV/huellas_tablas_evento.csv
-Cascadas/DATOS_CSV/inventario_cascadas.csv
-Cascadas/DATOS_CSV/inventario_condiciones.csv
-Cascadas/DATOS_CSV/manifiesto.json
-Cascadas/DATOS_CSV/metadatos.json
+src/datos/DATOS_CSV/adicionales/
+src/datos/DATOS_CSV/balance_energia/
+src/datos/DATOS_CSV/eventos_foton_egs/
+src/datos/DATOS_CSV/figuras/
+src/datos/DATOS_CSV/llegadas/
+src/datos/DATOS_CSV/poblaciones/
+src/datos/DATOS_CSV/primera_interaccion/
+src/datos/DATOS_CSV/produccion_atmosferica/
+src/datos/DATOS_CSV/productos_primarios_foton_egs/
+src/datos/DATOS_CSV/secundarios_primera_interaccion/
+src/datos/DATOS_CSV/cascadas.csv
+src/datos/DATOS_CSV/condiciones.csv
+src/datos/DATOS_CSV/corridas.csv
+src/datos/DATOS_CSV/huellas_tablas_condicion.csv
+src/datos/DATOS_CSV/huellas_tablas_evento.csv
+src/datos/DATOS_CSV/inventario_cascadas.csv
+src/datos/DATOS_CSV/inventario_condiciones.csv
+src/datos/DATOS_CSV/manifiesto.json
+src/datos/DATOS_CSV/metadatos.json
 
 # Muestras de seguimiento (archivos de datos, no código)
-Cascadas/DATOS_CSV/seguimiento/muestras_100GeV/
-Cascadas/DATOS_CSV/seguimiento/muestras_100GeV.csv
-Cascadas/DATOS_CSV/seguimiento/condiciones_segmentos.csv
-Cascadas/DATOS_CSV/seguimiento/indice_segmentos.csv
-Cascadas/DATOS_CSV/seguimiento/manifiesto_segmentos.json
+src/datos/DATOS_CSV/seguimiento/muestras_100GeV/
+src/datos/DATOS_CSV/seguimiento/muestras_100GeV.csv
+src/datos/DATOS_CSV/seguimiento/condiciones_segmentos.csv
+src/datos/DATOS_CSV/seguimiento/indice_segmentos.csv
+src/datos/DATOS_CSV/seguimiento/manifiesto_segmentos.json
 
 # Descargas / entrega anterior
-descargas/
+src/descargas/
 
 # ============================================================
 # PYTHON
