@@ -5,7 +5,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
-const C3D_DIR = "../Cascadas/DATOS_CSV/seguimiento/muestras_visor";
+const C3D_DIR = "../datos/DATOS_CSV/seguimiento/muestras_visor";
 const ENERGIES = [100, 300, 1000, 3000, 10000];
 const ENERGY_LABELS = { 100: "100 GeV", 300: "300 GeV", 1000: "1 TeV", 3000: "3 TeV", 10000: "10 TeV" };
 const PRIMARIES = [

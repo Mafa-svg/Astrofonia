@@ -30,8 +30,8 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Sube la carpeta del proyecto que contiene visor_3d/ y Cascadas/
-          path: Datos-Simulaciones-Hackathon-CoAfina
+          # Sube la carpeta src/ que contiene visor/ y datos/
+          path: src
 
       - name: Deploy to GitHub Pages
         id: deployment
