@@ -67,7 +67,7 @@ Correspondencias (panel **♪ Sonido**):
 | Escala musical | pentatónica, mayor, menor, cromática, hexatónica (tonos enteros) o continua |
 
 ### Modo experimental
-Interruptor **Didáctico ↔ Experimental** de la barra superior (segunda fila, junto a los botones de vista); los ajustes experimentales aparecen en el panel. En Didáctico el sonido usa siempre los ajustes de fábrica.
+Interruptor **Didáctico ↔ Experimental** de la esquina superior izquierda de la barra; en Experimental se abre a la izquierda el panel «Modo experimental» con sus ajustes. En Didáctico el sonido usa siempre los ajustes de fábrica.
 
 | Sonido | Dato (unidad) | Opciones | De fábrica |
 |---|---|---|---|

@@ -50,7 +50,8 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
     if (!clave || clave === "none" || clave.startsWith("custom_")) return null;   // CSV propios: sin sonido
     const ck = cacheKey(clave, energia);
     if (listas[ck]) return listas[ck];
-    if (!pedidas[ck] && sonido.cfg.activo) {             // se carga al activar el sonido, no antes
+    const quiere = sonido.cfg.activo || (sonido.raiz && !sonido.raiz.hidden);   // sonido activo o panel abierto
+    if (!pedidas[ck] && quiere) {                          // no se carga mientras nadie la necesita
       pedidas[ck] = fetchDatasetIfNeeded(clave, energia, {})
         .then(d => { listas[ck] = { t_full: d.t_full, t_core: d.t_core, label: d.label, __sonido: particulasDe(d) }; })
         .catch(e => { console.error("[sonido]", e); delete pedidas[ck]; });

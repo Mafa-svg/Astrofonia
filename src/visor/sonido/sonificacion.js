@@ -347,20 +347,6 @@ export class SonificacionVisor {
       <label class="snd-chk"><input data-k="alturaLog" type="checkbox"${c.alturaLog ? " checked" : ""}> escala log₁₀</label>
       <label class="snd-chk"><input data-k="invertir" type="checkbox"${c.invertir ? " checked" : ""}> invertir (mayor = más grave)</label>
       <label class="snd-fila">Escala musical <select data-k="escala">${L([["pentatonica", "Pentatónica"], ["mayor", "Mayor"], ["menor", "Menor"], ["cromatica", "Cromática"], ["hexatonica", "Hexatónica (tonos enteros)"], ["continua", "Continua"]], c.escala)}</select></label>
-      <div class="snd-exp${c.exp ? " on" : ""}">
-        <div class="snd-exp-cuerpo"${c.exp ? "" : " hidden"}>
-          <h3 class="snd-exp-t">Modo experimental</h3>
-          <p class="snd-nota">Cambia cómo se traducen los datos. Al volver a Didáctico se usan los ajustes de fábrica (entre paréntesis).</p>
-          <label class="snd-fila">Momento ← <select data-k="momento">${L([["t0", "Nacimiento t₀"], ["tf", "Muerte t_f = t₀ + vida"]], c.momento)}</select></label>
-          <label class="snd-fila">Curva de intensidad (exponente) <select data-k="expo" data-num>${L(EXPONENTES.map(v => [v, coma(v) + (v === FABRICA.expo ? " (fábrica)" : "")]), c.expo)}</select></label>
-          <label class="snd-fila">Duración máx. <input data-k="durMax" type="range" min="0.3" max="5" step="0.1" value="${c.durMax}"> <b data-v="durMax">${coma(c.durMax)} s</b></label>
-          <label class="snd-fila">Duración mín. <select data-k="durMin" data-num>${L(DUR_MIN.map(v => [v, coma(v) + " s" + (v === FABRICA.durMin ? " (fábrica)" : "")]), c.durMin)}</select></label>
-          <label class="snd-fila">Pistas por <select data-k="pistasPor">${L([["tipo", "Tipo de partícula (γ, e⁻, e⁺, μ, hadrones)"], ["componente", "Componente (EM, μ, hd)"]], c.pistasPor)}</select></label>
-          <label class="snd-fila">Agrupar en radio <select data-k="radio" data-num>${L(RADIOS.map(v => [v, v ? v + " m" : "No agrupar (fábrica)"]), c.radio)}</select></label>
-          <label class="snd-fila">con energía hasta <select data-k="tolE" data-num>${L(TOL_E.map(v => [v, "×" + v + " menor" + (v === FABRICA.tolE ? " (fábrica)" : "")]), c.tolE)}</select></label>
-          <p class="snd-nota">Agrupar: las partículas del mismo tipo que aparecen dentro del radio, en el mismo cuadro y con energía parecida suenan como una sola nota, más intensa cuantas más sean (×1 + 0,35·log₂ n, máx. ×2,5).</p>
-        </div>
-      </div>
       <h3 class="snd-pistas-t"></h3>
       <p class="snd-nota">El instrumento es una elección tuya, no un dato físico. <b>Ícono</b>: cambiar instrumento · <b>Nombre</b>: activar o silenciar la pista.</p>
       <div class="snd-pistas"></div>
@@ -375,6 +361,23 @@ export class SonificacionVisor {
       </div>
       </div>`;
     (this.op.contenedor || document.body).appendChild(raiz);
+    // panel «Modo experimental»: aparte, a la izquierda, solo visible en modo Experimental
+    const exp = this.expPanel = document.createElement("section");
+    exp.id = "panelSonidoExp"; exp.className = "hud-card glass-panel snd snd-expl"; exp.hidden = !c.exp;
+    exp.setAttribute("aria-label", "Sonido: modo experimental");
+    exp.innerHTML = `
+          <h3 class="snd-exp-t">Modo experimental</h3>
+          <p class="snd-nota">Cambia cómo se traducen los datos. Al volver a Didáctico se usan los ajustes de fábrica (entre paréntesis).</p>
+          <label class="snd-fila">Momento ← <select data-k="momento">${L([["t0", "Nacimiento t₀"], ["tf", "Muerte t_f = t₀ + vida"]], c.momento)}</select></label>
+          <label class="snd-fila">Curva de intensidad (exponente) <select data-k="expo" data-num>${L(EXPONENTES.map(v => [v, coma(v) + (v === FABRICA.expo ? " (fábrica)" : "")]), c.expo)}</select></label>
+          <label class="snd-fila">Duración máx. <input data-k="durMax" type="range" min="0.3" max="5" step="0.1" value="${c.durMax}"> <b data-v="durMax">${coma(c.durMax)} s</b></label>
+          <label class="snd-fila">Duración mín. <select data-k="durMin" data-num>${L(DUR_MIN.map(v => [v, coma(v) + " s" + (v === FABRICA.durMin ? " (fábrica)" : "")]), c.durMin)}</select></label>
+          <label class="snd-fila">Pistas por <select data-k="pistasPor">${L([["tipo", "Tipo de partícula (γ, e⁻, e⁺, μ, hadrones)"], ["componente", "Componente (EM, μ, hd)"]], c.pistasPor)}</select></label>
+          <label class="snd-fila">Agrupar en radio <select data-k="radio" data-num>${L(RADIOS.map(v => [v, v ? v + " m" : "No agrupar (fábrica)"]), c.radio)}</select></label>
+          <label class="snd-fila">con energía hasta <select data-k="tolE" data-num>${L(TOL_E.map(v => [v, "×" + v + " menor" + (v === FABRICA.tolE ? " (fábrica)" : "")]), c.tolE)}</select></label>
+          <p class="snd-nota">Agrupar: las partículas del mismo tipo que aparecen dentro del radio, en el mismo cuadro y con energía parecida suenan como una sola nota, más intensa cuantas más sean (×1 + 0,35·log₂ n, máx. ×2,5).</p>
+`;
+    (this.op.contenedor || document.body).appendChild(exp);
     this.dibujarPistas();
     // botón «♪ Sonido» en la barra superior del visor, junto a sus botones de acción
     // (versión actual: #topbar .top-actions; versión anterior: #hudLayer header)
@@ -384,8 +387,10 @@ export class SonificacionVisor {
     const bt = this.botonPanel = document.createElement("button");
     bt.id = "btnSonido"; bt.type = "button"; bt.textContent = "♪ Sonido"; bt.title = "Panel de sonificación";
     // el panel se abre justo debajo de la barra superior (su alto cambia con el ancho de la ventana)
-    const ubicarPanel = () => { if (cab) raiz.style.setProperty("--snd-top", Math.round(cab.getBoundingClientRect().bottom + 8) + "px"); };
+    const ubicarPanel = () => { if (cab) document.documentElement.style.setProperty("--snd-top", Math.round(cab.getBoundingClientRect().bottom + 8) + "px"); };
     window.addEventListener("resize", ubicarPanel);
+    if (cab && window.ResizeObserver) new ResizeObserver(ubicarPanel).observe(cab);   // la barra cambia de alto al entrar/salir del domo
+    ubicarPanel();
     bt.onclick = () => { raiz.hidden = !raiz.hidden; bt.classList.toggle("on", !raiz.hidden); ubicarPanel(); if (raiz.hidden) { this.cerrarSelector?.(); this.cerrarInfo?.(); } };
     if (lugar) lugar.insertBefore(bt, antes && antes.parentNode === lugar ? antes : null); else raiz.hidden = false;
 
@@ -395,17 +400,16 @@ export class SonificacionVisor {
     modo.type = "button"; modo.className = "snd-modo"; modo.setAttribute("role", "switch"); modo.setAttribute("aria-checked", String(c.exp));
     modo.setAttribute("aria-label", "Modo experimental del sonido"); modo.title = "Didáctico: ajustes de fábrica · Experimental: cambia cómo se traducen los datos";
     modo.innerHTML = `<span class="snd-modo-a">Didáctico</span><span class="snd-modo-pista" aria-hidden="true"><span class="snd-modo-bola"></span></span><span class="snd-modo-b">Experimental</span>`;
-    // va en la segunda fila de la barra (Color · EM μ hd · …), que tiene espacio libre; si no existe, junto al parlante
-    const fila2 = cab && cab.querySelector(".secondary-row"), grupos = fila2 ? fila2.querySelectorAll(":scope > .inline-group") : [];
-    if (fila2) fila2.insertBefore(modo, grupos.length > 1 ? grupos[grupos.length - 1] : null);
-    else if (lugar) lugar.insertBefore(modo, this.volEl); else raiz.prepend(modo);
+    // esquina superior izquierda: primer elemento de la primera fila de la barra del visor
+    const fila1 = cab && (cab.querySelector(".primary-row .brand-group") || cab.querySelector(".top-row") || cab);
+    if (fila1) fila1.prepend(modo); else document.body.prepend(modo);
     this.prepararInfo();
-    raiz.addEventListener("input", ev => {
+    const alCambiar = ev => {
       const t = ev.target;
       if (t.dataset.k) {
         const k = t.dataset.k; c[k] = t.type === "checkbox" ? t.checked : (t.type === "range" || "num" in t.dataset) ? +t.value : t.value;
         if (k === "volumen" && this.master) this.master.gain.value = c.volumen;
-        const b = raiz.querySelector(`[data-v="${k}"]`); if (b) b.textContent = coma(c[k]) + " s";
+        const b = ev.currentTarget.querySelector(`[data-v="${k}"]`); if (b) b.textContent = coma(c[k]) + " s";
         if (k === "pistasPor") {
           this.dibujarPistas();
           if (this.ctx) this.pistasActuales().forEach(e => this.cargarInst(c.pistas[e].instrumento));
@@ -414,14 +418,15 @@ export class SonificacionVisor {
         const p = c.pistas[t.dataset.e]; p[t.dataset.pk] = t.type === "checkbox" ? t.checked : +t.value;
       }
       this.dibujarLeyenda();
-    });
+    };
+    raiz.addEventListener("input", alCambiar); exp.addEventListener("input", alCambiar);
+    exp.addEventListener("keydown", ev => ev.stopPropagation());
     // interruptor Didáctico ↔ Experimental: en Didáctico el sonido usa los ajustes de fábrica
     modo.addEventListener("keydown", ev => ev.stopPropagation());   // Espacio/Enter no llegan al visor
     modo.addEventListener("click", () => {
       c.exp = !c.exp;
       modo.setAttribute("aria-checked", String(c.exp));
-      raiz.querySelector(".snd-exp").classList.toggle("on", c.exp);
-      raiz.querySelector(".snd-exp-cuerpo").hidden = !c.exp;
+      exp.hidden = !c.exp; ubicarPanel();
       this.dibujarPistas(); this.dibujarLeyenda();
       if (this.ctx) this.pistasActuales().forEach(e => this.cargarInst(c.pistas[e].instrumento));
     });
