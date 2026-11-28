@@ -50,6 +50,15 @@ const TOL_E = [2, 3, 10];
 const refuerzo = n => Math.min(2.5, 1 + 0.35 * Math.log2(Math.max(1, n)));
 const coma = v => String(v).replace(".", ",");
 const ESCALAS = { pentatonica: [0, 2, 4, 7, 9], mayor: [0, 2, 4, 5, 7, 9, 11], menor: [0, 2, 3, 5, 7, 8, 10], cromatica: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], hexatonica: [0, 2, 4, 6, 8, 10], continua: null };
+const NOMBRE_ESCALA = { pentatonica: "Pentatónica", mayor: "Mayor", menor: "Menor", cromatica: "Cromática", hexatonica: "Hexatónica (tonos enteros)", continua: "Continua" };
+/* ícono de una escala: las 12 notas de la octava como barras; las de la escala, altas y encendidas */
+function iconoEscala(id) {
+  const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
+  if (!ESCALAS[id]) return svg('<path d="M3 18C8 18 9 6 14 6s5 6 7 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
+  return svg(Array.from({ length: 12 }, (_, i) => { const en = ESCALAS[id].includes(i), h = en ? 14 : 5;
+    return `<rect x="${2.3 + i * 1.66}" y="${19 - h}" width="1.05" height="${h}" rx=".5" fill="currentColor" opacity="${en ? 1 : .35}"/>`; }).join(""));
+}
+const CANDADO = '<svg class="snd-candado" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/></svg>';
 const VARS = { E: "Energía", vida: "Tiempo de vida", z: "Altura de aparición z", r: "Radio r (distancia al eje)", const: "Constante" };
 const UNID = { E: "GeV", vida: "µs", z: "m", r: "m" };
 const NOTAS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -339,23 +348,41 @@ export class SonificacionVisor {
     const L = (lista, sel) => lista.map(([v, t]) => `<option value="${v}"${v === sel ? " selected" : ""}>${esc(t)}</option>`).join("");
     const c = this.cfg;
     const raiz = this.raiz = document.createElement("section");
-    raiz.id = "panelSonido"; raiz.className = "hud-card glass-panel snd"; raiz.hidden = true;   // estilos de panel del visor (nuevo y anterior)
+    raiz.id = "panelSonido"; raiz.className = "snd snd-col"; raiz.hidden = true;
     raiz.setAttribute("aria-label", "Sonificación");
+    const chips = (k, ops) => ops.map(([v, t]) => `<label class="snd-chip"><input class="snd-sr" type="radio" name="snd-${k}" data-k="${k}" value="${v}"${c[k] === v ? " checked" : ""}><span>${esc(t)}</span></label>`).join("");
     raiz.innerHTML = `
-      <div class="snd-cab"><span>Sonido</span>
-        <button type="button" class="snd-i" aria-label="Correspondencias y equivalencias" aria-expanded="false" aria-haspopup="dialog" title="Correspondencias y equivalencias">i</button></div>
-      <p class="snd-nota">Actívalo con el parlante de la barra superior. Sigue al visor: Reproducir/Pausar, la barra de tiempo y «Vel».</p>
-      <h3>Qué controla cada propiedad</h3>
-      <label class="snd-fila">Intensidad ← <select data-k="intensidad">${L([["E", "Energía"], ["vida", "Tiempo de vida"], ["const", "Constante"]], c.intensidad)}</select></label>
-      <label class="snd-fila">Duración ← <b>tiempo de vida</b></label>
-      <label class="snd-fila">Altura ← <select data-k="altura">${L([["E", "Energía"], ["vida", "Tiempo de vida"], ["z", "Altura de aparición z"], ["r", "Radio r (distancia al eje)"]], c.altura)}</select></label>
-      <label class="snd-chk"><input data-k="alturaLog" type="checkbox"${c.alturaLog ? " checked" : ""}> escala log₁₀</label>
-      <label class="snd-chk"><input data-k="invertir" type="checkbox"${c.invertir ? " checked" : ""}> invertir (mayor = más grave)</label>
-      <label class="snd-fila">Escala musical <select data-k="escala">${L([["pentatonica", "Pentatónica"], ["mayor", "Mayor"], ["menor", "Menor"], ["cromatica", "Cromática"], ["hexatonica", "Hexatónica (tonos enteros)"], ["continua", "Continua"]], c.escala)}</select></label>
-      <h3 class="snd-pistas-t"></h3>
-      <p class="snd-nota">El instrumento es una elección tuya, no un dato físico. <b>Ícono</b>: cambiar instrumento · <b>Nombre</b>: activar o silenciar la pista.</p>
-      <div class="snd-pistas"></div>
-      <button class="snd-rec">Volver a los instrumentos recomendados</button>
+      <div class="hud-card glass-panel snd-card snd-props">
+        <button type="button" class="snd-plegar" aria-expanded="false" aria-label="Ver todas las opciones" title="Ver todas las opciones"><svg viewBox="0 0 10 20" aria-hidden="true"><path d="M8 2L2 10l6 8z" fill="currentColor"/></svg></button>
+        <div class="snd-props-cab"><b>Propiedades</b><small class="snd-solo-abierto">Qué controla cada propiedad</small></div>
+        <div class="snd-prop" role="group" aria-label="Duración">
+          <div class="snd-prop-t">${CANDADO}Duración</div>
+          <div class="snd-chips"><span class="snd-chip snd-chip-fijo" title="Fija: la duración siempre sigue al tiempo de vida">Tiempo de vida</span></div>
+        </div>
+        <div class="snd-prop" role="radiogroup" aria-label="Intensidad">
+          <div class="snd-prop-t">Intensidad</div>
+          <div class="snd-chips">${chips("intensidad", [["const", "Constante"], ["vida", "Tiempo de vida"], ["E", "Energía"]])}</div>
+        </div>
+        <div class="snd-prop" role="radiogroup" aria-label="Altura de la nota">
+          <div class="snd-prop-t">Altura</div>
+          <div class="snd-chips">${chips("altura", [["E", "Energía"], ["vida", "Tiempo de vida"], ["z", "Altura Z"], ["r", "Radio r"]])}</div>
+        </div>
+        <div class="snd-prop" role="radiogroup" aria-label="Escala musical">
+          <div class="snd-prop-t">Escala musical</div>
+          <div class="snd-chips snd-escalas">${Object.keys(NOMBRE_ESCALA).map(id => `<label class="snd-chip snd-escala" title="${NOMBRE_ESCALA[id]}"><input class="snd-sr" type="radio" name="snd-escala" data-k="escala" value="${id}"${c.escala === id ? " checked" : ""} aria-label="${NOMBRE_ESCALA[id]}">${iconoEscala(id)}</label>`).join("")}</div>
+          <div class="snd-escala-nom snd-solo-abierto">${NOMBRE_ESCALA[c.escala]}</div>
+        </div>
+        <div class="snd-props-pie">
+          <button type="button" class="snd-i" aria-label="Correspondencias y equivalencias" aria-expanded="false" aria-haspopup="dialog" title="Correspondencias y equivalencias">i</button>
+          <span class="snd-pie-chk"><label class="snd-chk"><input data-k="alturaLog" type="checkbox"${c.alturaLog ? " checked" : ""}> escala log₁₀</label>
+          <label class="snd-chk snd-solo-abierto"><input data-k="invertir" type="checkbox"${c.invertir ? " checked" : ""}> invertir (mayor = más grave)</label></span>
+        </div>
+      </div>
+      <div class="hud-card glass-panel snd-card snd-pistas-card">
+        <h3 class="snd-pistas-t snd-sr"></h3>
+        <div class="snd-pistas"></div>
+        <button class="snd-rec">Volver a los instrumentos recomendados</button>
+      </div>
       <div class="snd-sel" hidden role="dialog" aria-modal="false" aria-labelledby="sndSelT">
         <div class="snd-sel-cab"><span id="sndSelT" class="snd-sel-t">Instrumento</span><button class="snd-sel-x" aria-label="Cerrar">✕</button></div>
         <div class="snd-sel-grid" role="listbox"></div>
@@ -363,8 +390,14 @@ export class SonificacionVisor {
           <label class="snd-chk"><input type="checkbox" class="snd-sel-solo"> Solo esta pista</label>
           <label class="snd-sel-vol">Volumen <input type="range" min="0" max="1.5" step="0.05" class="snd-sel-gan"></label>
         </div>
-      </div>
       </div>`;
+    // desplegable: plegado muestra solo lo elegido; abierto, todas las opciones
+    const props = raiz.querySelector(".snd-props"), pleg = raiz.querySelector(".snd-plegar");
+    pleg.addEventListener("click", () => {
+      const ab = props.classList.toggle("abierto");
+      pleg.setAttribute("aria-expanded", String(ab));
+      const t = ab ? "Mostrar solo lo elegido" : "Ver todas las opciones"; pleg.setAttribute("aria-label", t); pleg.title = t;
+    });
     (this.op.contenedor || document.body).appendChild(raiz);
     // panel «Modo experimental»: aparte, a la izquierda, solo visible en modo Experimental
     const exp = this.expPanel = document.createElement("section");
@@ -390,11 +423,8 @@ export class SonificacionVisor {
 `;
     (this.op.contenedor || document.body).appendChild(exp);
     this.dibujarPistas();
-    // botón «♪ Sonido» en la barra superior del visor, junto a sus botones de acción
-    // (versión actual: #topbar .top-actions; versión anterior: #hudLayer header)
+    // botones «parlante» y «♪ Sonido»: bajo la barra del visor, a la derecha, encima del panel
     const cab = document.getElementById("topbar") || document.querySelector("#hudLayer header");
-    const lugar = cab && (cab.querySelector(".top-actions") || cab);
-    const antes = lugar && (lugar.querySelector("#btnToggleHud") || lugar.querySelector(".spacer"));
     const bt = this.botonPanel = document.createElement("button");
     bt.id = "btnSonido"; bt.type = "button"; bt.textContent = "♪ Sonido"; bt.title = "Panel de sonificación";
     // el panel se abre justo debajo de la barra superior (su alto cambia con el ancho de la ventana)
@@ -403,9 +433,10 @@ export class SonificacionVisor {
     if (cab && window.ResizeObserver) new ResizeObserver(ubicarPanel).observe(cab);   // la barra cambia de alto al entrar/salir del domo
     ubicarPanel();
     bt.onclick = () => { raiz.hidden = !raiz.hidden; bt.classList.toggle("on", !raiz.hidden); ubicarPanel(); if (raiz.hidden) { this.cerrarSelector?.(); this.cerrarInfo?.(); } };
-    if (lugar) lugar.insertBefore(bt, antes && antes.parentNode === lugar ? antes : null); else raiz.hidden = false;
-
-    this.prepararVolumen(lugar, bt);
+    const barra = this.barraEl = document.createElement("div");
+    barra.className = "snd-barra"; barra.setAttribute("role", "group"); barra.setAttribute("aria-label", "Sonido");
+    barra.appendChild(bt); document.body.appendChild(barra);
+    this.prepararVolumen(barra, bt);
     // interruptor Didáctico ↔ Experimental en la barra superior (fuera del panel), antes del parlante
     const modo = this.modoEl = document.createElement("button");
     modo.type = "button"; modo.className = "snd-modo"; modo.setAttribute("role", "switch"); modo.setAttribute("aria-checked", String(c.exp));
@@ -421,6 +452,7 @@ export class SonificacionVisor {
         const k = t.dataset.k; c[k] = t.type === "checkbox" ? t.checked : (t.type === "range" || "num" in t.dataset) ? +t.value : t.value;
         if (k === "volumen" && this.master) this.master.gain.value = c.volumen;
         const b = ev.currentTarget.querySelector(`[data-v="${k}"]`); if (b) b.textContent = coma(c[k]) + " s";
+        if (k === "escala") { const n = raiz.querySelector(".snd-escala-nom"); if (n) n.textContent = NOMBRE_ESCALA[c.escala]; }
         if (k === "pistasPor") {
           this.dibujarPistas();
           if (this.ctx) this.pistasActuales().forEach(e => this.cargarInst(c.pistas[e].instrumento));

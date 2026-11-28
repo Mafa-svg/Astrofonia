@@ -129,3 +129,64 @@ body.hud-hidden .snd-vol { display: none; }
 .snd-part-x { background: transparent; border: 0; color: #e8eefc; font-size: 16px; cursor: pointer; padding: 2px 8px; }
 .snd-part-info { margin: 0; color: #9cb0d4; font-size: 12px; line-height: 1.45; }
 .snd-part-papel { overflow: auto; background: #fbfaf6; color: #111; border-radius: 8px; padding: 8px 12px; min-height: 200px; }
+
+/* ======================================================================
+   Panel principal desplegable (columna a la derecha, bajo la barra del visor)
+   ====================================================================== */
+.snd-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* barra con el parlante y «♪ Sonido» (fuera del panel) */
+.snd-barra { position: fixed; top: var(--snd-top, 64px); right: 12px; z-index: 22; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+.snd-barra .snd-vol { background: var(--panel-strong, rgba(10, 17, 34, 0.92)); border: 1px solid var(--border, rgba(118, 158, 224, 0.24)); border-radius: 9px; padding: 2px; }
+body.hud-hidden .snd-barra { display: none; }
+
+/* la columna no tiene fondo propio: sus tarjetas sí */
+.snd.snd-col { top: calc(var(--snd-top, 64px) + 46px); width: auto; max-width: calc(100vw - 24px); padding: 0; overflow: visible; max-height: none;
+  background: none; border: 0; backdrop-filter: none; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+.snd.snd-col[hidden] { display: none; }
+.snd-card { position: relative; pointer-events: auto; color: #e8eefc; font-size: 12.5px; padding: 10px 12px;
+  background: var(--panel-strong, rgba(10, 17, 34, 0.92)); backdrop-filter: blur(12px);
+  border: 1px solid var(--border, rgba(118, 158, 224, 0.24)); border-radius: 10px; }
+
+/* propiedades: plegado = solo lo elegido; abierto = todas las opciones */
+.snd-props { min-width: 168px; max-width: min(330px, calc(100vw - 24px)); text-align: right; transition: width .2s; }
+.snd-props-cab b { display: block; font-size: 13px; }
+.snd-props-cab small { display: block; color: #9cb0d4; font-size: 11px; margin-top: 1px; }
+.snd-prop { margin-top: 9px; }
+.snd-prop-t { font-weight: 700; font-size: 12.5px; display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.snd-candado { width: 12px; height: 12px; color: #9cb0d4; }
+.snd-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-top: 4px; }
+.snd-chip { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 24px; padding: 2px 8px; border-radius: 5px; cursor: pointer;
+  font-size: 12px; color: #9cb0d4; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(125, 150, 200, 0.22); white-space: nowrap; }
+.snd-chip:hover { color: #e8eefc; border-color: rgba(125, 150, 200, 0.5); }
+.snd-chip:has(input:checked), .snd-chip-fijo { color: #e8eefc; background: rgba(77, 120, 214, 0.32); border-color: rgba(120, 160, 235, 0.55); }
+.snd-chip-fijo { cursor: default; }
+.snd-chip:has(input:focus-visible) { outline: 2px solid #ffd166; outline-offset: 2px; }
+.snd-escalas { gap: 6px; }
+.snd-escala { width: 34px; height: 34px; padding: 5px; border-radius: 7px; }
+.snd-escala svg { width: 100%; height: 100%; }
+.snd-escala:has(input:checked) { background: rgba(255, 255, 255, 0.1); border: 2px solid #e8eefc; color: #fff; }
+.snd-escala-nom { font-size: 11px; color: #b7c6e4; margin-top: 3px; }
+.snd-props-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.snd-pie-chk { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.snd-pie-chk .snd-chk { margin: 0; font-size: 11px; }
+.snd-props:not(.abierto) .snd-solo-abierto { display: none; }
+.snd-props:not(.abierto) .snd-chip:not(.snd-chip-fijo):not(:has(input:checked)) { display: none; }
+.snd-props.abierto { width: 300px; }
+/* pestaña para desplegar (a la izquierda del panel) */
+.snd-plegar { position: absolute; left: -15px; top: 50%; transform: translateY(-50%); width: 14px; height: 34px; padding: 0; display: grid; place-items: center;
+  color: #9cb0d4; background: var(--panel-strong, rgba(10, 17, 34, 0.92)); border: 1px solid var(--border, rgba(118, 158, 224, 0.24)); border-right: 0; border-radius: 6px 0 0 6px; cursor: pointer; }
+.snd-plegar svg { width: 8px; height: 16px; transition: transform .2s; }
+.snd-plegar[aria-expanded="true"] svg { transform: scaleX(-1); }
+.snd-plegar:hover { color: #e8eefc; }
+.snd-plegar:focus-visible { outline: 2px solid #ffd166; outline-offset: 1px; }
+
+/* pistas: tarjeta propia, compacta y sin textos */
+.snd-pistas-card { width: 236px; padding: 8px; }
+.snd-pistas-card .snd-pistas { gap: 6px; }
+.snd-pistas-card .snd-pista { grid-template-columns: 34px minmax(0, 1fr); gap: 7px; }
+.snd-pistas-card .snd-ico { width: 34px; height: 34px; padding: 6px; border-radius: 7px; }
+.snd-pistas-card .snd-tipo { min-height: 34px; font-size: 12.5px; border-radius: 8px; }
+.snd-pistas-card .snd-rec { margin-top: 8px; font-size: 11px; padding: 4px 6px; }
+@media (max-width: 700px) { .snd.snd-col { top: calc(var(--snd-top, 64px) + 46px); bottom: auto; } }
+@media (prefers-reduced-motion: reduce) { .snd-props, .snd-plegar svg { transition: none; } }

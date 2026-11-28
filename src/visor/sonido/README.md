@@ -148,7 +148,10 @@ duración, pista e instrumento); **■ Detener** termina (o se detiene sola a lo
   Las descargas funcionan en GitHub Pages y en local; en la vista previa de Claude están bloqueadas.
 
 ## Interfaz
-- **Parlante en la barra superior** (junto a ♪ Sonido), como el control de YouTube: clic = activar o
+- **Panel desplegable** (♪ Sonido): plegado muestra solo lo elegido para cada propiedad (duración —fija—,
+  intensidad, altura y escala musical, esta con un ícono de las notas que usa); la pestaña ◀ de su borde
+  izquierdo lo despliega con todas las opciones. Las pistas van en una tarjeta aparte, debajo.
+- **Parlante** (bajo la barra del visor, a la derecha, junto a ♪ Sonido), como el control de YouTube: clic = activar o
   silenciar; al pasar el cursor se abre el deslizador de volumen (en 0 queda silenciado). El ícono muestra
   el estado: tachado (silencio), una onda (volumen bajo) o dos (alto).
 - **Pistas**: cada fila tiene el **ícono** del instrumento (abre la rejilla para cambiarlo; al elegir uno
