@@ -14,6 +14,7 @@
  *   altura      ← energía (o vida, altura z, distancia al eje), ajustada a una escala musical
  */
 import { icono } from "./iconos.js";
+import { aABC, aMIDI, cargarAbcjs, descargar, TEMPO, MAX_ACORDE } from "./partitura.js";
 
 
 const ESPECIES = ["gamma", "electron", "positron", "muon", "hadron"];          // índice sp del visor: 0…4
@@ -288,8 +289,9 @@ export class SonificacionVisor {
     // la duración sigue a la velocidad del visor: a 0.5× las notas duran el doble, a 2× la mitad
     const dur = Math.min(8, (c.durMin + (c.durMax - c.durMin) * this.norm(p, "vida")) / velocidad);
     const src = this.ctx.createBufferSource();
+    let midiNota = null;
     if (m.tipo === "sampler") {
-      const midi = this.alturaMidi(u, pista);
+      const midi = midiNota = this.alturaMidi(u, pista);
       let s = bs[0]; for (const x of bs) if (Math.abs(x.clave - midi) < Math.abs(s.clave - midi)) s = x;
       src.buffer = s.b; src.playbackRate.value = Math.pow(2, (midi - s.clave) / 12);
     } else src.buffer = bs[Math.round(u * (bs.length - 1))].b;
@@ -299,6 +301,9 @@ export class SonificacionVisor {
     let sal = g;
     if (this.ctx.createStereoPanner) { const pn = this.ctx.createStereoPanner(); pn.pan.value = pan; g.connect(pn); sal = pn; }
     src.connect(g); sal.connect(this.comp); src.start(cuando); src.stop(fin + 0.12);
+    const gr = this.grab;                              // partitura: se guarda tal como sonó
+    // tiempo de la nota = reloj de pared desde que empezó la grabación + lo que falta para que suene
+    if (gr) gr.notas.push({ t: Math.max(0, performance.now() / 1000 - gr.inicio + (cuando - this.ctx.currentTime)), midi: midiNota, vel: Math.min(1, vol * pista.gan), dur, pista: e, inst: pista.instrumento, perc: m.tipo !== "sampler" });
   }
 
   alturaMidi(u, pista) {
@@ -366,6 +371,12 @@ export class SonificacionVisor {
     exp.id = "panelSonidoExp"; exp.className = "hud-card glass-panel snd snd-expl"; exp.hidden = !c.exp;
     exp.setAttribute("aria-label", "Sonido: modo experimental");
     exp.innerHTML = `
+      <h3 class="snd-exp-t snd-part-t">Partitura</h3>
+      <p class="snd-nota">Graba lo que suena y míralo en pentagramas (uno por pista) o descárgalo en MIDI. Mejor en fragmentos de 5–20 s o con «Vel» 0,25×.</p>
+      <div class="snd-part-ctl"><button type="button" class="snd-grabar" aria-pressed="false">● Grabar</button>
+        <span class="snd-part-estado" aria-live="polite">Sin grabación</span></div>
+      <div class="snd-part-acc" hidden><button type="button" class="snd-part-ver">Ver partitura</button><button type="button" class="snd-part-midi">Descargar MIDI</button></div>
+      <hr class="snd-sep">
           <h3 class="snd-exp-t">Modo experimental</h3>
           <p class="snd-nota">Cambia cómo se traducen los datos. Al volver a Didáctico se usan los ajustes de fábrica (entre paréntesis).</p>
           <label class="snd-fila">Momento ← <select data-k="momento">${L([["t0", "Nacimiento t₀"], ["tf", "Muerte t_f = t₀ + vida"]], c.momento)}</select></label>
@@ -420,6 +431,7 @@ export class SonificacionVisor {
       this.dibujarLeyenda();
     };
     raiz.addEventListener("input", alCambiar); exp.addEventListener("input", alCambiar);
+    this.prepararPartitura(exp);
     exp.addEventListener("keydown", ev => ev.stopPropagation());
     // interruptor Didáctico ↔ Experimental: en Didáctico el sonido usa los ajustes de fábrica
     modo.addEventListener("keydown", ev => ev.stopPropagation());   // Espacio/Enter no llegan al visor
@@ -427,6 +439,7 @@ export class SonificacionVisor {
       c.exp = !c.exp;
       modo.setAttribute("aria-checked", String(c.exp));
       exp.hidden = !c.exp; ubicarPanel();
+      if (!c.exp) this.detenerGrabacion?.();
       this.dibujarPistas(); this.dibujarLeyenda();
       if (this.ctx) this.pistasActuales().forEach(e => this.cargarInst(c.pistas[e].instrumento));
     });
@@ -458,6 +471,7 @@ export class SonificacionVisor {
       rng.setAttribute("aria-valuetext", mudo ? "silenciado" : Math.round(c.volumen * 100) + " %");
       if (this.master) this.master.gain.value = c.volumen;
     };
+    this.activarSonido = async () => { if (c.activo && c.volumen > 0) return; c.activo = true; if (c.volumen <= 0) c.volumen = 0.8; pintar(); await this.desbloquear(); pintar(); };
     btn.onclick = async () => {
       if (c.activo && c.volumen > 0) c.activo = false;
       else { c.activo = true; if (c.volumen <= 0) c.volumen = 0.8; pintar(); await this.desbloquear(); }
@@ -472,6 +486,84 @@ export class SonificacionVisor {
     w.addEventListener("keydown", ev => ev.stopPropagation());   // flechas y espacio no mueven el visor
     if (lugar) lugar.insertBefore(w, antesDe); else document.body.appendChild(w);
     pintar();
+  }
+
+  /* ---------- partitura (modo Experimental): grabar lo que suena, verlo en pentagramas, descargar MIDI ---------- */
+  prepararPartitura(exp) {
+    const bG = exp.querySelector(".snd-grabar"), est = exp.querySelector(".snd-part-estado"), acc = exp.querySelector(".snd-part-acc");
+    const LIMITE_S = 60, LIMITE_N = 3000;
+    let reloj = null;
+    const mmss = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+    const resumen = g => { const ps = new Set(g.notas.map(n => n.pista)).size; return `${g.notas.length} notas · ${ps} ${ps === 1 ? "pista" : "pistas"} · ${(g.dur).toFixed(1).replace(".", ",")} s`; };
+    const detener = () => {
+      const g = this.grab; if (!g) return;
+      this.grab = null; clearInterval(reloj);
+      g.dur = Math.max(0, ...g.notas.map(n => n.t + n.dur));
+      bG.textContent = "● Grabar"; bG.setAttribute("aria-pressed", "false"); bG.classList.remove("rec");
+      if (g.notas.length) { this.grabacion = g; est.textContent = resumen(g); acc.hidden = false; }
+      else { est.textContent = "No sonó ninguna nota: dale a Reproducir en el visor"; }
+    };
+    bG.addEventListener("click", async () => {
+      if (this.grab) return detener();
+      await this.activarSonido?.();
+      if (!this.ctx) { est.textContent = "Activa el sonido con el parlante de la barra"; return; }
+      this.grab = { inicio: performance.now() / 1000, notas: [], escala: this.cfg.escala, titulo: this.cas.filter(Boolean).map(c => c.d.label).join(" vs ") || "Cascada" };
+      bG.textContent = "■ Detener"; bG.setAttribute("aria-pressed", "true"); bG.classList.add("rec"); acc.hidden = true;
+      const ini = performance.now();
+      reloj = setInterval(() => {
+        const s = (performance.now() - ini) / 1000, n = this.grab ? this.grab.notas.length : 0;
+        est.textContent = `● ${mmss(s)} · ${n} notas`;
+        if (s >= LIMITE_S || n >= LIMITE_N) detener();
+      }, 250);
+    });
+    exp.querySelector(".snd-part-ver").addEventListener("click", () => this.verPartitura());
+    exp.querySelector(".snd-part-midi").addEventListener("click", () => this.bajarMIDI());
+    this.detenerGrabacion = detener;
+  }
+
+  pistasDeGrabacion(g) {
+    const ids = [...ESPECIES, ...COMPONENTES].filter(id => g.notas.some(n => n.pista === id));
+    return ids.map(id => ({ id, nombre: NOMBRES[id], perc: g.notas.some(n => n.pista === id && n.perc) }));
+  }
+
+  nombreArchivo(ext) { const g = this.grabacion; return `partitura_${(g.titulo || "cascada").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "").toLowerCase()}.${ext}`; }
+  bajarMIDI() { const g = this.grabacion; if (g) descargar(this.nombreArchivo("mid"), aMIDI(g.notas, this.pistasDeGrabacion(g)), "audio/midi"); }
+
+  async verPartitura() {
+    const g = this.grabacion; if (!g) return;
+    let v = this.partituraEl;
+    if (!v) {
+      v = this.partituraEl = document.createElement("div");
+      v.className = "snd-partitura"; v.hidden = true; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-labelledby", "sndPartT");
+      v.innerHTML = `<div class="snd-part-caja">
+          <div class="snd-part-cab"><b id="sndPartT">Partitura</b>
+            <span class="snd-part-botones"><button type="button" class="snd-part-midi2">Descargar MIDI</button><button type="button" class="snd-part-abc">Descargar ABC</button><button type="button" class="snd-part-x" aria-label="Cerrar">✕</button></span></div>
+          <p class="snd-part-info"></p>
+          <div class="snd-part-papel"><div class="snd-part-svg"></div></div>
+        </div>`;
+      document.body.appendChild(v);
+      const cerrar = () => { v.hidden = true; this.expPanel?.querySelector(".snd-part-ver")?.focus(); };
+      v.querySelector(".snd-part-x").onclick = cerrar;
+      v.addEventListener("click", ev => { if (ev.target === v) cerrar(); });
+      v.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.key === "Escape") cerrar(); });
+      v.querySelector(".snd-part-midi2").onclick = () => this.bajarMIDI();
+      v.querySelector(".snd-part-abc").onclick = () => { if (this.abc) descargar(this.nombreArchivo("abc"), this.abc, "text/plain;charset=utf-8"); };
+    }
+    const pistas = this.pistasDeGrabacion(g);
+    this.abc = aABC(g.notas, pistas, `Cascada ${g.titulo}`);
+    v.querySelector("#sndPartT").textContent = `Partitura · ${g.titulo}`;
+    v.querySelector(".snd-part-info").textContent =
+      `${g.notas.length} notas en ${pistas.length} ${pistas.length === 1 ? "pista" : "pistas"}, ${g.dur.toFixed(1).replace(".", ",")} s. ` +
+      `Aproximación para leer: ritmo ajustado a semicorcheas (negra = ${TEMPO}), alturas al semitono${g.escala === "continua" ? " (la escala continua suena entre semitonos)" : ""}, ` +
+      `máx. ${MAX_ACORDE} notas simultáneas por pista. El MIDI guarda los tiempos y duraciones exactos.`;
+    v.hidden = false; v.querySelector(".snd-part-x").focus();
+    const svg = v.querySelector(".snd-part-svg"); svg.textContent = "Dibujando…";
+    try {
+      const ABCJS = await cargarAbcjs(this.base);
+      svg.textContent = "";
+      ABCJS.renderAbc(svg, this.abc, { responsive: "resize", add_classes: true, paddingtop: 8, paddingbottom: 8,
+        wrap: { minSpacing: 1.6, maxSpacing: 2.8, preferredMeasuresPerLine: 4 }, staffwidth: 1000 });
+    } catch (e) { svg.textContent = "No se pudo dibujar la partitura (" + e.message + "). El MIDI sí se puede descargar."; }
   }
 
   /* ventana flotante «i»: correspondencias y equivalencias, junto al panel */

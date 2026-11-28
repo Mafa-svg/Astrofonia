@@ -127,11 +127,25 @@ src/visor/sonido/
   conectar.js            lee los controles del visor y le pasa el reloj al sonificador
   sonificacion.js        módulo (clase SonificacionVisor): mapeos, panel, reproducción
   iconos.js              íconos de los instrumentos (SVG de líneas, dibujos propios)
+  partitura.js           grabación → partitura (ABC) y archivo MIDI
+  vendor/abcjs/          abcjs 6.7.3 (MIT), dibuja la partitura
   sonido.css             estilos del panel (misma estética glass-panel del visor)
   samples/               instrumentos recomendados + mapping.json
   instrumentos/          los 20 instrumentos elegibles (catalogo.json + mp3 por nota, ~9 MB)
   instrumentos/preparar_instrumentos.py   cómo se generaron a partir de tonejs-instruments
 ```
+
+## Partitura (modo Experimental)
+En el panel «Modo experimental», **● Grabar** guarda cada nota que suena (momento, nota, intensidad,
+duración, pista e instrumento); **■ Detener** termina (o se detiene sola a los 60 s / 3000 notas).
+- **Ver partitura**: un pentagrama por pista (clave de sol o de fa según el registro; el barril percutido
+  en pentagrama de percusión), dibujado con [abcjs](https://github.com/paulrosen/abcjs) (MIT, `vendor/abcjs/`).
+  Es una **aproximación para leer**: ritmo ajustado a semicorcheas (negra = 120), alturas al semitono y
+  como máximo 4 notas simultáneas por pista (las más intensas). Si se comparan dos cascadas, A y B quedan
+  en la misma pista. También se puede descargar en notación ABC.
+- **Descargar MIDI**: un canal por pista, con un instrumento General MIDI parecido y los tiempos y
+  duraciones **exactos** de lo que sonó (se abre en MuseScore, GarageBand, etc. para sacar PDF o MusicXML).
+  Las descargas funcionan en GitHub Pages y en local; en la vista previa de Claude están bloqueadas.
 
 ## Interfaz
 - **Parlante en la barra superior** (junto a ♪ Sonido), como el control de YouTube: clic = activar o
