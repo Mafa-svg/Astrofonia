@@ -30,7 +30,7 @@ class Sonifier {
     const oct = Math.floor(midi / 12) - 1;
     return `${note}${oct}`;
   }
-  map({ component, altitudeNorm, energyNorm, lifeNorm, pan }) {
+  map({ component, altitudeNorm, energyNorm, lifeNorm }) {
     // 1. Instrumento por componente (μ, EM, hd)
     const cfg = component === 'mu'
       ? { wave: 'sine', cutoff: 1400, octShift: -12 }
@@ -59,7 +59,6 @@ class Sonifier {
       volPct: Math.round(gain * 100),
       db,
       dur,
-      pan: Math.max(-1, Math.min(1, pan)),
       wave: cfg.wave,
       cutoff: cfg.cutoff
     };
@@ -71,7 +70,6 @@ class Sonifier {
     const osc = this.ctx.createOscillator();
     const flt = this.ctx.createBiquadFilter();
     const env = this.ctx.createGain();
-    const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
 
     osc.type = m.wave;
     osc.frequency.setValueAtTime(m.freq, now);
@@ -85,13 +83,7 @@ class Sonifier {
 
     osc.connect(flt);
     flt.connect(env);
-    if (panner) {
-      panner.pan.setValueAtTime(m.pan, now);
-      env.connect(panner);
-      panner.connect(this.master);
-    } else {
-      env.connect(this.master);
-    }
+    env.connect(this.master);
 
     osc.start(now);
     osc.stop(now + m.dur + 0.04);

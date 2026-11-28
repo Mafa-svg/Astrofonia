@@ -73,7 +73,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const sonifier = new Sonifier();
   const labScope = document.getElementById('lab-scope').getContext('2d');
   let labComponent = 'mu';
-  let labPan = 0;
   const labAlt = document.getElementById('lab-altitude');
   const labE = document.getElementById('lab-energy');
   const labLife = document.getElementById('lab-life');
@@ -87,7 +86,6 @@ document.addEventListener('DOMContentLoaded', () => {
       altitudeNorm,
       energyNorm,
       lifeNorm,
-      pan: labPan,
       altitudeKm: altitudeNorm * 25,
       energyGeV: Math.pow(10, -2 + energyNorm * 4) // 0.01 a 100 GeV
     };
@@ -101,29 +99,18 @@ document.addEventListener('DOMContentLoaded', () => {
       em: 'EM (e±/γ) · Triangular',
       hd: 'Hadrón (hd) · Diente de sierra'
     };
-    const panLabel = st.pan < -0.2 ? 'Cascada A (Izq)' : st.pan > 0.2 ? 'Cascada B (Der)' : 'Centro (0.0)';
     document.getElementById('lab-species-out').textContent = names[st.component];
     document.getElementById('lab-alt-out').textContent = `${st.altitudeKm.toFixed(1)} km → ${m.noteName} (${Math.round(m.freq)} Hz)`;
     document.getElementById('lab-energy-out').textContent = `${st.energyGeV < 1 ? st.energyGeV.toFixed(2) : st.energyGeV.toFixed(1)} GeV · ${m.volPct}% (${m.db.toFixed(1)} dB)`;
     document.getElementById('lab-life-out').textContent = `${m.dur.toFixed(2)} s (1×)`;
-    document.getElementById('lab-pan-out').textContent = panLabel;
     document.getElementById('scope-freq-readout').textContent = `MIDI ${m.midi} (${m.noteName}) · ${Math.round(m.freq)} Hz`;
-    document.getElementById('scope-pan-readout').textContent = `${panLabel.toUpperCase()} · ${m.db.toFixed(1)} dB`;
+    document.getElementById('scope-pan-readout').textContent = `${m.volPct}% (${m.db.toFixed(1)} dB) · ${m.dur.toFixed(2)} s`;
   }
 
   document.querySelectorAll('#lab-species-group .seg-btn').forEach((b) => {
     b.addEventListener('click', () => {
       labComponent = b.dataset.species;
       document.querySelectorAll('#lab-species-group .seg-btn').forEach((x) => x.classList.toggle('is-active', x === b));
-      updateLab();
-      sonifier.playLab(labState());
-    });
-  });
-
-  document.querySelectorAll('#lab-cascade-group .seg-btn').forEach((b) => {
-    b.addEventListener('click', () => {
-      labPan = Number(b.dataset.pan);
-      document.querySelectorAll('#lab-cascade-group .seg-btn').forEach((x) => x.classList.toggle('is-active', x === b));
       updateLab();
       sonifier.playLab(labState());
     });
