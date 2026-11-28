@@ -1,9 +1,10 @@
-<!DOCTYPE html>
+﻿<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <title>Cascadas Atmosféricas 3D · Visor WebGL</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Observatorio 3D de Cascadas Atmosféricas · CoAfina</title>
+  <link rel="stylesheet" href="styles.css?v=4" />
   <script type="importmap">
     {
       "imports": {
@@ -12,136 +13,185 @@
       }
     }
   </script>
-  <script type="module" src="app.js"></script>
 </head>
-<body>
+<body class="in-dome">
   <div id="wrap">
     <canvas id="cv"></canvas>
-    <div id="statusBanner" hidden></div>
-  </div>
 
-  <div id="hudLayer">
-    <header class="glass-panel">
-      <div class="brand">
-        <span class="brand-badge">CORSIKA 3D</span>
-        <h1 id="energyTitle">100 GeV</h1>
+    <!-- Capa 3D → 2D de líneas conectoras y tarjetas evanescentes -->
+    <svg id="spatialConnectors" aria-hidden="true"></svg>
+    <div id="spatialCardsLayer"></div>
+
+    <!-- Barra superior: selector de perspectiva (Dentro / Fuera) + controles científicos -->
+    <header id="topbar">
+      <div class="top-row primary-row">
+        <div class="brand-group">
+          <span id="modeBadge" class="badge dome-badge">DENTRO DEL DOMO · 1ª PERSONA</span>
+          <strong id="energyTitle">100 GeV</strong>
+          <select id="primarySel" title="Partícula primaria A"></select>
+        </div>
+
+        <div class="inline-group">
+          <label class="field-lbl" for="energySel">E:</label>
+          <select id="energySel" title="Energía primaria">
+            <option value="100" selected>100 GeV</option>
+            <option value="300">300 GeV</option>
+            <option value="1000">1 TeV</option>
+            <option value="3000">3 TeV</option>
+            <option value="10000">10 TeV</option>
+          </select>
+          <span class="vs-sep">vs</span>
+          <select id="compareSel" title="Comparar con primaria B">
+            <option value="none" selected>Ninguna</option>
+          </select>
+          <select id="scopeSel" title="Alcance espacial">
+            <option value="core" selected>Núcleo (p1–p99)</option>
+            <option value="full">Cascada completa</option>
+          </select>
+        </div>
+
+        <div class="top-actions">
+          <button id="btnPerspectiveSwitch" type="button" class="mode-btn" title="Transición suave entre 1ª persona dentro del domo y vista 3D externa (Tecla M)">
+            Salir del Domo · Vista 3D
+          </button>
+          <button id="btnToggleHud" type="button">Ocultar HUD</button>
+        </div>
       </div>
-      <select id="primarySel"></select>
-      <label class="muted-lbl" title="Energía del rayo cósmico primario">E:
-        <select id="energySel">
-          <option value="100">100 GeV</option>
-          <option value="300">300 GeV</option>
-          <option value="1000">1 TeV</option>
-          <option value="3000">3 TeV</option>
-          <option value="10000">10 TeV</option>
-        </select>
-      </label>
-      <label class="muted-lbl" title="Comparar con una segunda primaria lado a lado">vs
-        <select id="compareSel">
-          <option value="none" selected>Ninguna</option>
-        </select>
-      </label>
-      <select id="scopeSel">
-        <option value="core">Núcleo (p1–p99)</option>
-        <option value="full">Atmósfera completa (~113 km)</option>
-      </select>
-      <label>Color:
-        <select id="colorModeSel">
-          <option value="energy" selected>Energía (log GeV)</option>
-          <option value="family">Familia (EM / μ / hd)</option>
-          <option value="species">Especie (γ / e⁻ / e⁺ / μ / hd)</option>
-        </select>
-      </label>
-      <div class="pill-group">
-        <label><input type="checkbox" id="chk_em" checked><span class="dot dot-em"></span>EM</label>
-        <label><input type="checkbox" id="chk_mu" checked><span class="dot dot-mu"></span>μ</label>
-        <label><input type="checkbox" id="chk_hd" checked><span class="dot dot-hd"></span>hd</label>
+
+      <div class="top-row secondary-row">
+        <div class="inline-group">
+          <label class="field-lbl" for="colorModeSel">Color:</label>
+          <select id="colorModeSel">
+            <option value="energy" selected>Energía (log GeV)</option>
+            <option value="family">Familia (EM / μ / hd)</option>
+            <option value="species">Especie de partícula</option>
+          </select>
+        </div>
+
+        <div class="fam-toggles">
+          <label><input type="checkbox" id="chk_em" checked /><span class="dot em"></span>EM</label>
+          <label><input type="checkbox" id="chk_mu" checked /><span class="dot mu"></span>μ</label>
+          <label><input type="checkbox" id="chk_hd" checked /><span class="dot hd"></span>hd</label>
+        </div>
+
+        <div class="inline-group">
+          <button id="btnResetCam" type="button">Vista 3D</button>
+          <button id="btnTop" type="button">Planta</button>
+          <button id="btnSide" type="button">Perfil</button>
+          <button id="btnLoadCsv" type="button">Cargar CSV</button>
+          <input id="csvInput" type="file" accept=".csv" multiple hidden />
+        </div>
       </div>
-      <div class="btn-group">
-        <button id="btnResetCam" title="Vista 3D (1)">Vista 3D</button>
-        <button id="btnTop" title="Planta x–y (2)">Planta</button>
-        <button id="btnSide" title="Perfil x–z (3)">Perfil</button>
-      </div>
-      <button id="btnLoadCsv" title="Abrir uno o varios CSV locales">Cargar CSV</button>
-      <input type="file" id="csvInput" accept=".csv" multiple hidden>
-      <div class="spacer"></div>
-      <div id="stats"></div>
-      <button id="btnToggleHud" title="Ocultar / mostrar HUD (H)">Ocultar HUD</button>
     </header>
 
-    <div class="hud-middle">
-      <div id="profilePanel" class="glass-panel">
-        <div class="panel-hdr">
-          <span>Perfil longitudinal</span>
-          <span id="profilePeak" class="legend-unit"></span>
+    <button id="hudRestoreBtn" type="button" hidden>Mostrar HUD (H)</button>
+
+    <!-- Panel izquierdo: Perfil longitudinal (activo dentro y fuera del domo) -->
+    <aside id="profilePanel" class="hud-card">
+      <div class="panel-head">
+        <span>Perfil longitudinal</span>
+        <span id="profilePeak" class="muted"></span>
+      </div>
+      <canvas id="profileCv" width="224" height="112"></canvas>
+    </aside>
+
+    <!-- Leyendas derechas (activas dentro y fuera del domo) -->
+    <aside id="legendsWrap">
+      <div id="energyLegend" class="hud-card">
+        <div class="panel-head">
+          <span>Energía del segmento</span>
+          <span class="gold">escala log₁₀</span>
         </div>
-        <canvas id="profileCv" width="224" height="112"></canvas>
+        <div class="grad-bar energy-grad"></div>
+        <div id="legendTicks" class="ticks-row"></div>
       </div>
 
-      <div class="hud-right-col">
-        <div id="energyLegend" class="glass-panel">
-          <div class="legend-title">
-            <span>Energía del segmento</span>
-            <span class="legend-unit">escala log₁₀</span>
-          </div>
-          <div class="legend-bar"></div>
-          <div class="legend-ticks" id="legendTicks"></div>
-        </div>
-        <div id="speciesLegend" class="glass-panel" hidden>
-          <div class="legend-title">
-            <span>Especie (código CORSIKA)</span>
-          </div>
-          <div class="species-list">
-            <span><i class="dot" style="background:#ffcc3d"></i>γ</span>
-            <span><i class="dot" style="background:#38d6ff"></i>e⁻</span>
-            <span><i class="dot" style="background:#fa5cbd"></i>e⁺</span>
-            <span><i class="dot" style="background:#618fff"></i>μ±</span>
-            <span><i class="dot" style="background:#61eb80"></i>hd</span>
-          </div>
-        </div>
-        <div id="delayLegend" class="glass-panel">
-          <div class="legend-title">
-            <span id="delayLegendTitle">Huella base · Δt</span>
-            <span class="legend-unit" id="delayLegendMode">respecto a c</span>
-          </div>
-          <div class="legend-bar delay-bar"></div>
-          <div class="legend-ticks" id="delayTicks">
-            <span>0</span>
-            <span>medio</span>
-            <span>rezagadas</span>
-          </div>
+      <div id="speciesLegend" class="hud-card" hidden>
+        <div class="panel-head"><span>Especies</span></div>
+        <div class="species-grid">
+          <span><i class="sp-dot" style="background:#ff9e44"></i>e⁻ / e⁺</span>
+          <span><i class="sp-dot" style="background:#ffd866"></i>γ</span>
+          <span><i class="sp-dot" style="background:#4dd9ff"></i>μ⁻ / μ⁺</span>
+          <span><i class="sp-dot" style="background:#63e683"></i>π±</span>
+          <span><i class="sp-dot" style="background:#b388ff"></i>K / p / n</span>
         </div>
       </div>
-    </div>
 
-    <div class="hud-bottom">
-      <div class="controls-bar glass-panel">
-        <button id="btnPlay" class="primary-btn">Pausar</button>
-        <button id="btnRestart">Reiniciar</button>
-        <label>Vel:
-          <select id="speedSel">
-            <option value="0.25">0.25×</option>
-            <option value="0.5">0.5×</option>
-            <option value="1" selected>1×</option>
-            <option value="2">2×</option>
-            <option value="4">4×</option>
-          </select>
-        </label>
-        <input type="range" id="timeline" min="0" max="1000" value="0">
-        <span id="timeReadout">t = 0.0 µs</span>
-        <label class="chip-toggle" title="Frente instantáneo a velocidad c que al terminar reconstruye rápidamente en reversa y permanece visible (V)"><input type="checkbox" id="chkLiveFront"><span>Frente vivo</span></label>
-        <label class="chip-toggle"><input type="checkbox" id="chkSparks" checked><span>Puntas</span></label>
-        <label class="chip-toggle"><input type="checkbox" id="chkEnv" checked><span>Escenario</span></label>
-        <label class="chip-toggle" title="Seguir el frente de partículas al descender (F)"><input type="checkbox" id="chkFollow"><span>Seguir</span></label>
-        <label class="chip-toggle" title="Rotación orbital automática (O)"><input type="checkbox" id="chkOrbit"><span>Órbita</span></label>
-        <label title="Intensidad del efecto Bloom en GPU">Brillo:
-          <input type="range" id="bloomSlider" min="0" max="2.0" step="0.05" value="0.55">
-        </label>
+      <div id="delayLegend" class="hud-card">
+        <div class="panel-head">
+          <span>Huella base · Δt</span>
+          <span id="delayLegendMode" class="gold">respecto a c</span>
+        </div>
+        <div class="grad-bar delay-grad"></div>
+        <div id="delayTicks" class="ticks-row">
+          <span>0 (oro)</span>
+          <span>medio</span>
+          <span>rezagadas</span>
+        </div>
       </div>
-      <div id="hint">Arrastra: rotar · Clic derecho: desplazar · Rueda: zoom · Espacio: pausa · V: frente vivo · F: seguir · O: órbita · H: modo cine</div>
+    </aside>
+
+    <!-- Banner de carga / fallback -->
+    <div id="statusBanner" hidden></div>
+
+    <!-- Dock de estaciones narrativas (visible dentro del domo) -->
+    <section id="storyDock" aria-label="Estaciones del Observatorio">
+      <div id="storySteps" class="story-steps"></div>
+      <div class="story-controls-row">
+        <span class="wasd-hint"><kbd>Puntero</kbd> mirar arriba/abajo · <kbd>W A S D</kbd> caminar en el piso · <kbd>M</kbd> salir/entrar del domo</span>
+      </div>
+    </section>
+
+    <!-- Barra inferior de reproducción y parámetros físicos -->
+    <footer id="bottombar">
+      <div class="transport-row">
+        <button id="btnPlay" type="button" class="primary-btn">Pausar</button>
+        <button id="btnRestart" type="button">Reiniciar</button>
+        <label class="field-lbl" for="speedSel">Vel:</label>
+        <select id="speedSel">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+
+        <input id="timeline" type="range" min="0" max="1000" value="0" />
+        <span id="timeReadout" class="mono-time">t = 0.0 µs</span>
+
+        <label class="toggle-chip"><input type="checkbox" id="chkLiveFront" /><span>Frente vivo</span></label>
+        <label class="toggle-chip"><input type="checkbox" id="chkSparks" checked /><span>Puntas</span></label>
+        <label class="toggle-chip"><input type="checkbox" id="chkEnv" checked /><span>Domo / Base</span></label>
+        <label class="toggle-chip"><input type="checkbox" id="chkFollow" /><span>Seguir</span></label>
+      </div>
+
+      <div class="meta-row">
+        <div class="inline-group">
+          <label class="toggle-chip"><input type="checkbox" id="chkOrbit" /><span>Órbita</span></label>
+          <label class="field-lbl" for="bloomSlider">Brillo:</label>
+          <input id="bloomSlider" type="range" min="0" max="1.6" step="0.05" value="0.55" />
+        </div>
+        <div id="stats" class="stats-text">Inicializando observatorio…</div>
+      </div>
+    </footer>
+
+    <!-- Pantalla inicial -->
+    <div id="welcomeOverlay">
+      <div class="welcome-card">
+        <div class="welcome-kicker">OBSERVATORIO INVISIBLE · DATOS ABIERTOS DE RAYOS CÓSMICOS</div>
+        <h1>Dentro de la cúpula de una cascada atmosférica</h1>
+        <p>
+          Estás parado sobre la plataforma de cristal de un detector. Mueve el puntero para mirar hacia lo alto de la bóveda o hacia el pozo subterráneo bajo tus pies, y camina con <strong>W A S D</strong> mientras las partículas perforan el domo con destellos de luz.
+        </p>
+        <div class="welcome-actions">
+          <button id="btnStartTour" type="button" class="primary-btn">Entrar al Domo (Recorrido)</button>
+          <button id="btnExploreFree" type="button">Explorar dentro (Libre)</button>
+          <button id="btnJumpOrbit" type="button" class="ghost-btn">Salir a Vista 3D Externa</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <button id="hudRestoreBtn" class="glass-panel" hidden title="Mostrar HUD (H)">Mostrar HUD (H)</button>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
