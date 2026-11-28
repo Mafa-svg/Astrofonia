@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>Cascadas Atmosféricas 3D · Visor WebGL (100 GeV)</title>
+  <title>Cascadas Atmosféricas 3D · Visor WebGL</title>
   <link rel="stylesheet" href="styles.css">
   <script type="importmap">
     {
@@ -24,9 +24,18 @@
     <header class="glass-panel">
       <div class="brand">
         <span class="brand-badge">CORSIKA 3D</span>
-        <h1>100 GeV</h1>
+        <h1 id="energyTitle">100 GeV</h1>
       </div>
       <select id="primarySel"></select>
+      <label class="muted-lbl" title="Energía del rayo cósmico primario">E:
+        <select id="energySel">
+          <option value="100">100 GeV</option>
+          <option value="300">300 GeV</option>
+          <option value="1000">1 TeV</option>
+          <option value="3000">3 TeV</option>
+          <option value="10000">10 TeV</option>
+        </select>
+      </label>
       <label class="muted-lbl" title="Comparar con una segunda primaria lado a lado">vs
         <select id="compareSel">
           <option value="none" selected>Ninguna</option>

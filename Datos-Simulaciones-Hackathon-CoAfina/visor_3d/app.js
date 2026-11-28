@@ -1,22 +1,35 @@
-import * as THREE from "three";
+﻿import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
-const CSV_DIR = "../Cascadas/DATOS_CSV/seguimiento/muestras_100GeV";
+const C3D_DIR = "../Cascadas/DATOS_CSV/seguimiento/muestras_visor";
+const ENERGIES = [100, 300, 1000, 3000, 10000];
+const ENERGY_LABELS = { 100: "100 GeV", 300: "300 GeV", 1000: "1 TeV", 3000: "3 TeV", 10000: "10 TeV" };
 const PRIMARIES = [
-  { key: "gamma", label: "fotón", file: `${CSV_DIR}/gamma_E00100GeV_Z00_A000.csv` },
-  { key: "proton", label: "protón", file: `${CSV_DIR}/proton_E00100GeV_Z00_A000.csv` },
-  { key: "helio", label: "He-4", file: `${CSV_DIR}/helio_E00100GeV_Z00_A000.csv` },
-  { key: "carbono", label: "C-12", file: `${CSV_DIR}/carbono_E00100GeV_Z00_A000.csv` },
-  { key: "oxigeno", label: "O-16", file: `${CSV_DIR}/oxigeno_E00100GeV_Z00_A000.csv` },
-  { key: "silicio", label: "Si-28", file: `${CSV_DIR}/silicio_E00100GeV_Z00_A000.csv` },
-  { key: "hierro", label: "Fe-56", file: `${CSV_DIR}/hierro_E00100GeV_Z00_A000.csv` },
+  { key: "gamma",   label: "fotón"  },
+  { key: "proton",  label: "protón" },
+  { key: "helio",   label: "He-4"   },
+  { key: "carbono", label: "C-12"   },
+  { key: "oxigeno", label: "O-16"   },
+  { key: "silicio", label: "Si-28"  },
+  { key: "hierro",  label: "Fe-56"  },
 ];
 
 const PRIMARY_MAP = Object.fromEntries(PRIMARIES.map(p => [p.key, p]));
+
+function c3dUrl(primaryKey, energyGeV) {
+  const eStr = String(energyGeV).padStart(5, "0");
+  return `${C3D_DIR}/${primaryKey}_E${eStr}GeV_Z00_A000.c3d`;
+}
+
+function cacheKey(primaryKey, energyGeV) {
+  return `${primaryKey}@${energyGeV}`;
+}
+
+let selectedEnergy = 100;
 const FAMILY_ORDER = ["em", "mu", "hd"];
 const FAMILY_INDEX = { em: 0, mu: 1, hd: 2 };
 const Q_LOW = 0.01;
@@ -65,6 +78,8 @@ const profileCtx = profileCv.getContext("2d");
 const profilePeak = document.getElementById("profilePeak");
 const btnToggleHud = document.getElementById("btnToggleHud");
 const hudRestoreBtn = document.getElementById("hudRestoreBtn");
+const energySel = document.getElementById("energySel");
+const energyTitle = document.getElementById("energyTitle");
 
 for (const p of PRIMARIES) {
   const opt1 = document.createElement("option");
@@ -175,6 +190,122 @@ function mapSpeciesIndex(fam, code) {
   if (code === 2) return 2; // e+
   if (code === 5 || code === 6 || fam === "mu") return 3; // mu+-
   return 4; // hadrons / nuclei
+}
+
+function parseC3dToDataset(buffer, label) {
+  const dv = new DataView(buffer);
+  // Magic: "C3D1"
+  const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
+  if (magic !== "C3D1") throw new Error("Formato C3D inválido");
+  const hdrLen = dv.getUint32(4, true);
+  const hdrText = new TextDecoder().decode(new Uint8Array(buffer, 8, hdrLen));
+  const hdr = JSON.parse(hdrText);
+  const n = hdr.n_seg;
+
+  // Datos: 9 canales float32 + 2 canales uint8, todos de tamaño n
+  const BASE = 8 + hdrLen;
+  const F = 4; // bytes por float32
+  const offX0 = BASE;
+  const offY0 = offX0 + n * F;
+  const offZ0 = offY0 + n * F;
+  const offX1 = offZ0 + n * F;
+  const offY1 = offX1 + n * F;
+  const offZ1 = offY1 + n * F;
+  const offT0 = offZ1 + n * F;
+  const offT1 = offT0 + n * F;
+  const offE  = offT1 + n * F;
+  const offFam = offE  + n * F;
+  const offSp  = offFam + n;
+
+  const x0a = new Float32Array(buffer, offX0, n);
+  const y0a = new Float32Array(buffer, offY0, n);
+  const z0a = new Float32Array(buffer, offZ0, n);
+  const x1a = new Float32Array(buffer, offX1, n);
+  const y1a = new Float32Array(buffer, offY1, n);
+  const z1a = new Float32Array(buffer, offZ1, n);
+  const t0a = new Float32Array(buffer, offT0, n);
+  const t1a = new Float32Array(buffer, offT1, n);
+  const ea  = new Float32Array(buffer, offE,  n);
+  const fama = new Uint8Array(buffer, offFam, n);
+  const spa  = new Uint8Array(buffer, offSp,  n);
+
+  const famNames = ["em", "mu", "hd"];
+  const byFam = { em: [], mu: [], hd: [] };
+  const groundImpacts = [];
+  const startKeys = new Set();
+
+  for (let i = 0; i < n; i++) {
+    const fam = famNames[fama[i]] || "hd";
+    const spIdx = spa[i];
+    const seg = [x0a[i], y0a[i], z0a[i], x1a[i], y1a[i], z1a[i], t0a[i], t1a[i], ea[i], spIdx];
+    byFam[fam].push(seg);
+    startKeys.add(`${Math.round(x0a[i] * 100)}_${Math.round(y0a[i] * 100)}_${Math.round(z0a[i] * 100)}`);
+    if (z1a[i] <= 115.0) {
+      groundImpacts.push([x1a[i], y1a[i], 110.0, t1a[i], ea[i], fama[i], spIdx]);
+    }
+  }
+
+  // Ordenar por t0 dentro de cada familia
+  for (const fam of FAMILY_ORDER) byFam[fam].sort((a, b) => a[6] - b[6]);
+
+  // Terminales
+  const terminals = [];
+  for (const fam of FAMILY_ORDER) {
+    const famIdx = FAMILY_INDEX[fam];
+    for (const s of byFam[fam]) {
+      const ek = `${Math.round(s[3] * 100)}_${Math.round(s[4] * 100)}_${Math.round(s[5] * 100)}`;
+      if (!startKeys.has(ek)) terminals.push([s[3], s[4], s[5], s[7], s[8], famIdx, s[9]]);
+    }
+  }
+  terminals.sort((a, b) => a[3] - b[3]);
+
+  // Prefix arrays por familia
+  const boundsCore = hdr.bounds_core;
+  const boundsFull = hdr.bounds_full;
+  const counts = hdr.sample_counts || hdr.total_counts || { em: 0, mu: 0, hd: 0 };
+  const famMeta = {};
+  for (const fam of FAMILY_ORDER) {
+    const arr = byFam[fam];
+    const nf = arr.length;
+    const t0Arr = new Float32Array(nf);
+    const t1Arr = new Float32Array(nf);
+    const prefixMaxE = new Float32Array(nf);
+    const prefixCoreCount = new Int32Array(nf);
+    const prefixCoreMaxE = new Float32Array(nf);
+    let maxE = 0, coreCount = 0, coreMaxE = 0;
+    const b = boundsCore;
+    for (let i = 0; i < nf; i++) {
+      const s = arr[i];
+      t0Arr[i] = s[6]; t1Arr[i] = s[7];
+      if (s[8] > maxE) maxE = s[8];
+      prefixMaxE[i] = maxE;
+      const inCore =
+        Math.max(s[0], s[3]) >= b.x[0] && Math.min(s[0], s[3]) <= b.x[1] &&
+        Math.max(s[1], s[4]) >= b.y[0] && Math.min(s[1], s[4]) <= b.y[1] &&
+        Math.max(s[2], s[5]) >= b.z[0] && Math.min(s[2], s[5]) <= b.z[1];
+      if (inCore) { coreCount++; if (s[8] > coreMaxE) coreMaxE = s[8]; }
+      prefixCoreCount[i] = coreCount;
+      prefixCoreMaxE[i] = coreMaxE;
+    }
+    famMeta[fam] = { t0Arr, t1Arr, prefixMaxE, prefixCoreCount, prefixCoreMaxE };
+  }
+
+  return {
+    label,
+    total: hdr.total_rows,
+    counts,
+    zMax: hdr.zMax,
+    bounds_core: boundsCore,
+    bounds_full: boundsFull,
+    t_full: hdr.t_full,
+    t_core: hdr.t_core,
+    segments: byFam,
+    famMeta,
+    firstInteraction: hdr.firstInteraction || null,
+    groundImpacts,
+    terminals,
+    longitudinalCache: {},
+  };
 }
 
 function parseCsvToDataset(csvText, label) {
@@ -992,6 +1123,13 @@ const datasetCache = {};
 const geoCache = {};
 let activeKey = "gamma";
 let compareKey = "none";
+
+// Helpers para acceder al dataset con la energía correcta
+function getDataset(primaryKey) { return datasetCache[cacheKey(primaryKey, selectedEnergy)]; }
+function setDataset(primaryKey, ds) { datasetCache[cacheKey(primaryKey, selectedEnergy)] = ds; }
+function getGeoCache(primaryKey) { return geoCache[cacheKey(primaryKey, selectedEnergy)]; }
+function setGeoCache(primaryKey, v) { geoCache[cacheKey(primaryKey, selectedEnergy)] = v; }
+function delGeoCache(primaryKey) { delete geoCache[cacheKey(primaryKey, selectedEnergy)]; }
 let progress = 0.0;
 let playing = true;
 let lastFrameTs = null;
@@ -1140,13 +1278,13 @@ function buildGpuGeometriesForDataset(key, d) {
     famGeos[fam] = { lineGeo, sparkGeo };
   }
 
-  geoCache[key] = famGeos;
+  geoCache[cacheKey(key, selectedEnergy)] = famGeos;
   return famGeos;
 }
 
 function attachDatasetToColumn(key, targetGroup, matSet) {
   targetGroup.clear();
-  const geos = geoCache[key] || buildGpuGeometriesForDataset(key, datasetCache[key]);
+  const geos = getGeoCache(key) || buildGpuGeometriesForDataset(key, getDataset(key));
   const meshMap = {};
   for (const fam of FAMILY_ORDER) {
     if (!geos[fam]) {
@@ -1165,10 +1303,10 @@ function attachDatasetToColumn(key, targetGroup, matSet) {
 }
 
 function attachAllActiveDatasets() {
-  if (!datasetCache[activeKey]) return;
+  if (!getDataset(activeKey)) return;
   attachDatasetToColumn(activeKey, cascadeGroupA, matSetA);
 
-  const isComparing = compareKey !== "none" && datasetCache[compareKey];
+  const isComparing = compareKey !== "none" && getDataset(compareKey);
   if (isComparing) {
     attachDatasetToColumn(compareKey, cascadeGroupB, matSetB);
     cascadeGroupB.visible = true;
@@ -1592,10 +1730,10 @@ function configureColumnEnvironment(colEnv, d, scope, offsetX, sharedSpanXY, sha
 }
 
 function updateSpatialUniforms() {
-  const dA = datasetCache[activeKey];
+  const dA = getDataset(activeKey);
   if (!dA) return;
   const scope = scopeSel.value;
-  const isComparing = compareKey !== "none" && datasetCache[compareKey];
+  const isComparing = compareKey !== "none" && getDataset(compareKey);
 
   if (!isComparing) {
     configureColumnEnvironment(colEnvA, dA, scope, 0.0, null, null, null);
@@ -1604,7 +1742,7 @@ function updateSpatialUniforms() {
     matSetA.uniforms.uDelaySpan.value = spanDt;
     updateDelayLegend(infoA ? infoA.mode : "projected", spanDt);
   } else {
-    const dB = datasetCache[compareKey];
+    const dB = getDataset(compareKey);
     const bA = scope === "core" ? dA.bounds_core : dA.bounds_full;
     const bB = scope === "core" ? dB.bounds_core : dB.bounds_full;
     const spanA = Math.max(1, bA.x[1] - bA.x[0], bA.y[1] - bA.y[0]);
@@ -1648,24 +1786,26 @@ function hideBanner() {
   statusBanner.hidden = true;
 }
 
-async function fetchDatasetIfNeeded(key) {
-  if (datasetCache[key]) return datasetCache[key];
-  const meta = PRIMARY_MAP[key];
-  const resolvedUrl = new URL(meta.file, window.location.href).href;
-  const resp = await fetch(meta.file);
+async function fetchDatasetIfNeeded(primaryKey) {
+  const ck = cacheKey(primaryKey, selectedEnergy);
+  if (datasetCache[ck]) return datasetCache[ck];
+  const meta = PRIMARY_MAP[primaryKey];
+  const url = c3dUrl(primaryKey, selectedEnergy);
+  const resolvedUrl = new URL(url, window.location.href).href;
+  const resp = await fetch(url);
   if (!resp.ok) throw new Error(`HTTP ${resp.status} (${resolvedUrl})`);
-  const text = await resp.text();
-  const ds = parseCsvToDataset(text, meta.label);
-  datasetCache[key] = ds;
-  const opt1 = primarySel.querySelector(`option[value="${key}"]`);
+  const buf = await resp.arrayBuffer();
+  const ds = parseC3dToDataset(buf, meta.label);
+  datasetCache[ck] = ds;
+  const opt1 = primarySel.querySelector(`option[value="${primaryKey}"]`);
   if (opt1) opt1.textContent = `${meta.label} (${ds.total.toLocaleString()} pasos)`;
   return ds;
 }
 
 async function loadActiveSelection() {
   setPlaying(false);
-  const metaA = PRIMARY_MAP[activeKey];
-  showBanner(`Cargando <code>${metaA ? metaA.file : activeKey}</code>…`);
+  const url = c3dUrl(activeKey, selectedEnergy);
+  showBanner(`Cargando <code>${url}</code>…`);
 
   try {
     await fetchDatasetIfNeeded(activeKey);
@@ -1678,7 +1818,7 @@ async function loadActiveSelection() {
   } catch (err) {
     const isFileProto = window.location.protocol === "file:";
     showBanner(`
-      <strong>No se pudo leer el CSV automáticamente</strong> (${err.message}).<br>
+      <strong>No se pudo leer el archivo C3D automáticamente</strong> (${err.message}).<br>
       ${isFileProto
         ? "Los navegadores bloquean <code>fetch()</code> al abrir archivos directamente con <code>file://</code>."
         : "Verifica que iniciaste el servidor desde la carpeta del proyecto que contiene <code>Cascadas/</code> y <code>visor_3d/</code>."}
@@ -1705,10 +1845,10 @@ csvInput.onchange = async () => {
     const key = matched ? matched.key : activeKey;
     const label = matched ? matched.label : f.name.replace(/\.csv$/i, "");
     const text = await f.text();
-    datasetCache[key] = parseCsvToDataset(text, label);
-    delete geoCache[key];
+    datasetCache[cacheKey(key, selectedEnergy)] = parseCsvToDataset(text, label);
+    delGeoCache(key);
     const opt = primarySel.querySelector(`option[value="${key}"]`);
-    if (opt) opt.textContent = `${label} (${datasetCache[key].total.toLocaleString()} pasos)`;
+    if (opt) opt.textContent = `${label} (${getDataset(key).total.toLocaleString()} pasos)`;
     if (!firstLoadedKey) firstLoadedKey = key;
   }
 
@@ -1923,6 +2063,18 @@ primarySel.onchange = () => {
   activeKey = primarySel.value;
   loadActiveSelection();
 };
+energySel.onchange = () => {
+  selectedEnergy = Number(energySel.value);
+  // Actualiza título y limpia labels de opciones (ya no valen para otra energía)
+  energyTitle.textContent = ENERGY_LABELS[selectedEnergy] || `${selectedEnergy} GeV`;
+  document.title = `Cascadas Atmosféricas 3D · Visor WebGL · ${energyTitle.textContent}`;
+  // Restaurar labels de primarias (sin el conteo de otra energía)
+  for (const p of PRIMARIES) {
+    const opt = primarySel.querySelector(`option[value="${p.key}"]`);
+    if (opt) opt.textContent = p.label;
+  }
+  loadActiveSelection();
+};
 compareSel.onchange = () => {
   const wasComparing = compareKey !== "none";
   compareKey = compareSel.value;
@@ -1981,7 +2133,7 @@ chkEnv.onchange = () => {
   needsRender = true;
 };
 chkFollow.onchange = () => {
-  const d = datasetCache[activeKey];
+  const d = getDataset(activeKey);
   if (!d) return;
   if (chkFollow.checked) {
     const scope = scopeSel.value;
@@ -2312,11 +2464,11 @@ function getCompareTimes(dA, dB, scope) {
 }
 
 function updateFrameAndHud() {
-  const dA = datasetCache[activeKey];
+  const dA = getDataset(activeKey);
   if (!dA) return;
   const scope = scopeSel.value;
-  const isComparing = compareKey !== "none" && datasetCache[compareKey];
-  const dB = isComparing ? datasetCache[compareKey] : null;
+  const isComparing = compareKey !== "none" && getDataset(compareKey);
+  const dB = isComparing ? getDataset(compareKey) : null;
 
   const { tA, tSpanA, tB, tSpanB, tRevA, tRevB, isReversing } = getCompareTimes(dA, dB, scope);
   const sparkTailA = tSpanA * 0.018;
@@ -2351,7 +2503,7 @@ function tick(ts) {
   const dt = lastTickTs !== null ? Math.min(0.1, (ts - lastTickTs) / 1000.0) : 0.016;
   lastTickTs = ts;
 
-  const dA = datasetCache[activeKey];
+  const dA = getDataset(activeKey);
   if (playing && dA) {
     if (lastFrameTs !== null) {
       const fdt = Math.min(0.1, (ts - lastFrameTs) / 1000.0);
@@ -2378,8 +2530,8 @@ function tick(ts) {
     needsRender = true;
   } else if (chkFollow.checked && dA) {
     const scope = scopeSel.value;
-    const isComparing = compareKey !== "none" && datasetCache[compareKey];
-    const dB = isComparing ? datasetCache[compareKey] : null;
+    const isComparing = compareKey !== "none" && getDataset(compareKey);
+    const dB = isComparing ? getDataset(compareKey) : null;
     const { tA, tRevA, isReversing, tSpanA } = getCompareTimes(dA, dB, scope);
     const wf = computeWavefrontWorld(dA, isReversing ? tRevA : tA, scope, tSpanA * 0.025, matSetA, isReversing).world;
     if (!hasFollowPos) {
