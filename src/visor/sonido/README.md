@@ -67,7 +67,7 @@ Correspondencias (panel **♪ Sonido**):
 | Escala musical | pentatónica, mayor, menor, cromática, hexatónica (tonos enteros) o continua |
 
 ### Modo experimental
-Casilla **Modo experimental** del panel. Con ella apagada el sonido usa siempre los ajustes de fábrica.
+Interruptor **Didáctico ↔ Experimental** del panel. En Didáctico el sonido usa siempre los ajustes de fábrica.
 
 | Sonido | Dato (unidad) | Opciones | De fábrica |
 |---|---|---|---|

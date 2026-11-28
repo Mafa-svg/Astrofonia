@@ -347,10 +347,12 @@ export class SonificacionVisor {
       <label class="snd-chk"><input data-k="alturaLog" type="checkbox"${c.alturaLog ? " checked" : ""}> escala log₁₀</label>
       <label class="snd-chk"><input data-k="invertir" type="checkbox"${c.invertir ? " checked" : ""}> invertir (mayor = más grave)</label>
       <label class="snd-fila">Escala musical <select data-k="escala">${L([["pentatonica", "Pentatónica"], ["mayor", "Mayor"], ["menor", "Menor"], ["cromatica", "Cromática"], ["hexatonica", "Hexatónica (tonos enteros)"], ["continua", "Continua"]], c.escala)}</select></label>
-      <div class="snd-exp">
-        <label class="snd-chk snd-exp-sw"><input data-k="exp" type="checkbox"${c.exp ? " checked" : ""}> <b>Modo experimental</b></label>
+      <div class="snd-exp${c.exp ? " on" : ""}">
+        <button type="button" class="snd-modo" role="switch" aria-checked="${c.exp}" aria-label="Modo experimental">
+          <span class="snd-modo-a">Didáctico</span><span class="snd-modo-pista" aria-hidden="true"><span class="snd-modo-bola"></span></span><span class="snd-modo-b">Experimental</span>
+        </button>
         <div class="snd-exp-cuerpo"${c.exp ? "" : " hidden"}>
-          <p class="snd-nota">Cambia cómo se traducen los datos. Al apagarlo vuelven los ajustes de fábrica (entre paréntesis).</p>
+          <p class="snd-nota">Cambia cómo se traducen los datos. Al volver a Didáctico se usan los ajustes de fábrica (entre paréntesis).</p>
           <label class="snd-fila">Momento ← <select data-k="momento">${L([["t0", "Nacimiento t₀"], ["tf", "Muerte t_f = t₀ + vida"]], c.momento)}</select></label>
           <label class="snd-fila">Curva de intensidad (exponente) <select data-k="expo" data-num>${L(EXPONENTES.map(v => [v, coma(v) + (v === FABRICA.expo ? " (fábrica)" : "")]), c.expo)}</select></label>
           <label class="snd-fila">Duración máx. <input data-k="durMax" type="range" min="0.3" max="5" step="0.1" value="${c.durMax}"> <b data-v="durMax">${coma(c.durMax)} s</b></label>
@@ -397,8 +399,7 @@ export class SonificacionVisor {
         const k = t.dataset.k; c[k] = t.type === "checkbox" ? t.checked : (t.type === "range" || "num" in t.dataset) ? +t.value : t.value;
         if (k === "volumen" && this.master) this.master.gain.value = c.volumen;
         const b = raiz.querySelector(`[data-v="${k}"]`); if (b) b.textContent = coma(c[k]) + " s";
-        if (k === "exp") raiz.querySelector(".snd-exp-cuerpo").hidden = !c.exp;
-        if (k === "exp" || k === "pistasPor") {
+        if (k === "pistasPor") {
           this.dibujarPistas();
           if (this.ctx) this.pistasActuales().forEach(e => this.cargarInst(c.pistas[e].instrumento));
         }
@@ -406,6 +407,16 @@ export class SonificacionVisor {
         const p = c.pistas[t.dataset.e]; p[t.dataset.pk] = t.type === "checkbox" ? t.checked : +t.value;
       }
       this.dibujarLeyenda();
+    });
+    // interruptor Didáctico ↔ Experimental: en Didáctico el sonido usa los ajustes de fábrica
+    const modo = raiz.querySelector(".snd-modo");
+    modo.addEventListener("click", () => {
+      c.exp = !c.exp;
+      modo.setAttribute("aria-checked", String(c.exp));
+      raiz.querySelector(".snd-exp").classList.toggle("on", c.exp);
+      raiz.querySelector(".snd-exp-cuerpo").hidden = !c.exp;
+      this.dibujarPistas(); this.dibujarLeyenda();
+      if (this.ctx) this.pistasActuales().forEach(e => this.cargarInst(c.pistas[e].instrumento));
     });
     // la tecla espacio del visor no debe saltar cuando se escribe en el buscador
     raiz.addEventListener("keydown", ev => ev.stopPropagation());
