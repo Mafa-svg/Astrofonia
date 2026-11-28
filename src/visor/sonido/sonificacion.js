@@ -1,4 +1,4 @@
-/* Sonificación del visor 3D de cascadas (módulo independiente, sin dependencias).
+/* Sonificación del visor 3D de cascadas (módulo independiente; solo usa iconos.js).
  *
  * No tiene reloj propio: suena al ritmo del visor. En cada cuadro el visor le pasa el tiempo simulado
  * (µs) de la cascada A (y B); cada partícula suena cuando ese tiempo alcanza su nacimiento. Por eso
@@ -13,6 +13,8 @@
  *   duración    ← tiempo de vida de la partícula (se escala con la velocidad del visor)
  *   altura      ← energía (o vida, altura z, distancia al eje), ajustada a una escala musical
  */
+import { icono } from "./iconos.js";
+
 
 const ESPECIES = ["gamma", "electron", "positron", "muon", "hadron"];          // índice sp del visor: 0…4
 const COMPONENTES = ["em", "mu", "hd"];                                       // casillas EM / μ / hd del visor
@@ -80,6 +82,7 @@ export function particulasDe(d) {
 
 export class SonificacionVisor {
   constructor(op = {}) {
+    SonificacionVisor.instancias = (SonificacionVisor.instancias || 0) + 1;   // conectar.js lo usa para no duplicar el panel
     this.op = Object.assign({ base: "./sonido/", contenedor: null }, op);
     this.base = this.op.base;
     this.inst = new Map(); this.buf = {}; this.cargas = {};
@@ -287,7 +290,8 @@ export class SonificacionVisor {
   async cambiarInstrumento(e, id) {
     const p = this.cfg.pistas[e]; if (!p || !this.inst.has(id)) return;
     p.instrumento = id; this.fijarRegistro(p);
-    const b = this.raiz.querySelector(`.snd-inst[data-e="${e}"]`); if (b) b.textContent = this.inst.get(id).nombre;
+    const b = this.raiz.querySelector(`.snd-ico[data-e="${e}"]`);
+    if (b) { b.innerHTML = icono(id); b.setAttribute("aria-label", `${NOMBRES[e]}: ${this.inst.get(id).nombre}. Cambiar instrumento`); b.title = this.inst.get(id).nombre; }
     this.dibujarLeyenda();
     if (this.ctx) await this.cargarInst(id);
   }
@@ -326,17 +330,18 @@ export class SonificacionVisor {
         </div>
       </div>
       <h3 class="snd-pistas-t"></h3>
-      <p class="snd-nota">El instrumento de cada pista es una elección tuya, no un dato físico: sirve para reconocerla de oído. Toca el nombre para elegir entre 20 instrumentos.</p>
+      <p class="snd-nota">El instrumento es una elección tuya, no un dato físico. <b>Ícono</b>: cambiar instrumento · <b>Nombre</b>: activar o silenciar la pista.</p>
       <div class="snd-pistas"></div>
       <button class="snd-rec">Volver a los instrumentos recomendados</button>
       <div class="snd-ley"></div>
-      <div class="snd-picker" hidden role="dialog" aria-modal="true">
-        <div class="snd-pk-caja hud-card glass-panel">
-          <div class="snd-cab"><span class="snd-pk-t">Instrumento</span><button class="snd-pk-x" aria-label="Cerrar">✕</button></div>
-          <div class="snd-pk-filtros"><input type="search" class="snd-pk-q" placeholder="Buscar: violín, piano, tuba…" aria-label="Buscar instrumento">
-            <select class="snd-pk-cat" aria-label="Sección"></select></div>
-          <ul class="snd-pk-lista"></ul>
+      <div class="snd-sel" hidden role="dialog" aria-modal="false" aria-labelledby="sndSelT">
+        <div class="snd-sel-cab"><span id="sndSelT" class="snd-sel-t">Instrumento</span><button class="snd-sel-x" aria-label="Cerrar">✕</button></div>
+        <div class="snd-sel-grid" role="listbox"></div>
+        <div class="snd-sel-pie">
+          <label class="snd-chk"><input type="checkbox" class="snd-sel-solo"> Solo esta pista</label>
+          <label class="snd-sel-vol">Volumen <input type="range" min="0" max="1.5" step="0.05" class="snd-sel-gan"></label>
         </div>
+      </div>
       </div>`;
     (this.op.contenedor || document.body).appendChild(raiz);
     this.dibujarPistas();
@@ -350,7 +355,7 @@ export class SonificacionVisor {
     // el panel se abre justo debajo de la barra superior (su alto cambia con el ancho de la ventana)
     const ubicarPanel = () => { if (cab) raiz.style.setProperty("--snd-top", Math.round(cab.getBoundingClientRect().bottom + 8) + "px"); };
     window.addEventListener("resize", ubicarPanel);
-    bt.onclick = () => { raiz.hidden = !raiz.hidden; bt.classList.toggle("on", !raiz.hidden); ubicarPanel(); };
+    bt.onclick = () => { raiz.hidden = !raiz.hidden; bt.classList.toggle("on", !raiz.hidden); ubicarPanel(); if (raiz.hidden && this.cerrarSelector) this.cerrarSelector(); };
     if (lugar) lugar.insertBefore(bt, antes && antes.parentNode === lugar ? antes : null); else raiz.hidden = false;
 
     const act = raiz.querySelector(".snd-activar");
@@ -385,42 +390,75 @@ export class SonificacionVisor {
   dibujarPistas() {
     const c = this.cfg, cont = this.raiz.querySelector(".snd-pistas"), porComp = this.ef().pistasPor === "componente";
     this.raiz.querySelector(".snd-pistas-t").textContent = porComp ? "Pistas: instrumento por componente" : "Pistas: instrumento por tipo de partícula";
-    cont.innerHTML = this.pistasActuales().map(e => { const p = c.pistas[e]; return `
-        <div class="snd-pista" style="--c:${COLORES[e]}">
-          <span class="snd-nom">${NOMBRES[e]}</span>
-          <button class="snd-inst" data-e="${e}" title="Cambiar instrumento">${esc(this.inst.get(p.instrumento).nombre)}</button>
-          <div class="snd-ctl"><label class="snd-chk"><input type="checkbox" data-e="${e}" data-pk="activa"${p.activa ? " checked" : ""}>on</label>
-          <label class="snd-chk"><input type="checkbox" data-e="${e}" data-pk="solo"${p.solo ? " checked" : ""}>solo</label>
-          <input type="range" min="0" max="1.5" step="0.05" value="${p.gan}" data-e="${e}" data-pk="gan" aria-label="Volumen ${NOMBRES[e]}"></div>
+    const solo = this.pistasActuales().some(x => c.pistas[x].solo);
+    cont.innerHTML = this.pistasActuales().map(e => {
+      const p = c.pistas[e], m = this.inst.get(p.instrumento), suena = p.activa && (!solo || p.solo);
+      return `<div class="snd-pista${p.activa ? "" : " off"}${p.solo ? " solo" : ""}${suena ? "" : " muda"}" style="--c:${COLORES[e]}">
+          <button class="snd-ico" data-e="${e}" title="${esc(m.nombre)}" aria-label="${esc(NOMBRES[e])}: ${esc(m.nombre)}. Cambiar instrumento" aria-haspopup="dialog">${icono(p.instrumento)}</button>
+          <button class="snd-tipo" data-e="${e}" aria-pressed="${p.activa}" title="${p.activa ? "Silenciar" : "Activar"} ${esc(NOMBRES[e])}">
+            <span>${NOMBRES[e]}</span>${p.solo ? '<small>solo</small>' : ""}</button>
         </div>`; }).join("");
   }
 
+  /* selector de instrumento: rejilla de íconos junto a la pista; elegir uno lo hace sonar como muestra */
   prepararSelector() {
-    const r = this.raiz, pk = r.querySelector(".snd-picker"), q = pk.querySelector(".snd-pk-q"), cat = pk.querySelector(".snd-pk-cat"), lista = pk.querySelector(".snd-pk-lista");
+    const r = this.raiz, sel = r.querySelector(".snd-sel"), grid = sel.querySelector(".snd-sel-grid");
+    const soloEl = sel.querySelector(".snd-sel-solo"), ganEl = sel.querySelector(".snd-sel-gan");
     const listables = [...this.inst.values()].filter(m => m.enLista);
-    cat.innerHTML = '<option value="">Todas las secciones</option>' + [...new Set(listables.map(m => m.categoria))].map(x => `<option>${esc(x)}</option>`).join("");
-    let esp = null;
+    let esp = null, origen = null;
     const pintar = () => {
-      const t = q.value.trim().toLowerCase(), actual = this.cfg.pistas[esp].instrumento;
-      lista.innerHTML = listables.filter(m => (!cat.value || m.categoria === cat.value) && (!t || (m.nombre + " " + (m.ingles || "") + " " + m.categoria).toLowerCase().includes(t)))
-        .map(m => `<li${m.id === actual ? ' class="act"' : ""}><div><b>${esc(m.nombre)}</b><small>${esc(m.categoria)} · ${m.n} ${m.n === 1 ? "muestra" : "muestras"} · ${m.tipo === "sampler" ? "afinado" : "golpes"}</small></div>
-          <button data-probar="${esc(m.id)}" aria-label="Escuchar ${esc(m.nombre)}">▶</button><button data-usar="${esc(m.id)}">${m.id === actual ? "En uso" : "Usar"}</button></li>`).join("");
+      const p = this.cfg.pistas[esp], actual = p.instrumento;
+      const opciones = [this.inst.get(p.recomendado), ...listables.filter(m => m.id !== p.recomendado)];
+      grid.innerHTML = opciones.map(m => `<button class="snd-sel-op${m.id === actual ? " act" : ""}" role="option" aria-selected="${m.id === actual}" data-usar="${esc(m.id)}" title="${esc(m.nombre)}">
+          ${icono(m.id)}<span>${esc(m.nombre)}</span>${m.id === p.recomendado ? "<small>recomendado</small>" : ""}</button>`).join("");
+      soloEl.checked = p.solo; ganEl.value = p.gan;
     };
-    const cerrar = () => { pk.hidden = true; };
-    // el buscador va directo en <body> para cubrir toda la pantalla (dentro del panel quedaría recortado)
-    document.body.appendChild(pk);
-    pk.addEventListener("keydown", ev => ev.stopPropagation());
+    const ubicar = () => {
+      if (sel.hidden || !origen) return;
+      const a = origen.getBoundingClientRect(), w = sel.offsetWidth, h = sel.offsetHeight, m = 8;
+      let x = a.left - w - 10; if (x < m) x = Math.min(window.innerWidth - w - m, a.right + 10);
+      let y = Math.min(Math.max(m, a.top - 12), window.innerHeight - h - m);
+      sel.style.left = Math.max(m, x) + "px"; sel.style.top = Math.max(m, y) + "px";
+    };
+    const abrir = b => {
+      esp = b.dataset.e; origen = b;
+      sel.querySelector(".snd-sel-t").textContent = "Instrumento · " + NOMBRES[esp];
+      sel.style.setProperty("--c", COLORES[esp]);
+      sel.hidden = false; pintar(); ubicar();
+      (grid.querySelector(".act") || grid.querySelector("button")).focus();
+    };
+    const cerrar = () => { if (sel.hidden) return; sel.hidden = true; if (origen) origen.focus(); };
+    // la ventana va directo en <body> para poder salir del panel (queda a su izquierda, junto a la pista)
+    document.body.appendChild(sel);
+    window.addEventListener("resize", ubicar);
+    r.addEventListener("scroll", ubicar);
     const manejar = async ev => {
-      const b = ev.target.closest("button"); if (!b) { if (ev.target === pk) cerrar(); return; }
-      if (b.classList.contains("snd-inst")) { esp = b.dataset.e; pk.querySelector(".snd-pk-t").textContent = "Instrumento para " + NOMBRES[esp]; pk.hidden = false; pintar(); q.focus(); }
-      else if (b.classList.contains("snd-pk-x")) cerrar();
-      else if (b.classList.contains("snd-rec")) for (const e of this.pistasActuales()) this.cambiarInstrumento(e, this.cfg.pistas[e].recomendado);
-      else if (b.dataset.probar) { b.textContent = "…"; await this.probar(b.dataset.probar); b.textContent = "▶"; }
-      else if (b.dataset.usar) { await this.cambiarInstrumento(esp, b.dataset.usar); cerrar(); }
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.classList.contains("snd-ico")) { if (!sel.hidden && esp === b.dataset.e) cerrar(); else abrir(b); }
+      else if (b.classList.contains("snd-tipo")) {
+        const p = this.cfg.pistas[b.dataset.e]; p.activa = !p.activa; this.dibujarPistas(); this.dibujarLeyenda();
+        r.querySelector(`.snd-tipo[data-e="${b.dataset.e}"]`).focus();
+      }
+      else if (b.classList.contains("snd-sel-x")) cerrar();
+      else if (b.classList.contains("snd-rec")) { for (const e of this.pistasActuales()) await this.cambiarInstrumento(e, this.cfg.pistas[e].recomendado); if (!sel.hidden) pintar(); }
+      else if (b.dataset.usar) {
+        await this.cambiarInstrumento(esp, b.dataset.usar); pintar();
+        grid.querySelector(".act")?.focus();
+        this.probar(b.dataset.usar);                       // se escucha al elegirlo
+      }
     };
-    r.addEventListener("click", manejar); pk.addEventListener("click", manejar);
-    [q, cat].forEach(x => x.addEventListener("input", pintar));
-    pk.addEventListener("keydown", ev => { if (ev.key === "Escape") cerrar(); });
+    r.addEventListener("click", manejar); sel.addEventListener("click", manejar);
+    soloEl.addEventListener("change", () => { this.cfg.pistas[esp].solo = soloEl.checked; this.dibujarPistas(); this.dibujarLeyenda(); });
+    ganEl.addEventListener("input", () => { this.cfg.pistas[esp].gan = +ganEl.value; });
+    sel.addEventListener("keydown", ev => {
+      ev.stopPropagation();                               // las teclas del visor (espacio, WASD) no actúan aquí
+      if (ev.key === "Escape") { cerrar(); return; }
+      const ops = [...grid.querySelectorAll("button")], i = ops.indexOf(document.activeElement);
+      const paso = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[ev.key];
+      if (paso && i >= 0) { ev.preventDefault(); ops[Math.min(ops.length - 1, Math.max(0, i + paso))].focus(); }
+    });
+    document.addEventListener("pointerdown", ev => { if (!sel.hidden && !sel.contains(ev.target) && !ev.target.closest(".snd-ico")) cerrar(); });
+    this.cerrarSelector = cerrar;
   }
 
   /* qué le pasa a una partícula de 0,01, 1 y 100 GeV con el mapeo actual (rango común de las cascadas cargadas) */

@@ -19,7 +19,10 @@ import { fetchDatasetIfNeeded } from "../modules/loader.js";
 import { getCompareTimes } from "../modules/simulation.js";
 import { cacheKey, BASE_DURATION_SEC } from "../modules/config.js";
 
-if (!window.__sonidoConectado) {
+// si el visor ya trae el panel por otra vía (p. ej. las líneas antiguas en app.js), no se duplica
+if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
+  console.warn("[sonido] el visor ya tiene un panel de sonido (¿app.js con las líneas antiguas «[sonificación]»?): no se agrega otro");
+} else if (!window.__sonidoConectado) {
   window.__sonidoConectado = true;
 
   const aqui = new URL("./", import.meta.url).href;

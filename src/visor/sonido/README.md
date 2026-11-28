@@ -125,11 +125,21 @@ src/visor/sonido/
   index.html             abre el visor con sonido (no modifica el visor)
   conectar.js            lee los controles del visor y le pasa el reloj al sonificador
   sonificacion.js        módulo (clase SonificacionVisor): mapeos, panel, reproducción
+  iconos.js              íconos de los instrumentos (SVG)
   sonido.css             estilos del panel (misma estética glass-panel del visor)
   samples/               instrumentos recomendados + mapping.json
   instrumentos/          los 20 instrumentos elegibles (catalogo.json + mp3 por nota, ~9 MB)
   instrumentos/preparar_instrumentos.py   cómo se generaron a partir de tonejs-instruments
 ```
+
+## Pistas e instrumentos en el panel
+Cada pista es una fila con dos botones: el **ícono** del instrumento (abre la rejilla para cambiarlo; al
+elegir uno suena una muestra) y el **nombre** del tipo de partícula (activa o silencia la pista: relleno
+con su color = suena; solo el borde y el texto en su color = en silencio). En la rejilla también están «Solo esta
+pista» y el volumen de la pista. Teclado: flechas para moverse en la rejilla, Esc para cerrarla.
+
+Íconos (`iconos.js`): game-icons.net (Lorc, Delapouite y colaboradores, CC BY 3.0) y Material Design
+Icons (Pictogrammers, Apache 2.0: guitarra acústica, guitarra eléctrica, caja de música, sintetizador).
 
 ## Créditos y licencias de los sonidos
 Muestras de la colección de audio de Tone.js (carpeta SAMPLES del equipo):
