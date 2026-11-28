@@ -326,11 +326,11 @@ label.chip-toggle:hover {
 .controls-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 9px;
   align-items: center;
   justify-content: center;
   padding: 8px 14px;
-  width: min(1240px, 100%);
+  width: min(1080px, 100%);
   pointer-events: auto;
 }
 

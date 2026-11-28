@@ -23,6 +23,7 @@ const Q_LOW = 0.01;
 const Q_HIGH = 0.99;
 const PAD_FRAC = 0.05;
 const BASE_DURATION_SEC = 10.0;
+const LIVE_FWD_SPLIT = 0.89;
 
 const E_MIN_REF = 0.003;
 const E_MAX_REF = 100.0;
@@ -46,9 +47,6 @@ const btnPlay = document.getElementById("btnPlay");
 const btnLoadCsv = document.getElementById("btnLoadCsv");
 const csvInput = document.getElementById("csvInput");
 const chkLiveFront = document.getElementById("chkLiveFront");
-const chkFadeTrail = document.getElementById("chkFadeTrail");
-const chkReverse = document.getElementById("chkReverse");
-const chkLoop = document.getElementById("chkLoop");
 const chkSparks = document.getElementById("chkSparks");
 const chkEnv = document.getElementById("chkEnv");
 const chkFollow = document.getElementById("chkFollow");
@@ -166,17 +164,6 @@ function upperBound(arr, target) {
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
     if (arr[mid] <= target) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
-
-function lowerBound(arr, target) {
-  let lo = 0;
-  let hi = arr.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (arr[mid] < target) lo = mid + 1;
     else hi = mid;
   }
   return lo;
@@ -353,7 +340,6 @@ function parseCsvToDataset(csvText, label) {
     const prefixMaxE = new Float32Array(n);
     const prefixCoreCount = new Int32Array(n);
     const prefixCoreMaxE = new Float32Array(n);
-    const isCoreArr = new Uint8Array(n);
 
     let maxE = 0;
     let coreCount = 0;
@@ -370,7 +356,6 @@ function parseCsvToDataset(csvText, label) {
         Math.max(s[1], s[4]) >= boundsCore.y[0] && Math.min(s[1], s[4]) <= boundsCore.y[1] &&
         Math.max(s[2], s[5]) >= boundsCore.z[0] && Math.min(s[2], s[5]) <= boundsCore.z[1];
       if (inCore) {
-        isCoreArr[i] = 1;
         coreCount++;
         if (s[8] > coreMaxE) coreMaxE = s[8];
       }
@@ -378,42 +363,7 @@ function parseCsvToDataset(csvText, label) {
       prefixCoreMaxE[i] = coreMaxE;
     }
 
-    const t1Order = new Int32Array(n);
-    for (let i = 0; i < n; i++) t1Order[i] = i;
-    t1Order.sort((a, b) => t1Arr[a] - t1Arr[b]);
-
-    const t1Sorted = new Float32Array(n);
-    const suffixMaxE = new Float32Array(n);
-    const suffixCoreCount = new Int32Array(n);
-    const suffixCoreMaxE = new Float32Array(n);
-    let revMaxE = 0;
-    let revCoreCount = 0;
-    let revCoreMaxE = 0;
-    for (let i = n - 1; i >= 0; i--) {
-      const idx = t1Order[i];
-      const s = arr[idx];
-      t1Sorted[i] = s[7];
-      if (s[8] > revMaxE) revMaxE = s[8];
-      suffixMaxE[i] = revMaxE;
-      if (isCoreArr[idx]) {
-        revCoreCount++;
-        if (s[8] > revCoreMaxE) revCoreMaxE = s[8];
-      }
-      suffixCoreCount[i] = revCoreCount;
-      suffixCoreMaxE[i] = revCoreMaxE;
-    }
-
-    famMeta[fam] = {
-      t0Arr,
-      t1Arr,
-      prefixMaxE,
-      prefixCoreCount,
-      prefixCoreMaxE,
-      t1Sorted,
-      suffixMaxE,
-      suffixCoreCount,
-      suffixCoreMaxE,
-    };
+    famMeta[fam] = { t0Arr, t1Arr, prefixMaxE, prefixCoreCount, prefixCoreMaxE };
   }
 
   return {
@@ -588,12 +538,11 @@ const COLOR_HELPERS_GLSL = /* glsl */ `
 function createCascadeMaterials() {
   const uniforms = {
     uTime: { value: 0.0 },
+    uRewindTime: { value: 0.0 },
+    uReverse: { value: 0.0 },
     uTrailDecay: { value: 1.0 },
     uLiveFront: { value: 0.0 },
     uFrontWindow: { value: 1.5 },
-    uFadeTrail: { value: 0.0 },
-    uFadeWindow: { value: 1.0 },
-    uReverse: { value: 0.0 },
     uSparkTail: { value: 0.2 },
     uImpactDur: { value: 1.4 },
     uDelaySpan: { value: 1.0 },
@@ -616,7 +565,6 @@ function createCascadeMaterials() {
     uniforms,
     vertexShader: /* glsl */ `
       attribute vec3 aStartPos;
-      attribute vec3 aEndPos;
       attribute vec2 aTimes;
       attribute float aEnergy;
       attribute float aIsEnd;
@@ -624,8 +572,9 @@ function createCascadeMaterials() {
       attribute float aSpecies;
 
       uniform float uTime;
-      uniform float uTrailDecay;
+      uniform float uRewindTime;
       uniform float uReverse;
+      uniform float uTrailDecay;
       uniform float uColorMode;
       uniform vec3 uCenter;
       uniform vec3 uScale;
@@ -647,7 +596,7 @@ function createCascadeMaterials() {
         float t0 = aTimes.x;
         float t1 = aTimes.y;
 
-        if ((uReverse < 0.5 && uTime < t0) || (uReverse >= 0.5 && uTime > t1)) {
+        if (uReverse < 0.5 && uTime < t0) {
           vAlpha = 0.0;
           vColor = vec3(0.0);
           vNormPos = vec3(0.0);
@@ -662,17 +611,22 @@ function createCascadeMaterials() {
         if (uReverse < 0.5) {
           float frac = dt <= 1e-6 ? 1.0 : clamp((uTime - t0) / dt, 0.0, 1.0);
           float tHead = mix(t0, t1, frac);
-          corsikaPos = aIsEnd > 0.5 ? mix(aStartPos, aEndPos, frac) : aStartPos;
+          corsikaPos = aIsEnd > 0.5 ? mix(aStartPos, position, frac) : position;
           vPointTime = aIsEnd > 0.5 ? tHead : t0;
           float age = max(0.0, uTime - t1);
           activeBoost = uTime <= t1 ? 1.0 : exp(-age / max(1e-4, uTrailDecay));
         } else {
-          float revFrac = dt <= 1e-6 ? 1.0 : clamp((t1 - uTime) / dt, 0.0, 1.0);
-          float tHead = mix(t1, t0, revFrac);
-          corsikaPos = aIsEnd > 0.5 ? aEndPos : mix(aEndPos, aStartPos, revFrac);
-          vPointTime = aIsEnd > 0.5 ? t1 : tHead;
-          float age = max(0.0, t0 - uTime);
-          activeBoost = uTime >= t0 ? 1.0 : exp(-age / max(1e-4, uTrailDecay));
+          corsikaPos = position;
+          vPointTime = aIsEnd > 0.5 ? t1 : t0;
+          if (uRewindTime > t1) {
+            float age = max(0.0, uTime - t1);
+            activeBoost = exp(-age / max(1e-4, uTrailDecay));
+          } else if (uRewindTime >= t0) {
+            activeBoost = 1.0;
+          } else {
+            float revAge = max(0.0, t0 - uRewindTime);
+            activeBoost = exp(-revAge / max(1e-4, uTrailDecay));
+          }
         }
 
         vec3 localPos = toLocalWorld(corsikaPos);
@@ -694,11 +648,10 @@ function createCascadeMaterials() {
     `,
     fragmentShader: /* glsl */ `
       uniform float uTime;
+      uniform float uRewindTime;
+      uniform float uReverse;
       uniform float uLiveFront;
       uniform float uFrontWindow;
-      uniform float uFadeTrail;
-      uniform float uFadeWindow;
-      uniform float uReverse;
       uniform float uDoClip;
       uniform vec3 uClipMin;
       uniform vec3 uClipMax;
@@ -716,20 +669,22 @@ function createCascadeMaterials() {
           }
         }
 
-        float fragAge = uReverse > 0.5 ? max(0.0, vPointTime - uTime) : max(0.0, uTime - vPointTime);
         float liveAlphaScale = 1.0;
         float liveGain = 1.0;
         if (uLiveFront > 0.5) {
-          float frontMask = exp(-pow(fragAge / max(1e-4, uFrontWindow), 1.65));
-          // Active speed-of-light front shines crisp; traversed trail decays to ~5% ghost wake
-          liveAlphaScale = mix(0.052, 1.12, frontMask);
-          liveGain = mix(0.95, 1.35, frontMask);
-        }
-        if (uFadeTrail > 0.5) {
-          float fadeNorm = fragAge / max(1e-4, uFadeWindow);
-          float fadeMask = exp(-pow(fadeNorm, 1.6)) * (1.0 - smoothstep(1.35, 2.25, fadeNorm));
-          liveAlphaScale *= fadeMask;
-          liveGain *= mix(0.85, 1.35, fadeMask);
+          if (uReverse < 0.5 || vPointTime < uRewindTime) {
+            float fragAge = max(0.0, uTime - vPointTime);
+            float frontMask = exp(-pow(fragAge / max(1e-4, uFrontWindow), 1.65));
+            // Active speed-of-light front shines crisp; traversed trail decays to ~5% ghost wake
+            liveAlphaScale = mix(0.052, 1.12, frontMask);
+            liveGain = mix(0.95, 1.35, frontMask);
+          } else {
+            // Reconstructed in reverse: crisp flash on the rising front, then stays fully visible
+            float revAge = max(0.0, vPointTime - uRewindTime);
+            float revFlash = exp(-pow(revAge / max(1e-4, uFrontWindow * 1.15), 1.65));
+            liveAlphaScale = mix(1.0, 1.16, revFlash);
+            liveGain = mix(1.0, 1.38, revFlash);
+          }
         }
 
         float outAlpha = vAlpha * liveAlphaScale;
@@ -752,10 +707,10 @@ function createCascadeMaterials() {
       attribute float aSpecies;
 
       uniform float uTime;
+      uniform float uRewindTime;
+      uniform float uReverse;
       uniform float uSparkTail;
       uniform float uLiveFront;
-      uniform float uFadeTrail;
-      uniform float uReverse;
       uniform float uProgress;
       uniform float uShowSparks;
       uniform float uColorMode;
@@ -776,8 +731,7 @@ function createCascadeMaterials() {
       }
 
       void main() {
-        bool atEnd = uReverse > 0.5 ? (uProgress <= 0.001) : (uProgress >= 0.999);
-        if (uShowSparks < 0.5 || (uLiveFront < 0.5 && uFadeTrail < 0.5 && atEnd)) {
+        if (uShowSparks < 0.5 || ((uLiveFront < 0.5 || uReverse > 0.5) && uProgress >= 0.999)) {
           vAlpha = 0.0;
           gl_PointSize = 0.0;
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -801,15 +755,15 @@ function createCascadeMaterials() {
           corsikaPos = mix(aStartPos, position, frac);
           tailFade = uTime <= t1 ? 1.0 : 1.0 - clamp((uTime - t1) / max(1e-4, uSparkTail), 0.0, 1.0);
         } else {
-          if (uTime > t1 || uTime < t0 - uSparkTail) {
+          if (uRewindTime > t1 || uRewindTime < t0 - uSparkTail) {
             vAlpha = 0.0;
             gl_PointSize = 0.0;
             gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
             return;
           }
-          float revFrac = dt <= 1e-6 ? 1.0 : clamp((t1 - uTime) / dt, 0.0, 1.0);
+          float revFrac = dt <= 1e-6 ? 1.0 : clamp((t1 - uRewindTime) / dt, 0.0, 1.0);
           corsikaPos = mix(position, aStartPos, revFrac);
-          tailFade = uTime >= t0 ? 1.0 : 1.0 - clamp((t0 - uTime) / max(1e-4, uSparkTail), 0.0, 1.0);
+          tailFade = uRewindTime >= t0 ? 1.0 : 1.0 - clamp((t0 - uRewindTime) / max(1e-4, uSparkTail), 0.0, 1.0);
         }
 
         vec3 localPos = toLocalWorld(corsikaPos);
@@ -864,10 +818,9 @@ function createCascadeMaterials() {
       attribute float aFamily;
 
       uniform float uTime;
-      uniform float uImpactDur;
-      uniform float uFadeTrail;
-      uniform float uFadeWindow;
+      uniform float uRewindTime;
       uniform float uReverse;
+      uniform float uImpactDur;
       uniform float uDelaySpan;
       uniform vec3 uFamilyMask;
       uniform vec3 uCenter;
@@ -883,8 +836,7 @@ function createCascadeMaterials() {
 
       void main() {
         float famVis = aFamily < 0.5 ? uFamilyMask.x : (aFamily < 1.5 ? uFamilyMask.y : uFamilyMask.z);
-        bool hidden = famVis < 0.5 || (uReverse > 0.5 ? (uTime > aAppearTime) : (uTime < aAppearTime));
-        if (hidden) {
+        if (famVis < 0.5 || uTime < aAppearTime) {
           vAlpha = 0.0;
           gl_PointSize = 0.0;
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -894,20 +846,21 @@ function createCascadeMaterials() {
         vec3 d = (position - uCenter) * uScale;
         vec3 worldPos = vec3(d.x + uOffsetX, d.z + 0.003, -d.y);
 
-        float age = uReverse > 0.5 ? max(0.0, aAppearTime - uTime) : max(0.0, uTime - aAppearTime);
-        float pulse = exp(-age / max(0.05, uImpactDur * 0.40));
-        float fadeAlpha = 1.0;
-        if (uFadeTrail > 0.5) {
-          float fadeNorm = age / max(1e-4, uFadeWindow);
-          fadeAlpha = exp(-pow(fadeNorm, 1.6)) * (1.0 - smoothstep(1.35, 2.25, fadeNorm));
+        float age = max(0.0, uTime - aAppearTime);
+        float basePulse = exp(-age / max(0.05, uImpactDur * 0.40));
+        float revPulse = 0.0;
+        if (uReverse > 0.5 && uRewindTime <= aAppearTime) {
+          float revAge = max(0.0, aAppearTime - uRewindTime);
+          revPulse = exp(-revAge / max(0.05, uImpactDur * 0.25));
         }
+        float pulse = max(basePulse, revPulse);
         float uDt = sqrt(clamp(aDeltaT / max(1e-4, uDelaySpan), 0.0, 1.0));
         vec3 baseCol = delayPalette(uDt);
         float eU = energyNorm(aEnergy);
 
         vColor = mix(baseCol, vec3(1.0, 0.98, 0.90), pulse * 0.35) * (1.0 + 0.65 * pulse);
         vPulse = pulse;
-        vAlpha = (0.76 + 0.22 * pulse) * fadeAlpha;
+        vAlpha = 0.76 + 0.22 * pulse;
 
         vec4 mvPos = modelViewMatrix * vec4(worldPos, 1.0);
         float sz = (3.4 + 2.0 * eU + 4.5 * pulse) * uPixelRatio * clamp(2.6 / max(0.45, -mvPos.z), 0.7, 1.65);
@@ -1121,7 +1074,6 @@ function buildGpuGeometriesForDataset(key, d) {
 
     const pos = new Float32Array(n * 2 * 3);
     const startPos = new Float32Array(n * 2 * 3);
-    const endPos = new Float32Array(n * 2 * 3);
     const times = new Float32Array(n * 2 * 2);
     const energy = new Float32Array(n * 2);
     const isEnd = new Float32Array(n * 2);
@@ -1143,10 +1095,8 @@ function buildGpuGeometriesForDataset(key, d) {
 
       pos[v0] = x0; pos[v0 + 1] = y0; pos[v0 + 2] = z0;
       startPos[v0] = x0; startPos[v0 + 1] = y0; startPos[v0 + 2] = z0;
-      endPos[v0] = x1; endPos[v0 + 1] = y1; endPos[v0 + 2] = z1;
       pos[v1] = x1; pos[v1 + 1] = y1; pos[v1 + 2] = z1;
       startPos[v1] = x0; startPos[v1 + 1] = y0; startPos[v1 + 2] = z0;
-      endPos[v1] = x1; endPos[v1 + 1] = y1; endPos[v1 + 2] = z1;
 
       const tOff = i * 4;
       times[tOff] = t0; times[tOff + 1] = t1;
@@ -1171,7 +1121,6 @@ function buildGpuGeometriesForDataset(key, d) {
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     lineGeo.setAttribute("aStartPos", new THREE.BufferAttribute(startPos, 3));
-    lineGeo.setAttribute("aEndPos", new THREE.BufferAttribute(endPos, 3));
     lineGeo.setAttribute("aTimes", new THREE.BufferAttribute(times, 2));
     lineGeo.setAttribute("aEnergy", new THREE.BufferAttribute(energy, 1));
     lineGeo.setAttribute("aIsEnd", new THREE.BufferAttribute(isEnd, 1));
@@ -1786,21 +1735,22 @@ function progressToTimeUs(u, d, scope) {
   return tBranch + ((u - 0.15) / 0.85) * (tMax - tBranch);
 }
 
-function syncReverseUniforms() {
-  const revVal = chkReverse.checked ? 1.0 : 0.0;
-  matSetA.uniforms.uReverse.value = revVal;
-  matSetB.uniforms.uReverse.value = revVal;
+function getLivePhase() {
+  if (!chkLiveFront.checked) {
+    return { fwdU: progress, isReversing: false, revU: 0.0 };
+  }
+  if (progress <= LIVE_FWD_SPLIT) {
+    return { fwdU: progress / LIVE_FWD_SPLIT, isReversing: false, revU: 0.0 };
+  }
+  const revProgress = Math.min(1.0, (progress - LIVE_FWD_SPLIT) / (1.0 - LIVE_FWD_SPLIT));
+  return { fwdU: 1.0, isReversing: true, revU: 1.0 - revProgress };
 }
 
 function setPlaying(state) {
   playing = state;
   btnPlay.textContent = playing ? "Pausar" : "Reproducir";
   if (playing) {
-    if (chkReverse.checked) {
-      if (progress <= 0.0) progress = 1.0;
-    } else {
-      if (progress >= 1.0) progress = 0.0;
-    }
+    if (progress >= 1.0) progress = 0.0;
     lastFrameTs = null;
   }
 }
@@ -1882,7 +1832,7 @@ function computeWavefrontWorld(d, tNow, scope, sparkTail, matSet, isReverse = fa
         if (!document.getElementById("chk_" + fam).checked) continue;
         const meta = d.famMeta[fam];
         const segs = d.segments[fam];
-        const startIdx = lowerBound(meta.t0Arr, tNow);
+        const startIdx = upperBound(meta.t0Arr, tNow);
         const candIdx = Math.min(segs.length - 1, startIdx);
         if (candIdx >= 0 && segs.length > 0) {
           const s = segs[candIdx];
@@ -1908,12 +1858,8 @@ function computeWavefrontWorld(d, tNow, scope, sparkTail, matSet, isReverse = fa
 }
 
 function restartAnim() {
-  if (chkLoop.checked) {
-    chkReverse.checked = false;
-    syncReverseUniforms();
-  }
-  progress = chkReverse.checked ? 1.0 : 0.0;
-  timeline.value = String(Math.round(progress * 1000));
+  progress = 0.0;
+  timeline.value = "0";
   hasFollowPos = false;
   setPlaying(true);
   needsRender = true;
@@ -2006,32 +1952,21 @@ colorModeSel.onchange = () => {
   needsRender = true;
 };
 chkLiveFront.onchange = () => {
-  const val = chkLiveFront.checked ? 1.0 : 0.0;
+  const active = chkLiveFront.checked;
+  const val = active ? 1.0 : 0.0;
   matSetA.uniforms.uLiveFront.value = val;
   matSetB.uniforms.uLiveFront.value = val;
-  needsRender = true;
-};
-chkFadeTrail.onchange = () => {
-  const val = chkFadeTrail.checked ? 1.0 : 0.0;
-  matSetA.uniforms.uFadeTrail.value = val;
-  matSetB.uniforms.uFadeTrail.value = val;
-  needsRender = true;
-};
-chkReverse.onchange = () => {
-  syncReverseUniforms();
-  if (chkReverse.checked && progress <= 0.001) {
-    progress = 1.0;
-    timeline.value = "1000";
-  } else if (!chkReverse.checked && progress >= 0.999) {
-    progress = 0.0;
-    timeline.value = "0";
+  if (active) {
+    if (progress >= 0.999) {
+      progress = 0.0;
+      setPlaying(true);
+    } else {
+      progress = Math.min(LIVE_FWD_SPLIT, progress * LIVE_FWD_SPLIT);
+    }
+  } else {
+    progress = Math.min(1.0, progress / LIVE_FWD_SPLIT);
   }
-  needsRender = true;
-};
-chkLoop.onchange = () => {
-  if (chkLoop.checked && !playing) {
-    setPlaying(true);
-  }
+  timeline.value = String(Math.round(progress * 1000));
   needsRender = true;
 };
 chkSparks.onchange = () => {
@@ -2050,9 +1985,11 @@ chkFollow.onchange = () => {
   if (!d) return;
   if (chkFollow.checked) {
     const scope = scopeSel.value;
-    const tNow = progressToTimeUs(progress, d, scope);
+    const phase = getLivePhase();
+    const uActive = phase.isReversing ? phase.revU : phase.fwdU;
+    const tNow = progressToTimeUs(uActive, d, scope);
     const tSpan = Math.max(1e-3, scope === "core" ? (d.t_core[1] - d.t_core[0]) : d.t_full[2]);
-    const wf = computeWavefrontWorld(d, tNow, scope, tSpan * 0.025, matSetA, chkReverse.checked).world;
+    const wf = computeWavefrontWorld(d, tNow, scope, tSpan * 0.025, matSetA, phase.isReversing).world;
     followSmoothed.copy(wf);
     hasFollowPos = true;
     const dir = camera.position.clone().sub(controls.target);
@@ -2100,15 +2037,6 @@ window.addEventListener("keydown", e => {
   } else if (e.key === "v" || e.key === "V") {
     chkLiveFront.checked = !chkLiveFront.checked;
     chkLiveFront.onchange();
-  } else if (e.key === "d" || e.key === "D") {
-    chkFadeTrail.checked = !chkFadeTrail.checked;
-    chkFadeTrail.onchange();
-  } else if (e.key === "b" || e.key === "B") {
-    chkReverse.checked = !chkReverse.checked;
-    chkReverse.onchange();
-  } else if (e.key === "c" || e.key === "C") {
-    chkLoop.checked = !chkLoop.checked;
-    chkLoop.onchange();
   } else if (e.key === "f" || e.key === "F") {
     chkFollow.checked = !chkFollow.checked;
     chkFollow.onchange();
@@ -2126,7 +2054,7 @@ window.addEventListener("keydown", e => {
   }
 });
 
-function sampleColumnStats(d, tNow, scope, sparkTail, showSparks, isReverse = false) {
+function sampleColumnStats(d, tNow, tRevNow, isReversing, scope, sparkTail, showSparks) {
   let visibleSegs = 0;
   let activeTips = 0;
   let maxVisibleE = 0;
@@ -2134,25 +2062,22 @@ function sampleColumnStats(d, tNow, scope, sparkTail, showSparks, isReverse = fa
   for (const fam of FAMILY_ORDER) {
     if (!document.getElementById("chk_" + fam).checked) continue;
     const meta = d.famMeta[fam];
-    const n = meta.t0Arr.length;
-    if (n === 0) continue;
+    const endIdx = upperBound(meta.t0Arr, tNow);
+    if (endIdx > 0) {
+      const i = endIdx - 1;
+      if (scope === "core") {
+        visibleSegs += meta.prefixCoreCount[i];
+        if (meta.prefixCoreMaxE[i] > maxVisibleE) maxVisibleE = meta.prefixCoreMaxE[i];
+      } else {
+        visibleSegs += endIdx;
+        if (meta.prefixMaxE[i] > maxVisibleE) maxVisibleE = meta.prefixMaxE[i];
+      }
 
-    if (!isReverse) {
-      const endIdx = upperBound(meta.t0Arr, tNow);
-      if (endIdx > 0) {
-        const i = endIdx - 1;
-        if (scope === "core") {
-          visibleSegs += meta.prefixCoreCount[i];
-          if (meta.prefixCoreMaxE[i] > maxVisibleE) maxVisibleE = meta.prefixCoreMaxE[i];
-        } else {
-          visibleSegs += endIdx;
-          if (meta.prefixMaxE[i] > maxVisibleE) maxVisibleE = meta.prefixMaxE[i];
-        }
-
-        if (showSparks) {
+      if (showSparks) {
+        const segs = d.segments[fam];
+        const b = d.bounds_core;
+        if (!isReversing) {
           const minActiveT = tNow - sparkTail;
-          const segs = d.segments[fam];
-          const b = d.bounds_core;
           const lookbackStart = Math.max(0, endIdx - 4000);
           for (let k = endIdx - 1; k >= lookbackStart; k--) {
             if (meta.t1Arr[k] >= minActiveT) {
@@ -2165,26 +2090,11 @@ function sampleColumnStats(d, tNow, scope, sparkTail, showSparks, isReverse = fa
               activeTips++;
             }
           }
-        }
-      }
-    } else {
-      const startIdx = lowerBound(meta.t1Sorted, tNow);
-      if (startIdx < n) {
-        if (scope === "core") {
-          visibleSegs += meta.suffixCoreCount[startIdx];
-          if (meta.suffixCoreMaxE[startIdx] > maxVisibleE) maxVisibleE = meta.suffixCoreMaxE[startIdx];
         } else {
-          visibleSegs += n - startIdx;
-          if (meta.suffixMaxE[startIdx] > maxVisibleE) maxVisibleE = meta.suffixMaxE[startIdx];
-        }
-
-        if (showSparks) {
-          const endIdx = upperBound(meta.t0Arr, tNow + sparkTail);
-          const segs = d.segments[fam];
-          const b = d.bounds_core;
-          const lookbackStart = Math.max(0, endIdx - 4000);
-          for (let k = endIdx - 1; k >= lookbackStart; k--) {
-            if (meta.t1Arr[k] >= tNow) {
+          const revEndIdx = upperBound(meta.t0Arr, tRevNow + sparkTail);
+          const lookbackStart = Math.max(0, revEndIdx - 4000);
+          for (let k = revEndIdx - 1; k >= lookbackStart; k--) {
+            if (meta.t1Arr[k] >= tRevNow) {
               if (scope === "core") {
                 const s = segs[k];
                 if (Math.max(s[0], s[3]) < b.x[0] || Math.min(s[0], s[3]) > b.x[1]) continue;
@@ -2201,10 +2111,9 @@ function sampleColumnStats(d, tNow, scope, sparkTail, showSparks, isReverse = fa
   return { visibleSegs, activeTips, maxVisibleE };
 }
 
-function getProfileTotals(grid, tNow, enabledFams, isReverse = false) {
+function getProfileTotals(grid, tNow, enabledFams) {
   const sIdx = Math.max(0, Math.min(N_T_SLICES - 1, Math.floor(((tNow - grid.tMin) / (grid.tMax - grid.tMin)) * (N_T_SLICES - 1))));
   const base = sIdx * N_Z_BINS * 3;
-  const lastBase = (N_T_SLICES - 1) * N_Z_BINS * 3;
   const totals = new Float32Array(N_Z_BINS);
   let maxVal = 1;
   let peakBin = -1;
@@ -2213,16 +2122,7 @@ function getProfileTotals(grid, tNow, enabledFams, isReverse = false) {
   for (let z = 0; z < N_Z_BINS; z++) {
     let sum = 0;
     for (let f = 0; f < 3; f++) {
-      if (!enabledFams[f]) continue;
-      if (!isReverse) {
-        sum += grid.bins[base + z * 3 + f];
-      } else if (tNow <= grid.tMin) {
-        sum += grid.bins[lastBase + z * 3 + f];
-      } else if (tNow >= grid.tMax) {
-        sum += 0;
-      } else {
-        sum += Math.max(0, grid.bins[lastBase + z * 3 + f] - grid.bins[base + z * 3 + f]);
-      }
+      if (enabledFams[f]) sum += grid.bins[base + z * 3 + f];
     }
     totals[z] = sum;
     if (sum > maxVal) maxVal = sum;
@@ -2234,7 +2134,7 @@ function getProfileTotals(grid, tNow, enabledFams, isReverse = false) {
   return { totals, maxVal, peakBin, peakVal };
 }
 
-function drawLongitudinalProfile(dA, tA, dB, tB, scope, frontZA, isReverse = false) {
+function drawLongitudinalProfile(dA, tA, dB, tB, scope, frontZA) {
   const W = 224;
   const H = 112;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2276,12 +2176,12 @@ function drawLongitudinalProfile(dA, tA, dB, tB, scope, frontZA, isReverse = fal
   }
 
   const gridA = getLongitudinalGrid(dA, scope, zMin, zMax);
-  const resA = getProfileTotals(gridA, tA, enabledFams, isReverse);
+  const resA = getProfileTotals(gridA, tA, enabledFams);
   let resB = null;
   let globalMax = resA.maxVal;
   if (dB) {
     const gridB = getLongitudinalGrid(dB, scope, zMin, zMax);
-    resB = getProfileTotals(gridB, tB, enabledFams, isReverse);
+    resB = getProfileTotals(gridB, tB, enabledFams);
     globalMax = Math.max(globalMax, resB.maxVal);
   }
 
@@ -2342,37 +2242,32 @@ function drawLongitudinalProfile(dA, tA, dB, tB, scope, frontZA, isReverse = fal
   }
 }
 
-function updateColumnRuntime(colEnv, d, tNow, tSpan, sparkTail, showSparks) {
+function updateColumnRuntime(colEnv, d, tNow, tRevNow, isReversing, tSpan, sparkTail) {
   const scope = scopeSel.value;
-  const isReverse = chkReverse.checked;
   const frontWindow = scope === "core" ? Math.max(0.25, tSpan * 0.032) : Math.min(12.0, Math.max(1.2, tSpan * 0.020));
-  const showerSpan = (d.t_full[1] > 0 && d.t_full[1] < d.t_full[2]) ? (d.t_full[2] - d.t_full[1]) : tSpan;
-  const fadeWindow = scope === "core" ? Math.max(0.25, tSpan * 0.24) : Math.max(2.0, showerSpan * 0.26);
   const u = colEnv.matSet.uniforms;
   u.uTime.value = tNow;
+  u.uRewindTime.value = tRevNow;
+  u.uReverse.value = isReversing ? 1.0 : 0.0;
   u.uProgress.value = progress;
   u.uFrontWindow.value = frontWindow;
-  u.uFadeWindow.value = fadeWindow;
-  u.uReverse.value = isReverse ? 1.0 : 0.0;
-  u.uFadeTrail.value = chkFadeTrail.checked ? 1.0 : 0.0;
   u.uSparkTail.value = chkLiveFront.checked ? frontWindow * 0.78 : sparkTail;
   u.uTrailDecay.value = tSpan * 0.09;
   u.uImpactDur.value = Math.max(0.25, tSpan * 0.14);
 
   if (colEnv.firstIntGroup && colEnv.activeFirstInt) {
-    const appeared = isReverse ? (tNow <= colEnv.activeFirstInt.t) : (tNow >= colEnv.activeFirstInt.t);
+    const appeared = tNow >= colEnv.activeFirstInt.t;
     colEnv.firstIntGroup.visible = appeared;
     if (appeared && colEnv.firstIntRing) {
-      const ageFi = Math.abs(tNow - colEnv.activeFirstInt.t);
-      const pulse = 1.0 + 0.25 * Math.sin(ageFi * 0.12);
+      const pulse = 1.0 + 0.25 * Math.sin((tNow - colEnv.activeFirstInt.t) * 0.12);
       colEnv.firstIntRing.scale.set(pulse, pulse, pulse);
     }
   }
 }
 
-function getCompareTimes(dA, dB, scope) {
+function getCompareTimesForU(u, dA, dB, scope) {
   if (!dB) {
-    const tA = progressToTimeUs(progress, dA, scope);
+    const tA = progressToTimeUs(u, dA, scope);
     const tSpanA = Math.max(1e-3, scope === "core" ? (dA.t_core[1] - dA.t_core[0]) : dA.t_full[2]);
     return { tA, tSpanA, tB: 0, tSpanB: 1 };
   }
@@ -2381,54 +2276,75 @@ function getCompareTimes(dA, dB, scope) {
     const tBranch = Math.min(dA.t_full[1] || tMax * 0.15, dB.t_full[1] || tMax * 0.15);
     let tCommon;
     if (tBranch <= 0 || tBranch >= tMax) {
-      tCommon = progress * tMax;
-    } else if (progress <= 0.15) {
-      tCommon = (progress / 0.15) * tBranch;
+      tCommon = u * tMax;
+    } else if (u <= 0.15) {
+      tCommon = (u / 0.15) * tBranch;
     } else {
-      tCommon = tBranch + ((progress - 0.15) / 0.85) * (tMax - tBranch);
+      tCommon = tBranch + ((u - 0.15) / 0.85) * (tMax - tBranch);
     }
     return { tA: tCommon, tSpanA: tMax, tB: tCommon, tSpanB: tMax };
   }
-  const tA = progressToTimeUs(progress, dA, "core");
+  const tA = progressToTimeUs(u, dA, "core");
   const tSpanA = Math.max(1e-3, dA.t_core[1] - dA.t_core[0]);
-  const tB = progressToTimeUs(progress, dB, "core");
+  const tB = progressToTimeUs(u, dB, "core");
   const tSpanB = Math.max(1e-3, dB.t_core[1] - dB.t_core[0]);
   return { tA, tSpanA, tB, tSpanB };
+}
+
+function getCompareTimes(dA, dB, scope) {
+  const phase = getLivePhase();
+  const fwd = getCompareTimesForU(phase.fwdU, dA, dB, scope);
+  if (!phase.isReversing) {
+    return {
+      ...fwd,
+      tRevA: fwd.tA,
+      tRevB: fwd.tB,
+      isReversing: false,
+    };
+  }
+  const rev = getCompareTimesForU(phase.revU, dA, dB, scope);
+  return {
+    ...fwd,
+    tRevA: rev.tA,
+    tRevB: rev.tB,
+    isReversing: true,
+  };
 }
 
 function updateFrameAndHud() {
   const dA = datasetCache[activeKey];
   if (!dA) return;
   const scope = scopeSel.value;
-  const isReverse = chkReverse.checked;
   const isComparing = compareKey !== "none" && datasetCache[compareKey];
   const dB = isComparing ? datasetCache[compareKey] : null;
 
-  const { tA, tSpanA, tB, tSpanB } = getCompareTimes(dA, dB, scope);
+  const { tA, tSpanA, tB, tSpanB, tRevA, tRevB, isReversing } = getCompareTimes(dA, dB, scope);
   const sparkTailA = tSpanA * 0.018;
   const sparkTailB = tSpanB * 0.018;
-  const atEnd = isReverse ? (progress <= 0.001) : (progress >= 0.999);
-  const showSparks = chkSparks.checked && (!atEnd || chkLiveFront.checked || chkFadeTrail.checked);
+  const showSparks = chkSparks.checked && progress < 0.999;
 
-  updateColumnRuntime(colEnvA, dA, tA, tSpanA, sparkTailA, showSparks);
-  const stA = sampleColumnStats(dA, tA, scope, sparkTailA, showSparks, isReverse);
+  updateColumnRuntime(colEnvA, dA, tA, tRevA, isReversing, tSpanA, sparkTailA);
+  const stA = sampleColumnStats(dA, tA, tRevA, isReversing, scope, sparkTailA, showSparks);
+
+  const dispA = isReversing ? tRevA : tA;
+  const dispB = isReversing ? tRevB : tB;
 
   if (dB) {
-    updateColumnRuntime(colEnvB, dB, tB, tSpanB, sparkTailB, showSparks);
-    const stB = sampleColumnStats(dB, tB, scope, sparkTailB, showSparks, isReverse);
+    updateColumnRuntime(colEnvB, dB, tB, tRevB, isReversing, tSpanB, sparkTailB);
+    const stB = sampleColumnStats(dB, tB, tRevB, isReversing, scope, sparkTailB, showSparks);
     timeReadout.textContent = scope === "full"
-      ? `t = ${tA.toFixed(1)} µs`
-      : `A ${tA.toFixed(1)} · B ${tB.toFixed(1)} µs`;
+      ? `t = ${dispA.toFixed(1)} µs`
+      : `A ${dispA.toFixed(1)} · B ${dispB.toFixed(1)} µs`;
     statsEl.textContent = `A (${dA.label}): ${stA.visibleSegs.toLocaleString()} vs B (${dB.label}): ${stB.visibleSegs.toLocaleString()} · Puntas: ${(stA.activeTips + stB.activeTips).toLocaleString()}`;
   } else {
-    timeReadout.textContent = `t = ${tA.toFixed(1)} µs`;
+    timeReadout.textContent = `t = ${dispA.toFixed(1)} µs`;
     const c = dA.counts;
     const eTxt = stA.maxVisibleE > 0 ? ` · E máx: ${formatEnergy(stA.maxVisibleE)}` : "";
     statsEl.textContent = `Visibles: ${stA.visibleSegs.toLocaleString()} · Puntas activas: ${stA.activeTips.toLocaleString()}${eTxt} · EM ${c.em.toLocaleString()} · μ ${c.mu.toLocaleString()} · hd ${c.hd.toLocaleString()}`;
   }
 
-  const wfA = computeWavefrontWorld(dA, tA, scope, sparkTailA, matSetA, isReverse);
-  drawLongitudinalProfile(dA, tA, dB, tB, scope, wfA.zMeters, isReverse);
+  const wfA = computeWavefrontWorld(dA, dispA, scope, sparkTailA, matSetA, isReversing);
+  drawLongitudinalProfile(dA, tA, dB, tB, scope, wfA.zMeters);
 }
 
 function tick(ts) {
@@ -2440,31 +2356,10 @@ function tick(ts) {
     if (lastFrameTs !== null) {
       const fdt = Math.min(0.1, (ts - lastFrameTs) / 1000.0);
       const speed = Number(speedSel.value);
-      const step = (fdt * speed) / BASE_DURATION_SEC;
-      if (chkReverse.checked) {
-        progress -= step;
-        if (progress <= 0.0) {
-          if (chkLoop.checked) {
-            progress = Math.min(1.0, Math.max(0.0, -progress));
-            chkReverse.checked = false;
-            syncReverseUniforms();
-          } else {
-            progress = 0.0;
-            setPlaying(false);
-          }
-        }
-      } else {
-        progress += step;
-        if (progress >= 1.0) {
-          if (chkLoop.checked) {
-            progress = Math.max(0.0, Math.min(1.0, 2.0 - progress));
-            chkReverse.checked = true;
-            syncReverseUniforms();
-          } else {
-            progress = 1.0;
-            setPlaying(false);
-          }
-        }
+      progress += (fdt * speed) / BASE_DURATION_SEC;
+      if (progress >= 1.0) {
+        progress = 1.0;
+        setPlaying(false);
       }
       timeline.value = String(Math.round(progress * 1000));
     }
@@ -2485,8 +2380,8 @@ function tick(ts) {
     const scope = scopeSel.value;
     const isComparing = compareKey !== "none" && datasetCache[compareKey];
     const dB = isComparing ? datasetCache[compareKey] : null;
-    const { tA, tSpanA } = getCompareTimes(dA, dB, scope);
-    const wf = computeWavefrontWorld(dA, tA, scope, tSpanA * 0.025, matSetA, chkReverse.checked).world;
+    const { tA, tRevA, isReversing, tSpanA } = getCompareTimes(dA, dB, scope);
+    const wf = computeWavefrontWorld(dA, isReversing ? tRevA : tA, scope, tSpanA * 0.025, matSetA, isReversing).world;
     if (!hasFollowPos) {
       followSmoothed.copy(wf);
       hasFollowPos = true;
