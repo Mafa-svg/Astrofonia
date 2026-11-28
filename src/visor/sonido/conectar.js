@@ -5,6 +5,7 @@
  *   - el reloj: la barra #timeline (0…1000), el botón #btnPlay («Pausar» = reproduciendo), #speedSel (Vel)
  *   - el modo: <body class="in-dome"> (dentro del domo el visor anda a 0.75× y no rebobina), #chkLiveFront
  *   - las familias visibles: #chk_em, #chk_mu, #chk_hd
+ *   - el menú «Color» (#colorModeSel): las pistas del panel toman los mismos colores que las trazas
  * Con eso calcula el mismo tiempo simulado que el visor, usando sus propias funciones (modules/simulation.js),
  * y se lo pasa al sonificador en cada cuadro. Los .c3d se leen con el cargador del visor (modules/loader.js):
  * el navegador los sirve desde su caché, porque el visor ya los descargó.
@@ -36,7 +37,7 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
   const ui = {
     primary: $("primarySel"), compare: $("compareSel"), energy: $("energySel"), scope: $("scopeSel"),
     timeline: $("timeline"), play: $("btnPlay"), speed: $("speedSel"), live: $("chkLiveFront"),
-    em: $("chk_em"), mu: $("chk_mu"), hd: $("chk_hd"),
+    em: $("chk_em"), mu: $("chk_mu"), hd: $("chk_hd"), color: $("colorModeSel"),
   };
   const faltan = Object.entries(ui).filter(([, v]) => !v).map(([k]) => k);
   if (faltan.length) console.warn("[sonido] el visor cambió: no encuentro", faltan.join(", "));
@@ -69,6 +70,7 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
     requestAnimationFrame(cuadro);
     const dt = tUlt === null ? 0 : Math.min(0.1, (ts - tUlt) / 1000); tUlt = ts;
 
+    if (ui.color) sonido.colores(ui.color.value);
     const energia = Number(ui.energy?.value) || 1000;
     const dA = cascada(ui.primary?.value, energia);
     const dB = cascada(ui.compare?.value, energia);

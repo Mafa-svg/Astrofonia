@@ -10,7 +10,6 @@
 .snd[hidden] { display: none; }
 .snd h3 { font-size: 11px; font-weight: 600; color: #e8ddd0; margin: 10px 0 5px; }
 .snd-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
-.snd-activar[aria-pressed="true"] { background: rgba(255, 209, 102, 0.22); border-color: rgba(255, 209, 102, 0.6); color: #ffd166; }
 .snd-fila { display: flex; align-items: center; gap: 6px; margin: 5px 0; flex-wrap: wrap; color: #b7c6e4; }
 .snd-fila select { flex: 1 1 120px; }
 .snd-fila input[type=range] { flex: 1 1 90px; accent-color: #ffd166; }
@@ -39,15 +38,15 @@ body.hud-hidden #panelSonido { display: none !important; }
    Encendida: nombre relleno con el color del tipo. Apagada: solo el borde y el texto en ese color. */
 .snd-pistas { display: grid; gap: 7px; }
 .snd-pista { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 9px; align-items: center; }
-.snd-ico { width: 46px; height: 46px; padding: 6px; display: grid; place-items: center; cursor: pointer;
-  background: rgba(255, 255, 255, 0.05); color: var(--c); border: 2px solid var(--c); border-radius: 9px; transition: background .15s, transform .15s; }
-.snd-ico svg { width: 100%; height: 100%; fill: currentColor; }
+.snd-ico { width: 46px; height: 46px; padding: 10px; display: grid; place-items: center; cursor: pointer;
+  background: rgba(255, 255, 255, 0.05); color: var(--ci, var(--c)); border: 2px solid var(--ci, var(--c)); border-radius: 9px; transition: background .15s, transform .15s; }
+.snd-ico svg { width: 100%; height: 100%; }
 .snd-ico:hover { background: color-mix(in srgb, var(--c) 16%, transparent); transform: translateY(-1px); }
 .snd-tipo { min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
-  font-size: 14px; font-weight: 600; color: #0b1020; background: var(--c); border: 2px solid var(--c);
+  font-size: 14px; font-weight: 600; color: var(--t, #0b1020); background: var(--c); border: 2px solid var(--c);
   border-radius: 10px; transition: background .15s, color .15s; }
-.snd-tipo small { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 1px 5px; border-radius: 4px; background: #0b1020; color: var(--c); }
-.snd-pista.off .snd-tipo { background: rgba(10, 17, 34, 0.55); color: var(--c); font-weight: 500; }
+.snd-tipo small { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 1px 5px; border-radius: 4px; background: var(--t, #0b1020); color: var(--c); }
+.snd-pista.off .snd-tipo { background: rgba(10, 17, 34, 0.55); color: var(--ci, var(--c)); border-color: var(--ci, var(--c)); font-weight: 500; }
 .snd-pista.off .snd-ico { opacity: .55; }
 .snd-pista.muda:not(.off) .snd-tipo, .snd-pista.muda:not(.off) .snd-ico { opacity: .45; }   /* otra pista está en «solo» */
 .snd-ico:focus-visible, .snd-tipo:focus-visible, .snd-sel-op:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
@@ -64,12 +63,33 @@ body.hud-hidden #panelSonido { display: none !important; }
 .snd-sel-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow-y: auto; padding: 2px; }
 .snd-sel-op { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 5px 3px; cursor: pointer;
   background: rgba(255, 255, 255, 0.05); color: #cfd8ea; border: 1px solid rgba(125, 150, 200, 0.26); border-radius: 8px; }
-.snd-sel-op svg { width: 56%; height: auto; fill: currentColor; }
+.snd-sel-op svg { width: 42%; height: auto; }
 .snd-sel-op span { font-size: 10px; line-height: 1.1; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .snd-sel-op small { font-size: 9px; color: #9cb0d4; }
-.snd-sel-op:hover { border-color: var(--c); color: #fff; }
-.snd-sel-op.act { border: 2px solid var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.snd-sel-op:hover { border-color: var(--ci, var(--c)); color: #fff; }
+.snd-sel-op.act { border: 2px solid var(--ci, var(--c)); color: var(--ci, var(--c)); background: color-mix(in srgb, var(--c) 22%, transparent); }
 .snd-sel-pie { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 12px; border-top: 1px solid rgba(255, 255, 255, .1); padding-top: 8px; color: #b7c6e4; }
 .snd-sel-vol { display: flex; align-items: center; gap: 6px; flex: 1; }
 .snd-sel-vol input { flex: 1; accent-color: #ffd166; }
 @media (prefers-reduced-motion: reduce) { .snd-ico, .snd-ico:hover { transform: none; transition: none; } .snd-tipo { transition: none; } }
+
+/* ---------- volumen en la barra superior (como YouTube): parlante + deslizador que se abre al pasar ---------- */
+.snd-vol { display: inline-flex; align-items: center; gap: 2px; border-radius: 9px; padding-right: 2px; }
+.snd-vol-btn { width: 36px; height: 32px; padding: 0; display: grid; place-items: center; color: #ffd166; }
+.snd-vol-btn svg { width: 21px; height: 21px; }
+.snd-vol.mudo .snd-vol-btn { color: #9cb0d4; }
+.snd-vol-rng { width: 0; opacity: 0; margin: 0; cursor: pointer; accent-color: #ffd166; transition: width .2s ease, opacity .2s ease; }
+.snd-vol:hover .snd-vol-rng, .snd-vol:focus-within .snd-vol-rng { width: 86px; opacity: 1; margin: 0 6px 0 2px; }
+.snd-vol-btn:focus-visible, .snd-vol-rng:focus-visible, .snd-i:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+body.hud-hidden .snd-vol { display: none; }
+
+/* ---------- botón «i» y ventana de correspondencias ---------- */
+.snd-i { width: 26px; height: 26px; padding: 0; border-radius: 50%; font: italic 700 14px/1 Georgia, "Times New Roman", serif; color: #e8eefc; display: grid; place-items: center; }
+.snd-i.on { background: rgba(255, 209, 102, 0.22); border-color: rgba(255, 209, 102, 0.6); color: #ffd166; }
+.snd-info { position: fixed; z-index: 60; width: min(340px, calc(100vw - 16px)); max-height: min(70vh, calc(100vh - 16px)); overflow-y: auto;
+  padding: 10px 12px; pointer-events: auto; color: #e8eefc; font-size: 12.5px;
+  background: var(--panel-strong, rgba(10, 17, 34, 0.96)); backdrop-filter: blur(12px);
+  border: 1px solid var(--border, rgba(118, 158, 224, 0.24)); border-top: 4px solid #ffd166; border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+.snd-info[hidden] { display: none; }
+.snd-info .snd-ley h3 { font-size: 11px; font-weight: 600; color: #e8ddd0; margin: 10px 0 5px; }
+.snd-info .snd-nota { color: #9cb0d4; font-size: 11.5px; margin: 4px 0; line-height: 1.4; }

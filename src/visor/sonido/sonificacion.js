@@ -21,12 +21,26 @@ const COMPONENTES = ["em", "mu", "hd"];                                       //
 const NOMBRES = { gamma: "Fotones γ", electron: "Electrones e⁻", positron: "Positrones e⁺", muon: "Muones μ±", hadron: "Hadrones",
   em: "Componente EM (γ, e±)", mu: "Componente μ", hd: "Componente hadrónica" };
 const COLORES = { gamma: "#ffd866", electron: "#ff9e44", positron: "#ff9e44", muon: "#4dd9ff", hadron: "#63e683",
-  em: "#ffb347", mu: "#4dd9ff", hd: "#63e683" };  // leyenda «Especies» del visor
+  em: "#ffb347", mu: "#4dd9ff", hd: "#63e683" };  // leyenda «Especies» del visor (si no hay menú «Color»)
+/* colores con que el visor pinta las trazas en 3D (modules/shaders.js), según su menú «Color» */
+const PALETA_ESPECIE = { gamma: "#ffcc3d", electron: "#38d6ff", positron: "#fa5cbd", muon: "#6190ff", hadron: "#61eb80" };
+const PALETA_FAMILIA = { em: "#eb7a3d", mu: "#4f8cff", hd: "#66c26b" };
+const RAMPA_ENERGIA = [[52, 82, 168], [128, 48, 152], [204, 58, 92], [246, 136, 38], [255, 245, 165]];   // 0,003 → 100 GeV, log
+function colorEnergia(gev) {
+  const u = Math.min(1, Math.max(0, (Math.log10(Math.max(0.003, gev)) - Math.log10(0.003)) / (Math.log10(100) - Math.log10(0.003))));
+  const i = Math.min(3, Math.floor(u / 0.25)), f = (u - i * 0.25) / 0.25, a = RAMPA_ENERGIA[i], b = RAMPA_ENERGIA[i + 1];
+  return "#" + a.map((x, k) => Math.round(x + (b[k] - x) * f).toString(16).padStart(2, "0")).join("");
+}
+/* versión legible sobre el fondo oscuro del panel (para íconos, bordes y texto): aclara los colores oscuros */
+const legible = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), l = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+  if (l >= 0.4) return hex; const f = Math.min(0.6, (0.4 - l) * 1.6 + 0.25); return "#" + c.map(x => Math.round(x + (255 - x) * f).toString(16).padStart(2, "0")).join(""); };
+/* texto oscuro sobre colores claros y claro sobre oscuros */
+const tintaSobre = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? "#0b1020" : "#f3f6fc"; };
 const FAMILIA_DE = { gamma: "em", electron: "em", positron: "em", muon: "mu", hadron: "hd", em: "em", mu: "mu", hd: "hd" };
 const CORTO = { gamma: "γ", electron: "e⁻", positron: "e⁺", muon: "μ±", hadron: "hd", em: "EM", mu: "μ", hd: "hd" };
 const RECOMENDADO = { gamma: "gamma", electron: "electron", positron: "positron", muon: "muon", hadron: "hadron", em: "em", mu: "muon", hd: "hadron" };
 /* modo experimental: valores de fábrica (con el modo apagado el sonido usa siempre estos) */
-const FABRICA = { momento: "t0", expo: 1.3, durMin: 0.06, pistasPor: "tipo", radio: 0, tolE: 3 };
+const FABRICA = { momento: "t0", expo: 1.3, durMin: 0.06, durMax: 2.5, pistasPor: "tipo", radio: 0, tolE: 3 };
 const EXPONENTES = [0.7, 1, 1.3, 1.5, 1.7, 2];
 const DUR_MIN = [0.03, 0.06, 0.1, 0.2, 0.4];
 const RADIOS = [0, 5, 10, 25, 50, 100, 250];
@@ -123,6 +137,25 @@ export class SonificacionVisor {
   /* ajustes en uso: los del modo experimental si está encendido; si no, los de fábrica */
   ef() { const c = this.cfg; return c.exp ? c : { ...c, ...FABRICA }; }
   pistasActuales() { return this.ef().pistasPor === "componente" ? COMPONENTES : ESPECIES; }
+  /* color de una pista según el menú «Color» del visor: especie, familia o energía (mediana de esa pista) */
+  colorDe(e) {
+    const modo = this.modoColor, comp = COMPONENTES.includes(e);
+    if (modo === "species") return comp ? PALETA_FAMILIA[e] : PALETA_ESPECIE[e];
+    if (modo === "family") return PALETA_FAMILIA[FAMILIA_DE[e]];
+    if (modo === "energy") return this.medianas && this.medianas[e] ? colorEnergia(this.medianas[e]) : "#7d8aa6";
+    return COLORES[e];
+  }
+  colores(modo) {                                   // lo llama conectar.js cuando cambia el menú «Color»
+    if (modo === this.modoColor) return;
+    this.modoColor = modo; if (this.raiz) { this.dibujarPistas(); this.recolorear && this.recolorear(); }
+  }
+  calcularMedianas() {
+    const listas = {};
+    for (const c of this.cas) if (c) for (const p of c.datos.P) if (!p.primaria) for (const k of [p.esp, FAMILIA_DE[p.esp]]) (listas[k] = listas[k] || []).push(p.E);
+    this.medianas = {};
+    for (const [k, v] of Object.entries(listas)) { v.sort((a, b) => a - b); this.medianas[k] = v[v.length >> 1]; }
+  }
+
   pistaDe(esp) { return this.ef().pistasPor === "componente" ? FAMILIA_DE[esp] : esp; }
 
   fijarRegistro(p) { const r = (this.inst.get(p.instrumento) || {}).registro || [48, 72]; p.min = r[0]; p.max = r[1]; }
@@ -305,13 +338,11 @@ export class SonificacionVisor {
     raiz.setAttribute("aria-label", "Sonificación");
     raiz.innerHTML = `
       <div class="snd-cab"><span>Sonido</span>
-        <button class="snd-activar" aria-pressed="false">🔇 Activar sonido</button></div>
-      <label class="snd-fila">Volumen <input data-k="volumen" type="range" min="0" max="1.2" step="0.05" value="${c.volumen}"></label>
-      <p class="snd-nota">Sigue al visor: Reproducir/Pausar, la barra de tiempo y «Vel» también mueven el sonido.</p>
+        <button type="button" class="snd-i" aria-label="Correspondencias y equivalencias" aria-expanded="false" aria-haspopup="dialog" title="Correspondencias y equivalencias">i</button></div>
+      <p class="snd-nota">Actívalo con el parlante de la barra superior. Sigue al visor: Reproducir/Pausar, la barra de tiempo y «Vel».</p>
       <h3>Qué controla cada propiedad</h3>
       <label class="snd-fila">Intensidad ← <select data-k="intensidad">${L([["E", "Energía"], ["vida", "Tiempo de vida"], ["const", "Constante"]], c.intensidad)}</select></label>
       <label class="snd-fila">Duración ← <b>tiempo de vida</b></label>
-      <label class="snd-fila">Duración máx. <input data-k="durMax" type="range" min="0.3" max="5" step="0.1" value="${c.durMax}"> <b data-v="durMax">${c.durMax} s</b></label>
       <label class="snd-fila">Altura ← <select data-k="altura">${L([["E", "Energía"], ["vida", "Tiempo de vida"], ["z", "Altura de aparición z"], ["r", "Radio r (distancia al eje)"]], c.altura)}</select></label>
       <label class="snd-chk"><input data-k="alturaLog" type="checkbox"${c.alturaLog ? " checked" : ""}> escala log₁₀</label>
       <label class="snd-chk"><input data-k="invertir" type="checkbox"${c.invertir ? " checked" : ""}> invertir (mayor = más grave)</label>
@@ -322,6 +353,7 @@ export class SonificacionVisor {
           <p class="snd-nota">Cambia cómo se traducen los datos. Al apagarlo vuelven los ajustes de fábrica (entre paréntesis).</p>
           <label class="snd-fila">Momento ← <select data-k="momento">${L([["t0", "Nacimiento t₀"], ["tf", "Muerte t_f = t₀ + vida"]], c.momento)}</select></label>
           <label class="snd-fila">Curva de intensidad (exponente) <select data-k="expo" data-num>${L(EXPONENTES.map(v => [v, coma(v) + (v === FABRICA.expo ? " (fábrica)" : "")]), c.expo)}</select></label>
+          <label class="snd-fila">Duración máx. <input data-k="durMax" type="range" min="0.3" max="5" step="0.1" value="${c.durMax}"> <b data-v="durMax">${coma(c.durMax)} s</b></label>
           <label class="snd-fila">Duración mín. <select data-k="durMin" data-num>${L(DUR_MIN.map(v => [v, coma(v) + " s" + (v === FABRICA.durMin ? " (fábrica)" : "")]), c.durMin)}</select></label>
           <label class="snd-fila">Pistas por <select data-k="pistasPor">${L([["tipo", "Tipo de partícula (γ, e⁻, e⁺, μ, hadrones)"], ["componente", "Componente (EM, μ, hd)"]], c.pistasPor)}</select></label>
           <label class="snd-fila">Agrupar en radio <select data-k="radio" data-num>${L(RADIOS.map(v => [v, v ? v + " m" : "No agrupar (fábrica)"]), c.radio)}</select></label>
@@ -333,7 +365,6 @@ export class SonificacionVisor {
       <p class="snd-nota">El instrumento es una elección tuya, no un dato físico. <b>Ícono</b>: cambiar instrumento · <b>Nombre</b>: activar o silenciar la pista.</p>
       <div class="snd-pistas"></div>
       <button class="snd-rec">Volver a los instrumentos recomendados</button>
-      <div class="snd-ley"></div>
       <div class="snd-sel" hidden role="dialog" aria-modal="false" aria-labelledby="sndSelT">
         <div class="snd-sel-cab"><span id="sndSelT" class="snd-sel-t">Instrumento</span><button class="snd-sel-x" aria-label="Cerrar">✕</button></div>
         <div class="snd-sel-grid" role="listbox"></div>
@@ -355,21 +386,17 @@ export class SonificacionVisor {
     // el panel se abre justo debajo de la barra superior (su alto cambia con el ancho de la ventana)
     const ubicarPanel = () => { if (cab) raiz.style.setProperty("--snd-top", Math.round(cab.getBoundingClientRect().bottom + 8) + "px"); };
     window.addEventListener("resize", ubicarPanel);
-    bt.onclick = () => { raiz.hidden = !raiz.hidden; bt.classList.toggle("on", !raiz.hidden); ubicarPanel(); if (raiz.hidden && this.cerrarSelector) this.cerrarSelector(); };
+    bt.onclick = () => { raiz.hidden = !raiz.hidden; bt.classList.toggle("on", !raiz.hidden); ubicarPanel(); if (raiz.hidden) { this.cerrarSelector?.(); this.cerrarInfo?.(); } };
     if (lugar) lugar.insertBefore(bt, antes && antes.parentNode === lugar ? antes : null); else raiz.hidden = false;
 
-    const act = raiz.querySelector(".snd-activar");
-    act.onclick = async () => {
-      c.activo = !c.activo;
-      if (c.activo) { act.textContent = "…"; await this.desbloquear(); }
-      act.textContent = c.activo ? "🔊 Sonido activo" : "🔇 Activar sonido"; act.setAttribute("aria-pressed", c.activo);
-    };
+    this.prepararVolumen(lugar, bt);
+    this.prepararInfo();
     raiz.addEventListener("input", ev => {
       const t = ev.target;
       if (t.dataset.k) {
         const k = t.dataset.k; c[k] = t.type === "checkbox" ? t.checked : (t.type === "range" || "num" in t.dataset) ? +t.value : t.value;
         if (k === "volumen" && this.master) this.master.gain.value = c.volumen;
-        const b = raiz.querySelector(`[data-v="${k}"]`); if (b) b.textContent = c[k] + " s";
+        const b = raiz.querySelector(`[data-v="${k}"]`); if (b) b.textContent = coma(c[k]) + " s";
         if (k === "exp") raiz.querySelector(".snd-exp-cuerpo").hidden = !c.exp;
         if (k === "exp" || k === "pistasPor") {
           this.dibujarPistas();
@@ -386,14 +413,76 @@ export class SonificacionVisor {
     this.dibujarLeyenda();
   }
 
+  /* parlante + deslizador en la barra superior (fuera del panel), como el control de volumen de YouTube:
+     clic en el parlante = activar / silenciar; deslizador = volumen (en 0 queda silenciado) */
+  prepararVolumen(lugar, antesDe) {
+    const c = this.cfg, w = this.volEl = document.createElement("div");
+    w.className = "snd-vol"; w.setAttribute("role", "group"); w.setAttribute("aria-label", "Sonido de la cascada");
+    w.innerHTML = `<button type="button" class="snd-vol-btn"></button>
+      <input type="range" class="snd-vol-rng" min="0" max="1" step="0.02" aria-label="Volumen del sonido">`;
+    const btn = w.querySelector(".snd-vol-btn"), rng = w.querySelector(".snd-vol-rng");
+    const ICO = {
+      mudo: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5 M21 9.5l-5 5"/>',
+      bajo: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/>',
+      alto: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5 M18 7a7 7 0 0 1 0 10"/>',
+    };
+    const pintar = () => {
+      const mudo = !c.activo || c.volumen <= 0, nivel = mudo ? "mudo" : c.volumen < 0.5 ? "bajo" : "alto";
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[nivel]}</svg>`;
+      btn.setAttribute("aria-label", mudo ? "Activar sonido" : "Silenciar sonido"); btn.title = mudo ? "Activar sonido" : "Silenciar sonido";
+      btn.setAttribute("aria-pressed", String(!mudo)); w.classList.toggle("mudo", mudo);
+      rng.value = mudo ? 0 : c.volumen; rng.style.setProperty("--v", (mudo ? 0 : c.volumen) * 100 + "%");
+      rng.setAttribute("aria-valuetext", mudo ? "silenciado" : Math.round(c.volumen * 100) + " %");
+      if (this.master) this.master.gain.value = c.volumen;
+    };
+    btn.onclick = async () => {
+      if (c.activo && c.volumen > 0) c.activo = false;
+      else { c.activo = true; if (c.volumen <= 0) c.volumen = 0.8; pintar(); await this.desbloquear(); }
+      pintar();
+    };
+    rng.addEventListener("input", async () => {
+      const v = +rng.value;
+      if (v > 0) { c.volumen = v; if (!c.activo) { c.activo = true; pintar(); await this.desbloquear(); } }
+      else c.activo = false;
+      pintar();
+    });
+    w.addEventListener("keydown", ev => ev.stopPropagation());   // flechas y espacio no mueven el visor
+    if (lugar) lugar.insertBefore(w, antesDe); else document.body.appendChild(w);
+    pintar();
+  }
+
+  /* ventana flotante «i»: correspondencias y equivalencias, junto al panel */
+  prepararInfo() {
+    const r = this.raiz, bi = r.querySelector(".snd-i"), info = this.info = document.createElement("div");
+    info.className = "snd-info"; info.hidden = true; info.setAttribute("role", "dialog"); info.setAttribute("aria-labelledby", "sndInfoT");
+    info.innerHTML = `<div class="snd-sel-cab"><span id="sndInfoT">Correspondencias</span><button type="button" class="snd-sel-x snd-info-x" aria-label="Cerrar">✕</button></div><div class="snd-ley"></div>`;
+    document.body.appendChild(info);
+    const ubicar = () => {
+      if (info.hidden) return;
+      const a = r.getBoundingClientRect(), b = bi.getBoundingClientRect(), w = info.offsetWidth, h = info.offsetHeight, m = 8;
+      let x = a.left - w - 10; if (x < m) x = Math.max(m, window.innerWidth - w - m);
+      info.style.left = x + "px"; info.style.top = Math.min(Math.max(m, b.top - 6), window.innerHeight - h - m) + "px";
+    };
+    const cerrar = () => { if (info.hidden) return; info.hidden = true; bi.setAttribute("aria-expanded", "false"); bi.classList.remove("on"); };
+    const abrir = () => { this.cerrarSelector?.(); info.hidden = false; bi.setAttribute("aria-expanded", "true"); bi.classList.add("on"); this.dibujarLeyenda(); ubicar(); info.querySelector(".snd-info-x").focus(); };
+    bi.addEventListener("click", () => info.hidden ? abrir() : cerrar());
+    info.querySelector(".snd-info-x").addEventListener("click", () => { cerrar(); bi.focus(); });
+    info.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.key === "Escape") { cerrar(); bi.focus(); } });
+    document.addEventListener("pointerdown", ev => { if (!info.hidden && !info.contains(ev.target) && !ev.target.closest(".snd-i")) cerrar(); });
+    window.addEventListener("resize", ubicar);
+    this.cerrarInfo = cerrar;
+  }
+
   /* pistas: una por tipo de partícula o una por componente (modo experimental) */
   dibujarPistas() {
+    if (!this.raiz) return;                         // el panel aún no está listo (instrumentos cargando)
     const c = this.cfg, cont = this.raiz.querySelector(".snd-pistas"), porComp = this.ef().pistasPor === "componente";
     this.raiz.querySelector(".snd-pistas-t").textContent = porComp ? "Pistas: instrumento por componente" : "Pistas: instrumento por tipo de partícula";
     const solo = this.pistasActuales().some(x => c.pistas[x].solo);
     cont.innerHTML = this.pistasActuales().map(e => {
       const p = c.pistas[e], m = this.inst.get(p.instrumento), suena = p.activa && (!solo || p.solo);
-      return `<div class="snd-pista${p.activa ? "" : " off"}${p.solo ? " solo" : ""}${suena ? "" : " muda"}" style="--c:${COLORES[e]}">
+      const col = this.colorDe(e);
+      return `<div class="snd-pista${p.activa ? "" : " off"}${p.solo ? " solo" : ""}${suena ? "" : " muda"}" style="--c:${col};--t:${tintaSobre(col)};--ci:${legible(col)}">
           <button class="snd-ico" data-e="${e}" title="${esc(m.nombre)}" aria-label="${esc(NOMBRES[e])}: ${esc(m.nombre)}. Cambiar instrumento" aria-haspopup="dialog">${icono(p.instrumento)}</button>
           <button class="snd-tipo" data-e="${e}" aria-pressed="${p.activa}" title="${p.activa ? "Silenciar" : "Activar"} ${esc(NOMBRES[e])}">
             <span>${NOMBRES[e]}</span>${p.solo ? '<small>solo</small>' : ""}</button>
@@ -404,11 +493,13 @@ export class SonificacionVisor {
   prepararSelector() {
     const r = this.raiz, sel = r.querySelector(".snd-sel"), grid = sel.querySelector(".snd-sel-grid");
     const soloEl = sel.querySelector(".snd-sel-solo"), ganEl = sel.querySelector(".snd-sel-gan");
-    const listables = [...this.inst.values()].filter(m => m.enLista);
+    // la misma lista, en el mismo orden, para todas las pistas: los 6 recomendados y los 20 elegibles
+    const RECOMENDADOS = ["gamma", "electron", "positron", "muon", "hadron", "em"];
+    const todos = () => [...RECOMENDADOS.filter(id => this.inst.has(id)).map(id => this.inst.get(id)), ...[...this.inst.values()].filter(m => m.id.startsWith("ins:"))];
     let esp = null, origen = null;
     const pintar = () => {
       const p = this.cfg.pistas[esp], actual = p.instrumento;
-      const opciones = [this.inst.get(p.recomendado), ...listables.filter(m => m.id !== p.recomendado)];
+      const opciones = todos();
       grid.innerHTML = opciones.map(m => `<button class="snd-sel-op${m.id === actual ? " act" : ""}" role="option" aria-selected="${m.id === actual}" data-usar="${esc(m.id)}" title="${esc(m.nombre)}">
           ${icono(m.id)}<span>${esc(m.nombre)}</span>${m.id === p.recomendado ? "<small>recomendado</small>" : ""}</button>`).join("");
       soloEl.checked = p.solo; ganEl.value = p.gan;
@@ -421,9 +512,9 @@ export class SonificacionVisor {
       sel.style.left = Math.max(m, x) + "px"; sel.style.top = Math.max(m, y) + "px";
     };
     const abrir = b => {
-      esp = b.dataset.e; origen = b;
+      this.cerrarInfo?.(); esp = b.dataset.e; origen = b;
       sel.querySelector(".snd-sel-t").textContent = "Instrumento · " + NOMBRES[esp];
-      sel.style.setProperty("--c", COLORES[esp]);
+      sel.style.setProperty("--c", this.colorDe(esp)); sel.style.setProperty("--ci", legible(this.colorDe(esp)));
       sel.hidden = false; pintar(); ubicar();
       (grid.querySelector(".act") || grid.querySelector("button")).focus();
     };
@@ -459,6 +550,7 @@ export class SonificacionVisor {
     });
     document.addEventListener("pointerdown", ev => { if (!sel.hidden && !sel.contains(ev.target) && !ev.target.closest(".snd-ico")) cerrar(); });
     this.cerrarSelector = cerrar;
+    this.recolorear = () => { if (!sel.hidden && esp) { sel.style.setProperty("--c", this.colorDe(esp)); sel.style.setProperty("--ci", legible(this.colorDe(esp))); } };
   }
 
   /* qué le pasa a una partícula de 0,01, 1 y 100 GeV con el mapeo actual (rango común de las cascadas cargadas) */
@@ -480,15 +572,19 @@ export class SonificacionVisor {
 
   leyendaSiCambio() {
     const firma = this.cas.map(c => c ? c.d.label : "-").join("|");
-    if (firma !== this.firma) { this.firma = firma; if (!this.rangos && this.cas.some(Boolean)) this.calcularRangos(); this.dibujarLeyenda(); }
+    if (firma !== this.firma) {
+      this.firma = firma; if (!this.rangos && this.cas.some(Boolean)) this.calcularRangos();
+      this.calcularMedianas(); if (this.modoColor === "energy") this.dibujarPistas();
+      this.dibujarLeyenda();
+    }
   }
 
   dibujarLeyenda() {
-    const el = this.raiz && this.raiz.querySelector(".snd-ley"); if (!el) return;
+    const el = this.info && this.info.querySelector(".snd-ley"); if (!el) return;
     const c = this.ef(), R = this.rangos;
     const rng = v => !R ? "—" : R[v].log ? `${fmt(10 ** R[v].lo)} → ${fmt(10 ** R[v].hi)} ${UNID[v]}` : `${fmt(R[v].lo)} → ${fmt(R[v].hi)} ${UNID[v]}`;
     const datos = this.cas.filter(Boolean).map((x, i) => `${this.cas[1] ? "AB"[i] + ": " : ""}${x.datos.P.length.toLocaleString("es")} partículas de ${x.datos.segmentos.toLocaleString("es")} pasos`).join(" · ");
-    el.innerHTML = `<h3>Correspondencias</h3>
+    el.innerHTML = `
       <p><b>Intensidad</b> ← ${c.intensidad === "const" ? "constante" : `${VARS[c.intensidad].toLowerCase()}: ${rng(c.intensidad)}`}</p>
       <p><b>Momento</b> ← ${c.momento === "tf" ? "muerte de la partícula, t_f = t₀ + vida" : "nacimiento de la partícula, t₀"} (µs del visor)</p>
       <p><b>Duración</b> ← tiempo de vida: ${rng("vida")} = ${coma(c.durMin)} → ${coma(c.durMax)} s a 1×</p>

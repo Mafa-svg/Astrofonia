@@ -26,6 +26,7 @@ Luego: entrar al visor, **♪ Sonido → Activar sonido** y **Reproducir**.
 | `#timeline`, `#btnPlay`, `#speedSel` | el reloj: progreso, Reproducir/Pausar y «Vel» |
 | `body.in-dome`, `#chkLiveFront` | dentro del domo la cascada cae a 0.75× y no rebobina |
 | `#chk_em`, `#chk_mu`, `#chk_hd` | las familias ocultas tampoco suenan |
+| `#colorModeSel` (menú «Color») | las pistas del panel toman los colores de las trazas: especie, familia o energía |
 | `modules/simulation.js` → `getCompareTimes()` | convierte el progreso en µs exactamente como el visor |
 | `modules/loader.js` → `fetchDatasetIfNeeded()` | lee los mismos `.c3d` (el navegador ya los tiene en caché) |
 
@@ -125,21 +126,29 @@ src/visor/sonido/
   index.html             abre el visor con sonido (no modifica el visor)
   conectar.js            lee los controles del visor y le pasa el reloj al sonificador
   sonificacion.js        módulo (clase SonificacionVisor): mapeos, panel, reproducción
-  iconos.js              íconos de los instrumentos (SVG)
+  iconos.js              íconos de los instrumentos (SVG de líneas, dibujos propios)
   sonido.css             estilos del panel (misma estética glass-panel del visor)
   samples/               instrumentos recomendados + mapping.json
   instrumentos/          los 20 instrumentos elegibles (catalogo.json + mp3 por nota, ~9 MB)
   instrumentos/preparar_instrumentos.py   cómo se generaron a partir de tonejs-instruments
 ```
 
-## Pistas e instrumentos en el panel
-Cada pista es una fila con dos botones: el **ícono** del instrumento (abre la rejilla para cambiarlo; al
-elegir uno suena una muestra) y el **nombre** del tipo de partícula (activa o silencia la pista: relleno
-con su color = suena; solo el borde y el texto en su color = en silencio). En la rejilla también están «Solo esta
-pista» y el volumen de la pista. Teclado: flechas para moverse en la rejilla, Esc para cerrarla.
+## Interfaz
+- **Parlante en la barra superior** (junto a ♪ Sonido), como el control de YouTube: clic = activar o
+  silenciar; al pasar el cursor se abre el deslizador de volumen (en 0 queda silenciado). El ícono muestra
+  el estado: tachado (silencio), una onda (volumen bajo) o dos (alto).
+- **Pistas**: cada fila tiene el **ícono** del instrumento (abre la rejilla para cambiarlo; al elegir uno
+  suena una muestra) y el **nombre** del tipo de partícula (activa o silencia la pista: relleno con su
+  color = suena; solo borde y texto en su color = en silencio). La rejilla ofrece los mismos 26
+  instrumentos a todas las pistas (los 6 recomendados y los 20 elegibles), así que se pueden repetir.
+  En la rejilla también están «Solo esta pista» y el volumen de la pista. Teclado: flechas, Esc.
+- **Colores de las pistas** = los del menú «Color» del visor: *Especie* y *Familia* usan los mismos colores
+  que las trazas 3D; *Energía* pinta cada pista con la energía mediana de sus partículas en la rampa de
+  energía del visor (gris = no hay partículas de ese tipo en las cascadas cargadas).
+- **Botón «i»** del panel: ventana flotante con las correspondencias y la tabla de equivalencias.
+- **Duración máx.** solo se ajusta dentro del modo experimental (de fábrica: 2,5 s).
 
-Íconos (`iconos.js`): game-icons.net (Lorc, Delapouite y colaboradores, CC BY 3.0) y Material Design
-Icons (Pictogrammers, Apache 2.0: guitarra acústica, guitarra eléctrica, caja de música, sintetizador).
+Íconos (`iconos.js`): dibujos propios de líneas, 24×24.
 
 ## Créditos y licencias de los sonidos
 Muestras de la colección de audio de Tone.js (carpeta SAMPLES del equipo):
