@@ -348,10 +348,8 @@ export class SonificacionVisor {
       <label class="snd-chk"><input data-k="invertir" type="checkbox"${c.invertir ? " checked" : ""}> invertir (mayor = más grave)</label>
       <label class="snd-fila">Escala musical <select data-k="escala">${L([["pentatonica", "Pentatónica"], ["mayor", "Mayor"], ["menor", "Menor"], ["cromatica", "Cromática"], ["hexatonica", "Hexatónica (tonos enteros)"], ["continua", "Continua"]], c.escala)}</select></label>
       <div class="snd-exp${c.exp ? " on" : ""}">
-        <button type="button" class="snd-modo" role="switch" aria-checked="${c.exp}" aria-label="Modo experimental">
-          <span class="snd-modo-a">Didáctico</span><span class="snd-modo-pista" aria-hidden="true"><span class="snd-modo-bola"></span></span><span class="snd-modo-b">Experimental</span>
-        </button>
         <div class="snd-exp-cuerpo"${c.exp ? "" : " hidden"}>
+          <h3 class="snd-exp-t">Modo experimental</h3>
           <p class="snd-nota">Cambia cómo se traducen los datos. Al volver a Didáctico se usan los ajustes de fábrica (entre paréntesis).</p>
           <label class="snd-fila">Momento ← <select data-k="momento">${L([["t0", "Nacimiento t₀"], ["tf", "Muerte t_f = t₀ + vida"]], c.momento)}</select></label>
           <label class="snd-fila">Curva de intensidad (exponente) <select data-k="expo" data-num>${L(EXPONENTES.map(v => [v, coma(v) + (v === FABRICA.expo ? " (fábrica)" : "")]), c.expo)}</select></label>
@@ -392,6 +390,15 @@ export class SonificacionVisor {
     if (lugar) lugar.insertBefore(bt, antes && antes.parentNode === lugar ? antes : null); else raiz.hidden = false;
 
     this.prepararVolumen(lugar, bt);
+    // interruptor Didáctico ↔ Experimental en la barra superior (fuera del panel), antes del parlante
+    const modo = this.modoEl = document.createElement("button");
+    modo.type = "button"; modo.className = "snd-modo"; modo.setAttribute("role", "switch"); modo.setAttribute("aria-checked", String(c.exp));
+    modo.setAttribute("aria-label", "Modo experimental del sonido"); modo.title = "Didáctico: ajustes de fábrica · Experimental: cambia cómo se traducen los datos";
+    modo.innerHTML = `<span class="snd-modo-a">Didáctico</span><span class="snd-modo-pista" aria-hidden="true"><span class="snd-modo-bola"></span></span><span class="snd-modo-b">Experimental</span>`;
+    // va en la segunda fila de la barra (Color · EM μ hd · …), que tiene espacio libre; si no existe, junto al parlante
+    const fila2 = cab && cab.querySelector(".secondary-row"), grupos = fila2 ? fila2.querySelectorAll(":scope > .inline-group") : [];
+    if (fila2) fila2.insertBefore(modo, grupos.length > 1 ? grupos[grupos.length - 1] : null);
+    else if (lugar) lugar.insertBefore(modo, this.volEl); else raiz.prepend(modo);
     this.prepararInfo();
     raiz.addEventListener("input", ev => {
       const t = ev.target;
@@ -409,7 +416,7 @@ export class SonificacionVisor {
       this.dibujarLeyenda();
     });
     // interruptor Didáctico ↔ Experimental: en Didáctico el sonido usa los ajustes de fábrica
-    const modo = raiz.querySelector(".snd-modo");
+    modo.addEventListener("keydown", ev => ev.stopPropagation());   // Espacio/Enter no llegan al visor
     modo.addEventListener("click", () => {
       c.exp = !c.exp;
       modo.setAttribute("aria-checked", String(c.exp));
