@@ -1,0 +1,317 @@
+[
+  {
+    "file": "gamma_E00100GeV_Z00_A000.c3d",
+    "primary": "gamma",
+    "energy_GeV": 100,
+    "id_cascada": "gamma_E00100GeV_Z00_A000__r510100__e000001",
+    "total_rows": 76482,
+    "n_seg": 76482,
+    "bytes": 2907032
+  },
+  {
+    "file": "gamma_E00300GeV_Z00_A000.c3d",
+    "primary": "gamma",
+    "energy_GeV": 300,
+    "id_cascada": "gamma_E00300GeV_Z00_A000__r510200__e000001",
+    "total_rows": 228135,
+    "n_seg": 228135,
+    "bytes": 8669850
+  },
+  {
+    "file": "gamma_E01000GeV_Z00_A000.c3d",
+    "primary": "gamma",
+    "energy_GeV": 1000,
+    "id_cascada": "gamma_E01000GeV_Z00_A000__r510300__e000001",
+    "total_rows": 759256,
+    "n_seg": 350000,
+    "bytes": 13300720
+  },
+  {
+    "file": "gamma_E03000GeV_Z00_A000.c3d",
+    "primary": "gamma",
+    "energy_GeV": 3000,
+    "id_cascada": "gamma_E03000GeV_Z00_A000__r510400__e000001",
+    "total_rows": 2288082,
+    "n_seg": 350000,
+    "bytes": 13300728
+  },
+  {
+    "file": "gamma_E10000GeV_Z00_A000.c3d",
+    "primary": "gamma",
+    "energy_GeV": 10000,
+    "id_cascada": "gamma_E10000GeV_Z00_A000__r510500__e000001",
+    "total_rows": 7612939,
+    "n_seg": 350000,
+    "bytes": 13300720
+  },
+  {
+    "file": "proton_E00100GeV_Z00_A000.c3d",
+    "primary": "proton",
+    "energy_GeV": 100,
+    "id_cascada": "proton_E00100GeV_Z00_A000__r510600__e000001",
+    "total_rows": 38600,
+    "n_seg": 38600,
+    "bytes": 1467552
+  },
+  {
+    "file": "proton_E00300GeV_Z00_A000.c3d",
+    "primary": "proton",
+    "energy_GeV": 300,
+    "id_cascada": "proton_E00300GeV_Z00_A000__r510700__e000001",
+    "total_rows": 128990,
+    "n_seg": 128990,
+    "bytes": 4902376
+  },
+  {
+    "file": "proton_E01000GeV_Z00_A000.c3d",
+    "primary": "proton",
+    "energy_GeV": 1000,
+    "id_cascada": "proton_E01000GeV_Z00_A000__r510800__e000001",
+    "total_rows": 219771,
+    "n_seg": 219771,
+    "bytes": 8352062
+  },
+  {
+    "file": "proton_E03000GeV_Z00_A000.c3d",
+    "primary": "proton",
+    "energy_GeV": 3000,
+    "id_cascada": "proton_E03000GeV_Z00_A000__r510900__e000001",
+    "total_rows": 1354121,
+    "n_seg": 350000,
+    "bytes": 13300764
+  },
+  {
+    "file": "proton_E10000GeV_Z00_A000.c3d",
+    "primary": "proton",
+    "energy_GeV": 10000,
+    "id_cascada": "proton_E10000GeV_Z00_A000__r511000__e000001",
+    "total_rows": 3633076,
+    "n_seg": 350000,
+    "bytes": 13300776
+  },
+  {
+    "file": "helio_E00100GeV_Z00_A000.c3d",
+    "primary": "helio",
+    "energy_GeV": 100,
+    "id_cascada": "helio_E00100GeV_Z00_A000__r511100__e000001",
+    "total_rows": 20308,
+    "n_seg": 20308,
+    "bytes": 772444
+  },
+  {
+    "file": "helio_E00300GeV_Z00_A000.c3d",
+    "primary": "helio",
+    "energy_GeV": 300,
+    "id_cascada": "helio_E00300GeV_Z00_A000__r511200__e000001",
+    "total_rows": 113292,
+    "n_seg": 113292,
+    "bytes": 4305844
+  },
+  {
+    "file": "helio_E01000GeV_Z00_A000.c3d",
+    "primary": "helio",
+    "energy_GeV": 1000,
+    "id_cascada": "helio_E01000GeV_Z00_A000__r511300__e000001",
+    "total_rows": 333554,
+    "n_seg": 333554,
+    "bytes": 12675796
+  },
+  {
+    "file": "helio_E03000GeV_Z00_A000.c3d",
+    "primary": "helio",
+    "energy_GeV": 3000,
+    "id_cascada": "helio_E03000GeV_Z00_A000__r511400__e000001",
+    "total_rows": 882162,
+    "n_seg": 350000,
+    "bytes": 13300756
+  },
+  {
+    "file": "helio_E10000GeV_Z00_A000.c3d",
+    "primary": "helio",
+    "energy_GeV": 10000,
+    "id_cascada": "helio_E10000GeV_Z00_A000__r511500__e000001",
+    "total_rows": 3761083,
+    "n_seg": 350000,
+    "bytes": 13300760
+  },
+  {
+    "file": "carbono_E00100GeV_Z00_A000.c3d",
+    "primary": "carbono",
+    "energy_GeV": 100,
+    "id_cascada": "carbono_E00100GeV_Z00_A000__r511600__e000001",
+    "total_rows": 22646,
+    "n_seg": 22646,
+    "bytes": 861300
+  },
+  {
+    "file": "carbono_E00300GeV_Z00_A000.c3d",
+    "primary": "carbono",
+    "energy_GeV": 300,
+    "id_cascada": "carbono_E00300GeV_Z00_A000__r511700__e000001",
+    "total_rows": 101314,
+    "n_seg": 101314,
+    "bytes": 3850688
+  },
+  {
+    "file": "carbono_E01000GeV_Z00_A000.c3d",
+    "primary": "carbono",
+    "energy_GeV": 1000,
+    "id_cascada": "carbono_E01000GeV_Z00_A000__r511800__e000001",
+    "total_rows": 315723,
+    "n_seg": 315723,
+    "bytes": 11998230
+  },
+  {
+    "file": "carbono_E03000GeV_Z00_A000.c3d",
+    "primary": "carbono",
+    "energy_GeV": 3000,
+    "id_cascada": "carbono_E03000GeV_Z00_A000__r511900__e000001",
+    "total_rows": 872851,
+    "n_seg": 350000,
+    "bytes": 13300760
+  },
+  {
+    "file": "carbono_E10000GeV_Z00_A000.c3d",
+    "primary": "carbono",
+    "energy_GeV": 10000,
+    "id_cascada": "carbono_E10000GeV_Z00_A000__r512000__e000001",
+    "total_rows": 3521467,
+    "n_seg": 350000,
+    "bytes": 13300772
+  },
+  {
+    "file": "oxigeno_E00100GeV_Z00_A000.c3d",
+    "primary": "oxigeno",
+    "energy_GeV": 100,
+    "id_cascada": "oxigeno_E00100GeV_Z00_A000__r512100__e000001",
+    "total_rows": 15823,
+    "n_seg": 15823,
+    "bytes": 602014
+  },
+  {
+    "file": "oxigeno_E00300GeV_Z00_A000.c3d",
+    "primary": "oxigeno",
+    "energy_GeV": 300,
+    "id_cascada": "oxigeno_E00300GeV_Z00_A000__r512200__e000001",
+    "total_rows": 93930,
+    "n_seg": 93930,
+    "bytes": 3570080
+  },
+  {
+    "file": "oxigeno_E01000GeV_Z00_A000.c3d",
+    "primary": "oxigeno",
+    "energy_GeV": 1000,
+    "id_cascada": "oxigeno_E01000GeV_Z00_A000__r512300__e000001",
+    "total_rows": 258751,
+    "n_seg": 258751,
+    "bytes": 9833294
+  },
+  {
+    "file": "oxigeno_E03000GeV_Z00_A000.c3d",
+    "primary": "oxigeno",
+    "energy_GeV": 3000,
+    "id_cascada": "oxigeno_E03000GeV_Z00_A000__r512400__e000001",
+    "total_rows": 933117,
+    "n_seg": 350000,
+    "bytes": 13300768
+  },
+  {
+    "file": "oxigeno_E10000GeV_Z00_A000.c3d",
+    "primary": "oxigeno",
+    "energy_GeV": 10000,
+    "id_cascada": "oxigeno_E10000GeV_Z00_A000__r512500__e000001",
+    "total_rows": 3393556,
+    "n_seg": 350000,
+    "bytes": 13300772
+  },
+  {
+    "file": "silicio_E00100GeV_Z00_A000.c3d",
+    "primary": "silicio",
+    "energy_GeV": 100,
+    "id_cascada": "silicio_E00100GeV_Z00_A000__r512600__e000001",
+    "total_rows": 9724,
+    "n_seg": 9724,
+    "bytes": 370260
+  },
+  {
+    "file": "silicio_E00300GeV_Z00_A000.c3d",
+    "primary": "silicio",
+    "energy_GeV": 300,
+    "id_cascada": "silicio_E00300GeV_Z00_A000__r512700__e000001",
+    "total_rows": 53878,
+    "n_seg": 53878,
+    "bytes": 2048112
+  },
+  {
+    "file": "silicio_E01000GeV_Z00_A000.c3d",
+    "primary": "silicio",
+    "energy_GeV": 1000,
+    "id_cascada": "silicio_E01000GeV_Z00_A000__r512800__e000001",
+    "total_rows": 303999,
+    "n_seg": 303999,
+    "bytes": 11552718
+  },
+  {
+    "file": "silicio_E03000GeV_Z00_A000.c3d",
+    "primary": "silicio",
+    "energy_GeV": 3000,
+    "id_cascada": "silicio_E03000GeV_Z00_A000__r512900__e000001",
+    "total_rows": 909320,
+    "n_seg": 350000,
+    "bytes": 13300768
+  },
+  {
+    "file": "silicio_E10000GeV_Z00_A000.c3d",
+    "primary": "silicio",
+    "energy_GeV": 10000,
+    "id_cascada": "silicio_E10000GeV_Z00_A000__r513000__e000001",
+    "total_rows": 2875111,
+    "n_seg": 350000,
+    "bytes": 13300776
+  },
+  {
+    "file": "hierro_E00100GeV_Z00_A000.c3d",
+    "primary": "hierro",
+    "energy_GeV": 100,
+    "id_cascada": "hierro_E00100GeV_Z00_A000__r513100__e000001",
+    "total_rows": 27,
+    "n_seg": 27,
+    "bytes": 1738
+  },
+  {
+    "file": "hierro_E00300GeV_Z00_A000.c3d",
+    "primary": "hierro",
+    "energy_GeV": 300,
+    "id_cascada": "hierro_E00300GeV_Z00_A000__r513200__e000001",
+    "total_rows": 36409,
+    "n_seg": 36409,
+    "bytes": 1384282
+  },
+  {
+    "file": "hierro_E01000GeV_Z00_A000.c3d",
+    "primary": "hierro",
+    "energy_GeV": 1000,
+    "id_cascada": "hierro_E01000GeV_Z00_A000__r513300__e000001",
+    "total_rows": 259926,
+    "n_seg": 259926,
+    "bytes": 9877936
+  },
+  {
+    "file": "hierro_E03000GeV_Z00_A000.c3d",
+    "primary": "hierro",
+    "energy_GeV": 3000,
+    "id_cascada": "hierro_E03000GeV_Z00_A000__r513400__e000001",
+    "total_rows": 952810,
+    "n_seg": 350000,
+    "bytes": 13300756
+  },
+  {
+    "file": "hierro_E10000GeV_Z00_A000.c3d",
+    "primary": "hierro",
+    "energy_GeV": 10000,
+    "id_cascada": "hierro_E10000GeV_Z00_A000__r513500__e000001",
+    "total_rows": 2996417,
+    "n_seg": 350000,
+    "bytes": 13300772
+  }
+]
