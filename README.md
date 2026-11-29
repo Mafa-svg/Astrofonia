@@ -120,6 +120,7 @@ _Astrofonía permite que cualquier persona, sin formación científica y con o s
 - **Experimental:** el visitante tiene control total de las correspondencias y escucha los datos sin embellecer.
 
 ![Panel de sonificacion](Image/panel_sonificacion.gif)
+
 ---
 
 ## Funcionalidades principales
@@ -134,6 +135,13 @@ _Astrofonía permite que cualquier persona, sin formación científica y con o s
 8. **Diseño accesible:** se puede usar con teclado, con lector de pantalla y con poco texto.
 
 ![Comparación entre dos cascadas](Image/comparacion_cascadas.gif)
+
+---
+
+> *“Para mí, es mucho mejor comprender el Universo tal como es en realidad que persistir en el engaño, por muy satisfactorio y tranquilizador que sea.”*
+>
+> — **Carl Sagan**, *El mundo y sus demonios: La ciencia como una vela en la oscuridad*
+
 ---
 
 ## Estructura del repositorio
@@ -166,7 +174,7 @@ Seguimos el proceso de **design thinking**:
 | **Definir** | Insights, requerimientos priorizados con MoSCoW (R1–R16), propuesta de valor |
 | **Idear** | Alternativas de solución por requerimiento, mapeo de sonificación |
 | **Prototipar** | Visor 3D con sonificación integrada |
-| **Evaluar** | _[pendiente]_ |
+| **Evaluar** | Validacion de la app web y visualizador |
 
 ---
 
@@ -195,8 +203,14 @@ python -m http.server 8000   # Abrir http://localhost:8000
 
 - Datos: simulaciones CORSIKA proporcionadas por el GIRG – UIS.
 - Cosmophone: sonificación de rayos cósmicos (referencia del reto).
+- Cosmic Piano (BUAP, México): instalación latinoamericana de bajo costo y código abierto que convierte cada muón detectado en una nota y un color.
+- Grupos de investigación de Bucaramanga (Minciencias, Conv. 894 de 2021): datos abiertos sobre investigación local (solo 8 de 215 grupos son de Física; el GIRG es A1, clasificado en Matemáticas aplicadas).
+- Museos de ciencia en Colombia (Wikidata): datos abiertos de divulgación científica (unos 21 museos, ninguno en Santander, y solo 2 planetarios registrados sin incluir al Planetario Halley).
 - Banguera Valencia et al. (2025). Realidad aumentada y aprendizaje.
-- _[Completar con la tabla de análisis de lo existente]_
+- Howell et al. (2023). *The science of science is fun* (EE. UU., n = 444): impacto de las demostraciones interactivas y cotidianas guiadas por pares en el interés y la autoeficacia científica.
+- Massarani et al. (2021). Familias en el MCT-PUCRS (Brasil, cualitativo): mediación familiar y construcción de la comprensión científica a través de la conversación.
+- Gatto et al. (2024). *GraficiAccessibili* (Italia, n = 31 + 2 con baja visión): sonificación con tono y ritmo (70–75 % de aciertos; los sonidos simultáneos confunden en un 48 %).
+- Benítez Mendivelso (2025). Ecosistemas digitales para la electrostática (Colombia, n = 66): evolución del modelo mental al manipular variables y responder preguntas orientadoras (d = 0,82).
 
 ---
 
@@ -208,4 +222,4 @@ Este proyecto se distribuye bajo la licencia [CC BY 4.0](https://creativecommons
 
 ## Cita recomendada
 
-> Mafa, Juan Mena, Juan Ruiz (2026). *Astrofonía: sonificación interactiva de cascadas de rayos cósmicos*. Hackathon CoAfina, Reto 07 «El universo suena» (GIRG – Planetario Halley). https://github.com/Mafa-svg/Astrofonia
+> Mafa, Juan Mena, Juan Ruiz (2026). *Astrofonía: sonificación interactiva de cascadas de rayos cósmicos*. Hackathon CoAfina, Reto 07 «El universo suena» (GIRG – Planetario Halley). https://github.com/Wissbegierde/Hackathon
