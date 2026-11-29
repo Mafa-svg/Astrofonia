@@ -65,3 +65,9 @@ build/
 *.parquet
 *.zip
 *.zip.00*
+
+# Pinegrow y datos externos
+src/_pgbackup/
+src/_pginfo/
+src/pinegrow.json
+Datos-Simulaciones-Hackathon-CoAfina/
