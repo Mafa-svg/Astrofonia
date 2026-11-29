@@ -7,28 +7,28 @@
        Superficie Positivus Dark: #191A23
        Superficie elevada: #222430
        Acento Lima Positivus: #B9FF66
-       Texto claro: #F3F3F3 / #A8AAB8
+       Texto claro: #4F2C33 / #A8AAB8
    - Detalles característicos: etiquetas lima en encabezados, esquinas 36px/45px,
      bordes nítidos con sombra dura inferior (0 5px 0) y acordeón interactivo.
    ========================================================================== */
 :root {
-    --bg: #0E0F14;
-    --surface: #191A23;
-    --surface-2: #222430;
-    --lime: #b4c04f;
-    --lime-hover: #b4c04f;
-    --ink: #F3F3F3;
-    --ink-muted: #A8AAB8;
-    --ink-dark: #191A23;
-    --border: #2F3242;
-    --shadow-dark: #000000;
+    --bg: #D8D0CE;
+    --surface: #FFFFFF;
+    --surface-2: #F3EFEF;
+    --lime: #CE5E52;
+    --lime-hover: #92443D;
+    --ink: #4F2C33;
+    --ink-muted: #323B40;
+    --ink-dark: #FFFFFF;
+    --border: #8894A4;
+    --shadow-dark: #4F2C33;
     --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 *,
-*::before,
-*::after {
+*::before,
+*::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
@@ -211,9 +211,9 @@ input[type="range"] {
     position: sticky;
     top: 0;
     z-index: 50;
-    background: rgba(14, 15, 20, 0.88);
+    background: rgba(79, 44, 51, 0.96);
     backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(79, 44, 51, 0.12);
 }
 
 .topbar-inner {
@@ -316,7 +316,7 @@ input[type="range"] {
     max-width: 470px;
     display: block;
     margin: 0 auto;
-    border-top-color: #b4c04f;
+    border-top-color: var(--lime);
 }
 
 .logo-strip {
@@ -339,7 +339,7 @@ input[type="range"] {
    ========================================================================== */
 .section-block {
     padding: 84px 0;
-    border-top: 1px solid #b4c04f;
+    border-top: 1px solid var(--lime);
 }
 
 .section-heading {
@@ -378,7 +378,7 @@ input[type="range"] {
     justify-content: space-between;
     align-items: center;
     padding: 14px 22px;
-    background: #13141C;
+    background: #4F2C33;
     border-bottom: 1px solid var(--border);
     font-size: 12px;
     color: var(--ink-muted);
@@ -405,7 +405,7 @@ input[type="range"] {
     width: 100%;
     height: 700px;
     border: 0;
-    background: #08090D;
+    background: #4F2C33;
 }
 
 /* ==========================================================================
@@ -461,7 +461,7 @@ input[type="range"] {
 }
 
 .card-lime .service-desc {
-    color: #262833;
+    color: #FFFFFF;
 }
 
 .learn-link {
@@ -541,7 +541,7 @@ input[type="range"] {
 }
 
 .cta-lab-right {
-    background: #12131B;
+    background: #F7F4F3;
     border: 1px solid var(--border);
     border-radius: 22px;
     padding: 22px;
@@ -553,7 +553,7 @@ input[type="range"] {
 .scope-box {
     position: relative;
     height: 86px;
-    background: #0A0B10;
+    background: #4F2C33;
     border: 1px solid var(--border);
     border-radius: 12px;
     overflow: hidden;
@@ -683,7 +683,7 @@ input[type="range"] {
 }
 
 .acc-item.is-open .acc-toggle-icon {
-    background: #F3F3F3;
+    background: #4F2C33;
     color: var(--ink-dark);
     border-color: var(--ink-dark);
 }
@@ -699,7 +699,7 @@ input[type="range"] {
 
 .acc-divider {
     height: 1px;
-    background: rgba(25, 26, 35, 0.35);
+    background: rgba(255, 255, 255, 0.35);
     margin-bottom: 18px;
 }
 
@@ -815,7 +815,7 @@ input[type="range"] {
 }
 
 .cli-box {
-    background: #0A0B10;
+    background: #4F2C33;
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 12px 16px;
@@ -832,7 +832,7 @@ input[type="range"] {
 }
 
 .table-wrap-card {
-    background: #12131B;
+    background: #F7F4F3;
     border: 1px solid var(--border);
     border-radius: 22px;
     overflow: hidden;
@@ -866,16 +866,16 @@ input[type="range"] {
 }
 
 .data-table th,
-.data-table td {
+.data-table td {
     padding: 9px 14px;
     text-align: left;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(79, 44, 51, 0.12);
 }
 
 .data-table th {
     position: sticky;
     top: 0;
-    background: #12131B;
+    background: #F7F4F3;
     color: var(--ink-muted);
     font-weight: 500;
 }
@@ -994,11 +994,11 @@ input[type="range"] {
     }
 
     .hero-grid,
-    .services-grid,
-    .cta-lab-banner,
-    .cases-box,
-    .data-card,
-    .footer-mid {
+        .services-grid,
+        .cta-lab-banner,
+        .cases-box,
+        .data-card,
+        .footer-mid {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -1054,26 +1054,26 @@ input[type="range"] {
 }
 
 .topbar,
-main,
-.site-footer {
+main,
+.site-footer {
     position: relative;
     z-index: 2;
 }
 
 /* Superficies con ligera translucidez para que se perciba la cascada al fondo */
 .service-card.card-dark,
-.cta-lab-banner,
-.acc-item:not(.is-open),
-.cases-box,
-.data-card,
-.footer-shell {
-    background: rgba(25, 26, 35, 0.88);
+.cta-lab-banner,
+.acc-item:not(.is-open),
+.cases-box,
+.data-card,
+.footer-shell {
+    background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
 }
 
 .service-card.card-elevated {
-    background: rgba(34, 36, 48, 0.88);
+    background: rgba(243, 239, 239, 0.94);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
 }
@@ -1102,7 +1102,7 @@ main,
 
 .divisor {
     border: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(79, 44, 51, 0.16);
     margin: 0;
 }
 
@@ -1110,7 +1110,7 @@ main,
    SECCIÓN 0: RESUMEN (DIAGRAMA DE FLUJO + VIDEO DE SUSTENTACIÓN YOUTUBE)
    ========================================================================== */
 .pipeline-card {
-    background: rgba(25, 26, 35, 0.88);
+    background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border: 1px solid var(--border);
@@ -1140,7 +1140,7 @@ main,
 }
 
 .pipe-step {
-    background: #12131B;
+    background: #F7F4F3;
     border: 1px solid var(--border);
     border-radius: 22px;
     padding: 22px;
@@ -1151,7 +1151,7 @@ main,
 
 .pipe-step-accent {
     border-color: var(--lime);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--lime) 14%, transparent), #12131B 65%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--lime) 14%, transparent), #F7F4F3 65%);
 }
 
 .pipe-num {
@@ -1184,7 +1184,7 @@ main,
     font-size: 11px;
     color: var(--lime);
     padding-top: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-top: 1px solid rgba(79, 44, 51, 0.12);
 }
 
 .pipe-arrow {
@@ -1216,7 +1216,7 @@ main,
     position: relative;
     width: 100%;
     aspect-ratio: 16 / 9;
-    background: #08090D;
+    background: #4F2C33;
 }
 
 .video-responsive iframe {
@@ -1263,7 +1263,7 @@ main,
     gap: 9px;
     padding: 9px 16px;
     border-radius: 999px;
-    background: rgba(25, 26, 35, 0.92);
+    background: rgba(255, 255, 255, 0.95);
     border: 1px solid var(--border);
     color: var(--ink);
     font-size: 14.5px;
@@ -1273,7 +1273,7 @@ main,
 }
 
 .info-pill-btn:hover,
-.info-pill-btn[aria-expanded="true"] {
+.info-pill-btn[aria-expanded="true"] {
     border-color: var(--lime);
     background: color-mix(in srgb, var(--lime) 14%, var(--surface));
     color: var(--lime);
@@ -1289,7 +1289,7 @@ main,
     top: calc(100% + 12px);
     right: 0;
     width: min(860px, calc(100vw - 56px));
-    background: #161720;
+    background: #FFFFFF;
     border: 1px solid var(--border);
     border-radius: 22px;
     padding: 22px 24px 24px;
@@ -1366,7 +1366,7 @@ main,
 }
 
 .mapping-table th,
-.mapping-table td {
+.mapping-table td {
     padding: 11px 14px;
     vertical-align: top;
 }
@@ -1395,9 +1395,8 @@ main,
 }
 
 #astroparticulas {
-    background: #141620;
+    background: #EFEAE8;
 }
-
 
 .mobile-gh-link {
     display: inline-flex;
@@ -1406,7 +1405,7 @@ main,
 }
 
 .footer-ai-disclosure {
-    background: rgba(14, 15, 20, 0.65);
+    background: rgba(79, 44, 51, 0.92);
     border: 1px solid var(--border);
     border-left: 3px solid var(--lime);
     border-radius: 16px;
@@ -1436,10 +1435,9 @@ main,
     font-weight: 500;
 }
 
-
 /* Logo Astrofonia en Navbar, Footer y Hero */
 .brand-logo-img {
-    height: 36px;
+    height: 60px;
     width: auto;
     display: block;
     object-fit: contain;
@@ -1452,4 +1450,209 @@ main,
     display: block;
     margin: 0 auto;
     filter: drop-shadow(0 12px 32px rgba(0, 0, 0, 0.45));
+}
+
+/* ==========================================================================
+   AJUSTES FINOS: PALETA NAVIDAD NÓRDICA (MODO CLARO COMO EL EJEMPLO)
+   ========================================================================== */
+/* 1. Barra superior oscura (#4F2C33) con texto claro (#D8D0CE) */
+.topbar {
+    background: #4F2C33;
+    color: #FFFFFF;
+    border-bottom: 1px solid rgba(216, 208, 206, 0.18);
+}
+
+.topbar .brand {
+    color: #FFFFFF;
+}
+
+.topbar .nav-links a:not(.btn-outline-nav) {
+    color: #D8D0CE;
+}
+
+.topbar .nav-links a:not(.btn-outline-nav):hover {
+    color: #CE5E52;
+}
+
+.topbar .btn-outline-nav {
+    border-color: #D8D0CE;
+    color: #FFFFFF;
+}
+
+.topbar .btn-outline-nav:hover {
+    background: #CE5E52;
+    border-color: #CE5E52;
+    color: #FFFFFF;
+}
+
+.topbar .mobile-toggle span {
+    background: #FFFFFF;
+}
+
+.mobile-drawer {
+    background: #4F2C33;
+    color: #FFFFFF;
+}
+
+/* 2. Logo del Hero integrado directamente sobre el fondo claro (sin recuadro) */
+.hero-art {
+    background: transparent;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+}
+
+.hero-logo-img {
+    filter: none;
+}
+
+/* 3. Botones y etiquetas */
+.btn-lime,
+.hl-lime,
+.badge-lime,
+.pipe-num,
+.seg-btn.is-active {
+    background: #CE5E52;
+    color: #FFFFFF;
+    border-color: #CE5E52;
+}
+
+.btn-lime:hover {
+    background: #92443D;
+    border-color: #92443D;
+    color: #FFFFFF;
+}
+
+.btn-dark-outline {
+    background: #FFFFFF;
+    color: #4F2C33;
+    border-color: #8894A4;
+}
+
+.btn-dark-outline:hover {
+    border-color: #CE5E52;
+    color: #92443D;
+}
+
+.badge-dark {
+    background: #4F2C33;
+    color: #FFFFFF;
+}
+
+.badge-light {
+    background: #495760;
+    color: #FFFFFF;
+}
+
+/* 4. Tarjeta acentuada terracota (#CE5E52) y acordeón abierto */
+.card-lime,
+.acc-item.is-open {
+    background: #CE5E52;
+    border-color: #92443D;
+    color: #FFFFFF;
+}
+
+.card-lime .service-desc,
+.card-lime .learn-link,
+.acc-item.is-open .acc-body p {
+    color: #FFFFFF;
+}
+
+.acc-item.is-open .acc-toggle-icon {
+    background: #FFFFFF;
+    color: #4F2C33;
+    border-color: #FFFFFF;
+}
+
+.circle-dark {
+    background: #4F2C33;
+    color: #FFFFFF;
+}
+
+.circle-light {
+    background: #495760;
+    color: #FFFFFF;
+}
+
+/* 5. Barras de Visor 3D, Video y CLI (oscuras para contraste) */
+.visor-frame-bar {
+    background: #4F2C33;
+    color: #D8D0CE;
+}
+
+.visor-frame-card,
+.video-showcase-card {
+    background: #4F2C33;
+    border-color: #8894A4;
+}
+
+.cli-box {
+    background: #4F2C33;
+    color: #D8D0CE;
+}
+
+.cli-box span {
+    color: #8894A4;
+}
+
+.scope-box {
+    background: #4F2C33;
+}
+
+.scope-meta {
+    color: #D8D0CE;
+}
+
+/* 6. Tabla de datos y Popover en modo claro */
+.data-table th {
+    background: #EFEAE8;
+    color: #4F2C33;
+}
+
+.data-table td {
+    color: #495760;
+}
+
+.mapping-table td.map-param,
+.mapping-table code {
+    color: #92443D;
+}
+
+/* 7. Footer oscuro (#4F2C33) como en el estilo nórdico */
+.footer-shell {
+    background: #4F2C33;
+    color: #D8D0CE;
+    border-color: #8894A4;
+}
+
+.footer-shell .brand,
+.footer-shell .footer-ai-disclosure strong {
+    color: #FFFFFF;
+}
+
+.footer-shell .footer-nav,
+.footer-shell .footer-info p,
+.footer-shell .footer-bottom,
+.footer-shell .footer-ai-disclosure p {
+    color: #D8D0CE;
+}
+
+.footer-github-box {
+    background: #F3EFEF;
+    border-color: #8894A4;
+}
+
+.footer-shell .footer-github-box p {
+    color: var(--ink-muted);
+}
+
+.footer-ai-disclosure {
+    background: rgba(46, 25, 30, 0.45);
+    border-color: #8894A4;
+    border-left: 3px solid #CE5E52;
+}
+
+/* 8. Fondo de cascadas sutil para modo claro */
+#scroll-shower-bg {
+    opacity: 0.75;
 }

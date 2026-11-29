@@ -90,10 +90,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Paleta multicomponente coherente con el visor 3D y :root (--lime)
   // 0: gamma (color --lime), 1: e-/e+ (ámbar EM), 2: muones (azul eléctrico), 3: hadrones (verde esmeralda)
   const compColors = [
-    rootAccentRgb,   // 0: fotones gamma (EM) — sincronizado con --lime
-    [240, 152, 78],  // 1: electrones / positrones (EM)
-    [79, 141, 255],  // 2: muones (μ±)
-    [94, 224, 134]   // 3: hadrones (hd)
+    rootAccentRgb,   // 0: fotones gamma (EM) — #CE5E52 (terracota)
+    [146, 68, 61],   // 1: electrones / positrones (EM) — #92443D (rojo tierra)
+    [73, 87, 96],    // 2: muones (μ±) — #495760 (pizarra oscuro)
+    [79, 44, 51]     // 3: hadrones (hd) — #4F2C33 (vino oscuro)
   ];
 
   function resize() {
@@ -164,8 +164,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const r = Math.min(width, height) * (0.26 + intensity * 0.2);
     const grad = ctx.createRadialGradient(ox, oy, 0, ox, oy, r);
     grad.addColorStop(0, `rgba(${rootAccentRgb[0]}, ${rootAccentRgb[1]}, ${rootAccentRgb[2]}, ${(0.11 + intensity * 0.07).toFixed(3)})`);
-    grad.addColorStop(0.45, `rgba(79, 141, 255, ${(0.05 + intensity * 0.04).toFixed(3)})`);
-    grad.addColorStop(1, 'rgba(14, 15, 20, 0)');
+    grad.addColorStop(0.45, `rgba(73, 87, 96, ${(0.07 + intensity * 0.05).toFixed(3)})`);
+    grad.addColorStop(1, 'rgba(216, 208, 206, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(ox - r, oy - r, r * 2, r * 2);
   }
@@ -196,7 +196,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const compBoost = comp >= 2 ? 0.06 : 0.0;
       const age = Math.max(0, tNow - t1);
       const frontBoost = tNow <= t1 ? 1.0 : Math.exp(-age / 0.09);
-      const alpha = Math.min(0.58, 0.08 + compBoost + eNorm * 0.17 + frontBoost * 0.28);
+      const alpha = Math.min(0.75, 0.20 + compBoost + eNorm * 0.22 + frontBoost * 0.30);
 
       ctx.strokeStyle = `rgba(${col[0]}, ${col[1]}, ${col[2]}, ${alpha.toFixed(3)})`;
       ctx.lineWidth = (comp >= 2 ? 1.05 : 0.8) + eNorm * 1.15 + frontBoost * 0.7;
@@ -228,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (leftSegments.length > 0 || rightSegments.length > 0) {
       const tNow = currentProgress;
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalCompositeOperation = 'source-over';
 
       // Halo sutil en las esquinas superiores de origen
       drawCornerGlow(0, 0, tNow);
