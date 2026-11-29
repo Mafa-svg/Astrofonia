@@ -119,8 +119,7 @@ _Astrofonía permite que cualquier persona, sin formación científica y con o s
 - **Didáctico:** el mapeo es simplificado y guiado, con una narrativa de introducción.
 - **Experimental:** el visitante tiene control total de las correspondencias y escucha los datos sin embellecer.
 
-> **Sugerencia de GIF / imagen aquí:** un GIF corto mostrando el panel de sonificación mientras se cambian los instrumentos por partícula o la escala musical ayudaría a visualizar cómo se configura el mapeo en tiempo real.
-
+![Panel de sonificacion](Image/panel_sonificacion.gif)
 ---
 
 ## Funcionalidades principales
@@ -134,8 +133,7 @@ _Astrofonía permite que cualquier persona, sin formación científica y con o s
 7. **Narrativa de introducción** («la orquesta silenciosa»).
 8. **Diseño accesible:** se puede usar con teclado, con lector de pantalla y con poco texto.
 
-> **Sugerencia de GIF / imagen aquí:** un GIF mostrando la comparación A/B entre dos cascadas (por ejemplo, fotón vs. hierro) en la vista externa sería ideal para ilustrar la comparación lado a lado.
-
+![Comparación entre dos cascadas](Image/comparacion_cascadas.gif)
 ---
 
 ## Estructura del repositorio
