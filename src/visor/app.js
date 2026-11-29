@@ -64,6 +64,7 @@ const hudRestoreBtn        = document.getElementById("hudRestoreBtn");
 const btnPerspectiveSwitch = document.getElementById("btnPerspectiveSwitch");
 const modeBadge            = document.getElementById("modeBadge");
 const energySel            = document.getElementById("energySel");
+const energySelB           = document.getElementById("energySelB");
 const energyTitle          = document.getElementById("energyTitle");
 const chkEm                = document.getElementById("chk_em");
 const chkMu                = document.getElementById("chk_mu");
@@ -132,6 +133,7 @@ const geoCache     = {};
 let crossingsA     = [];
 let crossingsB     = [];
 let selectedEnergy = 100;
+let selectedEnergyB = 100;   // energía de la cascada B (comparación), independiente de la de A
 let activeKey      = "gamma";
 let compareKey     = "none";
 let progress       = 0.0;
@@ -245,6 +247,15 @@ function setPresetView(preset) {
 // ── Helpers de caché y estado UI ──────────────────────────────
 const getDataset  = key => datasetCache[cacheKey(key, selectedEnergy)];
 const getGeoCache = key => geoCache[cacheKey(key, selectedEnergy)];
+// cascada B: su propia energía (los CSV propios se guardan con la energía de A)
+const energyOfB    = () => (compareKey.startsWith("custom_") ? selectedEnergy : selectedEnergyB);
+const getDatasetB  = () => (compareKey === "none" ? undefined : datasetCache[cacheKey(compareKey, energyOfB())]);
+const energyLabel  = e => ENERGY_LABELS[e] || `${e} GeV`;
+function updateEnergyTitle() {
+  const a = energyLabel(selectedEnergy), b = energyLabel(energyOfB());
+  energyTitle.textContent = compareKey !== "none" && b !== a ? `${a} vs ${b}` : a;
+  document.title = `Observatorio 3D de Cascadas · ${energyTitle.textContent}`;
+}
 const getEnabledFamMap = () => ({ em: chkEm.checked, mu: chkMu.checked, hd: chkHd.checked });
 
 function showBanner(html) { statusBanner.innerHTML = html; statusBanner.hidden = false; }
@@ -307,18 +318,21 @@ async function visitStation(stationId) {
   const needReload =
     selectedEnergy !== p.energy ||
     activeKey !== p.primary ||
-    compareKey !== p.compare;
+    compareKey !== p.compare ||
+    (p.compare !== "none" && selectedEnergyB !== p.energy);
 
+  const needReloadB = selectedEnergyB !== p.energy;
   selectedEnergy = p.energy;
   energySel.value = String(p.energy);
-  energyTitle.textContent = ENERGY_LABELS[selectedEnergy] || `${selectedEnergy} GeV`;
-  document.title = `Observatorio 3D de Cascadas · ${energyTitle.textContent}`;
+  selectedEnergyB = p.energy;
+  if (energySelB) energySelB.value = String(p.energy);
 
   activeKey = p.primary;
   primarySel.value = p.primary;
 
   compareKey = p.compare;
   compareSel.value = p.compare;
+  updateEnergyTitle();
 
   scopeSel.value = p.scope;
   applyColorMode(p.colorMode);
@@ -336,7 +350,7 @@ async function visitStation(stationId) {
   chkMu.checked = true;
   chkHd.checked = true;
 
-  if (needReload || !getDataset(activeKey) || (compareKey !== "none" && !getDataset(compareKey))) {
+  if (needReload || needReloadB || !getDataset(activeKey) || (compareKey !== "none" && !getDatasetB())) {
     await loadActiveSelection();
   } else {
     attachAllActiveDatasets();
@@ -378,10 +392,10 @@ function syncVisibility() {
 }
 
 // ── Adjuntar dataset a grupo de cascada ───────────────────────
-function attachDatasetToColumn(key, targetGroup, matSet) {
+function attachDatasetToColumn(key, targetGroup, matSet, energy = selectedEnergy) {
   targetGroup.clear();
-  const ck   = cacheKey(key, selectedEnergy);
-  const geos = getGeoCache(key) || buildGpuGeometriesForDataset(ck, getDataset(key), geoCache);
+  const ck   = cacheKey(key, energy);
+  const geos = geoCache[ck] || buildGpuGeometriesForDataset(ck, datasetCache[ck], geoCache);
   const meshMap = {};
 
   for (const fam of FAMILY_ORDER) {
@@ -412,9 +426,9 @@ function attachDatasetToColumn(key, targetGroup, matSet) {
 function attachAllActiveDatasets() {
   if (!getDataset(activeKey)) return;
   attachDatasetToColumn(activeKey, cascadeGroupA, matSetA);
-  const isComparing = compareKey !== "none" && getDataset(compareKey);
+  const isComparing = compareKey !== "none" && getDatasetB();
   if (isComparing) {
-    attachDatasetToColumn(compareKey, cascadeGroupB, matSetB);
+    attachDatasetToColumn(compareKey, cascadeGroupB, matSetB, energyOfB());
     cascadeGroupB.visible = true;
     colEnvB.group.visible = true;
   } else {
@@ -433,7 +447,7 @@ function updateSpatialUniforms(inDomeBlend = nav.getDomeAlpha()) {
   const dA = getDataset(activeKey);
   if (!dA) return;
   const scope       = scopeSel.value;
-  const isComparing = compareKey !== "none" && getDataset(compareKey);
+  const isComparing = compareKey !== "none" && getDatasetB();
   const compOff     = THREE.MathUtils.lerp(1.55, 0.72, inDomeBlend);
 
   if (!isComparing) {
@@ -445,7 +459,7 @@ function updateSpatialUniforms(inDomeBlend = nav.getDomeAlpha()) {
     matSetA.uniforms.uDelaySpan.value = infoA ? infoA.dtP95 : 1.0;
     updateDelayLegend(infoA ? infoA.mode : "projected", infoA ? infoA.dtP95 : 1.0);
   } else {
-    const dB = getDataset(compareKey);
+    const dB = getDatasetB();
     const bA = scope === "core" ? dA.bounds_core : dA.bounds_full;
     const bB = scope === "core" ? dB.bounds_core : dB.bounds_full;
     const sharedSpanXY = Math.max(1, bA.x[1] - bA.x[0], bA.y[1] - bA.y[0], bB.x[1] - bB.x[0], bB.y[1] - bB.y[0]);
@@ -468,9 +482,9 @@ function updateSpatialUniforms(inDomeBlend = nav.getDomeAlpha()) {
 }
 
 // ── Carga de datos ────────────────────────────────────────────
-function updatePrimaryOptionLabel(key, ds) {
+function updatePrimaryOptionLabel(key, ds, sels = [primarySel, compareSel]) {
   const baseLabel = PRIMARY_MAP[key]?.label || ds.label;
-  for (const sel of [primarySel, compareSel]) {
+  for (const sel of sels) {
     let opt = sel.querySelector(`option[value="${key}"]`);
     if (!opt) {
       opt = document.createElement("option");
@@ -487,12 +501,17 @@ async function loadActiveSelection() {
   setPlaying(false);
   showBanner(`Cargando <code>${c3dUrl(activeKey, energy)}</code>…`);
   try {
-    await fetchDatasetIfNeeded(activeKey, energy, datasetCache, updatePrimaryOptionLabel);
+    const dA = await fetchDatasetIfNeeded(activeKey, energy, datasetCache);
     if (token !== loadToken) return;
+    updatePrimaryOptionLabel(activeKey, dA, [primarySel]);
     if (compareKey !== "none") {
-      await fetchDatasetIfNeeded(compareKey, energy, datasetCache, updatePrimaryOptionLabel);
+      const energyB = energyOfB();
+      if (!compareKey.startsWith("custom_")) showBanner(`Cargando <code>${c3dUrl(compareKey, energyB)}</code>…`);
+      const dB = await fetchDatasetIfNeeded(compareKey, energyB, datasetCache);
       if (token !== loadToken) return;
+      updatePrimaryOptionLabel(compareKey, dB, [compareSel]);
     }
+    updateEnergyTitle();
     hideBanner();
     attachAllActiveDatasets();
     restartAnim();
@@ -502,7 +521,7 @@ async function loadActiveSelection() {
       for (const bgKey of ["proton", "hierro", "gamma"]) {
         if (token !== loadToken) return;
         try {
-          await fetchDatasetIfNeeded(bgKey, energy, datasetCache, updatePrimaryOptionLabel);
+          await fetchDatasetIfNeeded(bgKey, energy, datasetCache);
           if (token !== loadToken) return;
           const ck = cacheKey(bgKey, energy);
           if (!geoCache[ck]) buildGpuGeometriesForDataset(ck, datasetCache[ck], geoCache);
@@ -585,8 +604,8 @@ function updateFrameAndHud(clipRadius) {
   const dA = getDataset(activeKey);
   if (!dA) return { dispA: 0, tSpanA: 1, dispB: 0, tSpanB: 1 };
   const scope       = scopeSel.value;
-  const isComparing = compareKey !== "none" && getDataset(compareKey);
-  const dB          = isComparing ? getDataset(compareKey) : null;
+  const isComparing = compareKey !== "none" && getDatasetB();
+  const dB          = isComparing ? getDatasetB() : null;
   const enabledFams = getEnabledFamMap();
 
   // Dentro del domo jamás se rebobina: solo avance continuo (el frente vivo sigue siendo visual)
@@ -657,23 +676,32 @@ btnSide.onclick     = () => setPresetView("side");
 primarySel.onchange = () => { activeKey = primarySel.value; loadActiveSelection(); };
 energySel.onchange  = () => {
   selectedEnergy = Number(energySel.value);
-  energyTitle.textContent = ENERGY_LABELS[selectedEnergy] || `${selectedEnergy} GeV`;
-  document.title = `Observatorio 3D de Cascadas · ${energyTitle.textContent}`;
+  updateEnergyTitle();
   if (activeKey.startsWith("custom_") && !getDataset(activeKey)) {
     activeKey = "gamma";
     primarySel.value = "gamma";
   }
-  if (compareKey.startsWith("custom_") && !getDataset(compareKey)) {
+  if (compareKey.startsWith("custom_") && !getDatasetB()) {
     compareKey = "none";
     compareSel.value = "none";
   }
   for (const p of PRIMARIES) {
-    for (const sel of [primarySel, compareSel]) {
+    for (const sel of [primarySel]) {
       const opt = sel.querySelector(`option[value="${p.key}"]`);
       if (opt) opt.textContent = p.label;
     }
   }
   loadActiveSelection();
+};
+// energía de la cascada B, independiente de la de A
+if (energySelB) energySelB.onchange = () => {
+  selectedEnergyB = Number(energySelB.value);
+  for (const p of PRIMARIES) {
+    const opt = compareSel.querySelector(`option[value="${p.key}"]`);
+    if (opt) opt.textContent = p.label;
+  }
+  updateEnergyTitle();
+  if (compareKey !== "none") loadActiveSelection();
 };
 compareSel.onchange = () => {
   const wasComparing = compareKey !== "none";
@@ -681,6 +709,7 @@ compareSel.onchange = () => {
   if ((compareKey !== "none") !== wasComparing && nav.getMode() === "orbit") {
     setPresetView("3d");
   }
+  updateEnergyTitle();
   if (compareKey !== "none") loadActiveSelection();
   else { attachAllActiveDatasets(); restartAnim(); }
 };
@@ -834,7 +863,7 @@ function tick(ts) {
 
   if (nav.getMode() === "orbit" && !nav.isTransitioning() && chkFollow.checked && dA) {
     const scope = scopeSel.value;
-    const dB    = compareKey !== "none" && getDataset(compareKey) ? getDataset(compareKey) : null;
+    const dB    = getDatasetB() || null;
     const { tA, tRevA, isReversing, tSpanA } = getCompareTimes(progress, useReverseCycle(), dA, dB, scope);
     const wf = computeWavefrontWorld(dA, isReversing ? tRevA : tA, scope, tSpanA * 0.025, matSetA, getEnabledFamMap(), isReversing).world;
     if (!hasFollowPos) { followSmoothed.copy(wf); hasFollowPos = true; }
