@@ -1435,3 +1435,21 @@ main,
     color: var(--ink);
     font-weight: 500;
 }
+
+
+/* Logo Astrofonia en Navbar, Footer y Hero */
+.brand-logo-img {
+    height: 36px;
+    width: auto;
+    display: block;
+    object-fit: contain;
+}
+
+.hero-logo-img {
+    width: 100%;
+    max-width: 540px;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    filter: drop-shadow(0 12px 32px rgba(0, 0, 0, 0.45));
+}
