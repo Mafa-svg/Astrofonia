@@ -40,7 +40,7 @@ Respondemos al reto 07 de la hackathon CoAfina, **«El universo suena»**, propu
 
 > **Nota importante:** los datos son simulaciones (CORSIKA), no mediciones de un detector real.
 
-**Video:** _[enlace pendiente]_ · **Demo:** _[enlace pendiente]_ · **Propuesta de valor:** _[enlace pendiente]_
+**Video:** _[enlace pendiente]_ · **Demo:** [Abrir demo interactiva](https://wissbegierde.github.io/Hackathon/) · **Propuesta de valor:** _[enlace pendiente]_
 
 ---
 
@@ -79,13 +79,14 @@ Respondemos al reto 07 de la hackathon CoAfina, **«El universo suena»**, propu
 - El **63 %** aprende mejor escuchando y el **76 %** con imágenes. El **52 %** va acompañado a las actividades científicas.
 - El **19 %** reporta alguna condición visual.
 
+**Resultados encuentas:** [Abrir resultados](https://docs.google.com/spreadsheets/d/1QK6SS_WZ9mg_hj7nvtcRWoIePmBciTsBktQxXzTUwzs/edit?gid=1626114253#gid=1626114253)
 ---
 
 ## Propuesta de valor
 
 _Astrofonía permite que cualquier persona, sin formación científica y con o sin visión, **escuche y compare** cascadas de rayos cósmicos simuladas y entienda **qué dato produce cada sonido**._
 
-**Lo que nos diferencia de otras sonificaciones (Cosmophone, entre otras):**
+**Lo que nos diferencia de otras sonificaciones:**
 
 1. **Mapeo explícito:** siempre se muestra qué variable física produce qué sonido, con sus unidades (por ejemplo, energía en GeV controla el volumen).
 2. **La música no oculta los datos:** el modo Experimental reproduce los datos sin embellecerlos.
@@ -100,7 +101,6 @@ _Astrofonía permite que cualquier persona, sin formación científica y con o s
 1. **Traducir** las variables de cascadas simuladas (energía, tipo de partícula, tiempo, posición x/y/z) en parámetros sonoros (volumen, tono, duración, timbre, paneo) con un mapeo físicamente coherente.
 2. **Integrar** la sonificación con el visor 3D de cascadas, de modo que se pueda ver y oír al mismo tiempo.
 3. **Permitir** que el visitante compare eventos y modifique las correspondencias entre datos y sonido.
-4. **Evaluar** con público no experto si la experiencia ayuda a comprender el fenómeno.
 
 ---
 
@@ -132,7 +132,7 @@ _Astrofonía permite que cualquier persona, sin formación científica y con o s
 5. **Panel de mapeo editable**, que muestra la variable, las unidades y el rango.
 6. **Leyenda de datos y unidades** junto a cada sonido.
 7. **Narrativa de introducción** («la orquesta silenciosa»).
-8. **Diseño accesible:** se puede usar con teclado, con lector de pantalla y con poco texto.
+8. **Diseño accesible:** se puede usar con teclado y con poco texto.
 
 ![Comparación entre dos cascadas](Image/comparacion_cascadas.gif)
 
