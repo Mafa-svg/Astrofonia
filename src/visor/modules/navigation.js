@@ -24,16 +24,22 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
   const playerVel = new THREE.Vector3();
   const desiredVel = new THREE.Vector3();
   let baseYaw = 0.0;
+  let basePitch = 0.45;
   let pointerYawOff = 0.0;
-  let pointerPitch = 0.62;
+  let pointerPitchOff = 0.0;
   let currentYaw = 0.0;
-  let currentPitch = 0.62;
+  let currentPitch = 0.45;
   let walkPhase = 0.0;
+
+  let curNx = 0.0;
+  let curNy = 0.0;
+  let anchorNx = 0.0;
+  let anchorNy = 0.0;
 
   let isDraggingLook = false;
   let lastDragX = 0;
   let lastDragY = 0;
-  let dragPitchOff = 0.0;
+  let dragMoved = false;
 
   let transition = null;
 
@@ -72,33 +78,48 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
   wrapEl.addEventListener("pointermove", e => {
     if (mode !== "dome") return;
     const rect = wrapEl.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-    const ny = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
-
-    // Rango vertical amplio: del cenit (+1.48 rad) al pozo subterráneo (-1.38 rad)
-    pointerPitch = THREE.MathUtils.clamp(-ny * 1.35 + 0.25, -1.38, 1.48);
-    pointerYawOff = THREE.MathUtils.clamp(-nx * 1.05, -1.15, 1.15);
+    curNx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    curNy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
 
     if (isDraggingLook) {
       const dx = e.clientX - lastDragX;
       const dy = e.clientY - lastDragY;
       lastDragX = e.clientX;
       lastDragY = e.clientY;
+      if (Math.hypot(dx, dy) > 1.5) dragMoved = true;
       baseYaw -= dx * 0.0055;
-      dragPitchOff = THREE.MathUtils.clamp(dragPitchOff - dy * 0.0040, -0.75, 0.75);
-      if (onManualMove) onManualMove();
+      basePitch = THREE.MathUtils.clamp(basePitch - dy * 0.0045, -1.35, 1.45);
+      anchorNx = curNx;
+      anchorNy = curNy;
+      pointerYawOff = 0.0;
+      pointerPitchOff = 0.0;
+      if (dragMoved && onManualMove) onManualMove();
+      return;
     }
+
+    if (transition?.type === "headTurn") return;
+
+    // Movimiento suave relativo al punto donde quedó el cursor al enfocar o soltar arrastre
+    pointerYawOff = THREE.MathUtils.clamp(-(curNx - anchorNx) * 0.90, -1.10, 1.10);
+    pointerPitchOff = THREE.MathUtils.clamp(-(curNy - anchorNy) * 1.05, -1.25, 1.35);
   });
 
   wrapEl.addEventListener("pointerdown", e => {
     if (mode !== "dome") return;
     if (e.target.closest("#topbar, #storyDock, #bottombar, #profilePanel, #legendsWrap, .spatial-card, #welcomeOverlay")) return;
     isDraggingLook = true;
+    dragMoved = false;
     lastDragX = e.clientX;
     lastDragY = e.clientY;
   });
 
-  window.addEventListener("pointerup", () => { isDraggingLook = false; });
+  window.addEventListener("pointerup", () => {
+    if (isDraggingLook) {
+      isDraggingLook = false;
+      anchorNx = curNx;
+      anchorNy = curNy;
+    }
+  });
 
   controls.addEventListener("start", () => {
     if (mode === "orbit") transition = null;
@@ -106,13 +127,8 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
 
   function applyFirstPersonPose(dt = 0.016) {
     const damp = 1.0 - Math.exp(-9.5 * dt);
-    // Al soltar el arrastre, el desfase vertical vuelve suavemente a cero (no queda "pegado")
-    if (!isDraggingLook && dragPitchOff !== 0.0) {
-      dragPitchOff *= Math.exp(-1.1 * dt);
-      if (Math.abs(dragPitchOff) < 1e-3) dragPitchOff = 0.0;
-    }
     const targetYaw = baseYaw + pointerYawOff;
-    const targetPitch = THREE.MathUtils.clamp(pointerPitch + dragPitchOff, -1.38, 1.50);
+    const targetPitch = THREE.MathUtils.clamp(basePitch + pointerPitchOff, -1.38, 1.48);
 
     currentYaw += (targetYaw - currentYaw) * damp;
     currentPitch += (targetPitch - currentPitch) * damp;
@@ -133,15 +149,21 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
     const dy = worldPoint.y - playerPos.y;
     const dz = worldPoint.z - playerPos.z;
     const horiz = Math.max(1e-4, Math.hypot(dx, dz));
-    const desiredYaw = Math.atan2(-dx, -dz) - pointerYawOff;
-    const desiredPitch = THREE.MathUtils.clamp(Math.atan2(dy, horiz), -1.35, 1.48);
+    const desiredYaw = Math.atan2(-dx, -dz);
+    const desiredPitch = THREE.MathUtils.clamp(Math.atan2(dy, horiz), -1.35, 1.45);
+
+    // Anclar el cursor actual para que al mover el ratón después no haya salto vertical
+    anchorNx = curNx;
+    anchorNy = curNy;
 
     transition = {
       type: "headTurn",
       startYaw: baseYaw,
       endYaw: desiredYaw,
-      startPitch: pointerPitch + dragPitchOff,
+      startPitch: basePitch,
       endPitch: desiredPitch,
+      startOffYaw: pointerYawOff,
+      startOffPitch: pointerPitchOff,
       startAlpha: domeAlpha,
       endAlpha: 1.0,
       startTs: performance.now(),
@@ -172,11 +194,13 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
       if (prevMode === "orbit") {
         playerPos.set(0.0, PLAYER_EYE_Y, 0.92);
         baseYaw = 0.0;
+        basePitch = 0.45;
         pointerYawOff = 0.0;
-        dragPitchOff = 0.0;
-        pointerPitch = 0.62;
+        pointerPitchOff = 0.0;
+        anchorNx = curNx;
+        anchorNy = curNy;
         currentYaw = 0.0;
-        currentPitch = 0.62;
+        currentPitch = 0.45;
       }
       toPos = playerPos.clone();
       euler.set(currentPitch, currentYaw, 0, "YXZ");
@@ -242,8 +266,9 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
 
       if (transition.type === "headTurn") {
         baseYaw = THREE.MathUtils.lerp(transition.startYaw, transition.endYaw, ease);
-        dragPitchOff = 0.0;
-        pointerPitch = THREE.MathUtils.lerp(transition.startPitch, transition.endPitch, ease);
+        basePitch = THREE.MathUtils.lerp(transition.startPitch, transition.endPitch, ease);
+        pointerYawOff = THREE.MathUtils.lerp(transition.startOffYaw, 0.0, ease);
+        pointerPitchOff = THREE.MathUtils.lerp(transition.startOffPitch, 0.0, ease);
         applyFirstPersonPose(dt);
       } else {
         camera.position.lerpVectors(transition.fromPos, transition.toPos, ease);

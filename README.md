@@ -121,7 +121,8 @@ Built for the **CoAfina Hackathon** on astroparticle sonification.
 
 ### Live Demo
 
-**https://wissbegierde.github.io/Hackathon/visor/**
+* **Experiencia completa (Astrofonía + Sonificación + Visor 3D):** https://wissbegierde.github.io/Hackathon/
+* **Visor 3D directo (pantalla completa):** https://wissbegierde.github.io/Hackathon/visor/
 
 ### Two viewing modes
 

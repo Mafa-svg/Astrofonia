@@ -137,14 +137,18 @@ export function createSpatialCardsController(layerEl, svgEl, callbacks) {
       const dist = toAnchor.length();
       toAnchor.normalize();
       const align = camDir.dot(toAnchor); // 1 = mirando directo al punto
-      const prox = Math.max(0, 1.0 - dist / 2.9);
-      const score = align * (0.55 + 0.65 * prox);
+      const prox = Math.max(0, 1.0 - dist / 3.4);
+      const score = align * (0.68 + 0.45 * prox);
 
       entry.score = score;
       if (score > bestGazeScore) {
         bestGazeScore = score;
         bestGazeId = id;
       }
+    }
+
+    if (!expandedId && bestGazeScore > 0.78 && bestGazeId !== dismissedStationId) {
+      expandedId = bestGazeId;
     }
 
     if (!expandedId && bestGazeScore > 0.80 && bestGazeId !== dismissedStationId) {
