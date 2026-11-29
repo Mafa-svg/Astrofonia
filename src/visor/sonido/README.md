@@ -22,7 +22,7 @@ Luego: entrar al visor, **♪ Sonido → Activar sonido** y **Reproducir**.
 
 | Lee del visor | Para qué |
 |---|---|
-| `#primarySel`, `#compareSel`, `#energySel`, `#scopeSel` | qué cascadas (A y B «vs») y qué ventana de tiempo |
+| `#primarySel`, `#compareSel`, `#energySel`, `#energySelB`, `#scopeSel` | qué cascadas (A y B «vs»), con qué energía cada una (si el visor trae `#energySelB`; si no, B usa la de A) y qué ventana de tiempo |
 | `#timeline`, `#btnPlay`, `#speedSel` | el reloj: progreso, Reproducir/Pausar y «Vel» |
 | `body.in-dome`, `#chkLiveFront` | dentro del domo la cascada cae a 0.75× y no rebobina |
 | `#chk_em`, `#chk_mu`, `#chk_hd` | las familias ocultas tampoco suenan |

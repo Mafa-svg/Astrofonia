@@ -1,7 +1,7 @@
 /* Conecta la sonificación al visor 3D SIN modificar ningún archivo del visor.
  *
  * Corre dentro de la página del visor (src/visor/index.html) y solo LEE lo que el visor muestra:
- *   - qué cascadas están elegidas: #primarySel (A), #compareSel (B «vs»), #energySel, #scopeSel
+ *   - qué cascadas están elegidas: #primarySel (A), #compareSel (B «vs»), #energySel, #energySelB (si existe), #scopeSel
  *   - el reloj: la barra #timeline (0…1000), el botón #btnPlay («Pausar» = reproduciendo), #speedSel (Vel)
  *   - el modo: <body class="in-dome"> (dentro del domo el visor anda a 0.75× y no rebobina), #chkLiveFront
  *   - las familias visibles: #chk_em, #chk_mu, #chk_hd
@@ -18,7 +18,7 @@
 import { SonificacionVisor, particulasDe } from "./sonificacion.js";
 import { fetchDatasetIfNeeded } from "../modules/loader.js";
 import { getCompareTimes } from "../modules/simulation.js";
-import { cacheKey, BASE_DURATION_SEC } from "../modules/config.js";
+import { cacheKey, BASE_DURATION_SEC, ENERGY_LABELS } from "../modules/config.js";
 import { aplicarAjustesVisor } from "./ajustes-visor.js";
 
 // si el visor ya trae el panel por otra vía (p. ej. las líneas antiguas en app.js), no se duplica
@@ -39,7 +39,7 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
 
   const $ = id => document.getElementById(id);
   const ui = {
-    primary: $("primarySel"), compare: $("compareSel"), energy: $("energySel"), scope: $("scopeSel"),
+    primary: $("primarySel"), compare: $("compareSel"), energy: $("energySel"), energyB: $("energySelB"), scope: $("scopeSel"),
     timeline: $("timeline"), play: $("btnPlay"), speed: $("speedSel"), live: $("chkLiveFront"),
     em: $("chk_em"), mu: $("chk_mu"), hd: $("chk_hd"), color: $("colorModeSel"),
   };
@@ -58,7 +58,7 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
     const quiere = sonido.cfg.activo || (sonido.raiz && !sonido.raiz.hidden);   // sonido activo o panel abierto
     if (!pedidas[ck] && quiere) {                          // no se carga mientras nadie la necesita
       pedidas[ck] = fetchDatasetIfNeeded(clave, energia, {})
-        .then(d => { listas[ck] = { t_full: d.t_full, t_core: d.t_core, label: d.label, __sonido: particulasDe(d) }; })
+        .then(d => { listas[ck] = { t_full: d.t_full, t_core: d.t_core, label: `${d.label} ${ENERGY_LABELS[energia] || energia + " GeV"}`, __sonido: particulasDe(d) }; })
         .catch(e => { console.error("[sonido]", e); delete pedidas[ck]; });
     }
     return null;
@@ -78,8 +78,10 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
 
     if (ui.color) sonido.colores(ui.color.value);
     const energia = Number(ui.energy?.value) || 1000;
+    // la cascada B tiene su propia energía si el visor trae #energySelB; si no, comparte la de A
+    const energiaB = ui.energyB ? Number(ui.energyB.value) || energia : energia;
     const dA = cascada(ui.primary?.value, energia);
-    const dB = cascada(ui.compare?.value, energia);
+    const dB = cascada(ui.compare?.value, energiaB);
     if (!dA) { sonido.actualizar({ dA: null, tA: 0, reproduciendo: false }); return; }
 
     const enDomo = document.body.classList.contains("in-dome");
