@@ -1,0 +1,178 @@
+{
+  "_license": "Samples de la carpeta SAMPLES (colección de audio de Tone.js): OLPC Berklee Sound Library y Salamander Grand Piano, CC BY 3.0.",
+  "_format": "mp3 mono 44.1 kHz, normalizado a -20 LUFS; altura de las muestras sueltas estimada por autocorrelación",
+  "particles": {
+    "gamma": {
+      "instrument": "Copas de vidrio",
+      "why": "Fotones: brillo limpio y cristalino.",
+      "baseUrl": "samples/gamma/",
+      "type": "sampler",
+      "urls": {
+        "B5": "B5.mp3"
+      },
+      "registro": [
+        71,
+        95
+      ],
+      "fuente": [
+        "berklee/glass_tone2.mp3"
+      ],
+      "licencia": "CC BY 3.0",
+      "enLista": false
+    },
+    "electron": {
+      "instrument": "Kalimba",
+      "why": "Electrones: pulsado cálido y corto.",
+      "baseUrl": "samples/electron/",
+      "type": "sampler",
+      "urls": {
+        "C4": "C4.mp3",
+        "C#4": "Cs4.mp3",
+        "D#4": "Ds4.mp3",
+        "F#4": "Fs4.mp3",
+        "G4": "G4.mp3",
+        "A4": "A4.mp3"
+      },
+      "registro": [
+        55,
+        81
+      ],
+      "fuente": [
+        "berklee/kalimba2.mp3",
+        "berklee/Kalimba_3.mp3",
+        "berklee/kalimba3.mp3",
+        "berklee/kalimba4.mp3",
+        "berklee/Kalimba_1.mp3",
+        "berklee/Kalimba_2.mp3"
+      ],
+      "licencia": "CC BY 3.0",
+      "enLista": false
+    },
+    "positron": {
+      "instrument": "Caja de música",
+      "why": "Positrones: pariente de la kalimba, más agudo y metálico.",
+      "baseUrl": "samples/positron/",
+      "type": "sampler",
+      "urls": {
+        "D6": "D6.mp3"
+      },
+      "registro": [
+        74,
+        98
+      ],
+      "fuente": [
+        "berklee/music_box_tone_3.mp3"
+      ],
+      "licencia": "CC BY 3.0",
+      "enLista": false
+    },
+    "muon": {
+      "instrument": "Sintetizador largo",
+      "why": "Muones: atraviesan la atmósfera; sonido sostenido que deja oír la duración.",
+      "baseUrl": "samples/muon/",
+      "type": "sampler",
+      "urls": {
+        "F#1": "Fs1.mp3",
+        "A1": "A1.mp3",
+        "C2": "C2.mp3",
+        "C3": "C3.mp3",
+        "C4": "C4.mp3"
+      },
+      "registro": [
+        30,
+        60
+      ],
+      "fuente": [
+        "berklee/Longsynth2.mp3",
+        "berklee/Longsynth3.mp3",
+        "berklee/Longsynth4.mp3",
+        "berklee/Longsynth5.mp3",
+        "berklee/Longsynth6.mp3"
+      ],
+      "licencia": "CC BY 3.0",
+      "enLista": false
+    },
+    "hadron": {
+      "instrument": "Barril percutido",
+      "why": "Hadrones: golpes graves y pesados, el esqueleto de la cascada.",
+      "baseUrl": "samples/hadron/",
+      "type": "players",
+      "files": [
+        {
+          "file": "hadron_1.mp3",
+          "approxNote": "G#1",
+          "approxHz": 52.0
+        },
+        {
+          "file": "hadron_2.mp3",
+          "approxNote": "F#2",
+          "approxHz": 93.4
+        },
+        {
+          "file": "hadron_3.mp3",
+          "approxNote": "C#3",
+          "approxHz": 138.7
+        },
+        {
+          "file": "hadron_4.mp3",
+          "approxNote": "C#3",
+          "approxHz": 140.4
+        },
+        {
+          "file": "hadron_5.mp3",
+          "approxNote": "E3",
+          "approxHz": 164.6
+        }
+      ],
+      "fuente": "berklee/barel_strike1-5.mp3",
+      "licencia": "CC BY 3.0",
+      "enLista": false
+    },
+    "em": {
+      "instrument": "Piano de cola (Salamander)",
+      "why": "La componente electromagnética es la mayor parte de la cascada: el instrumento con más registro y matices.",
+      "baseUrl": "samples/em/",
+      "type": "sampler",
+      "urls": {
+        "A0": "A0.mp3",
+        "C1": "C1.mp3",
+        "D#1": "Ds1.mp3",
+        "F#1": "Fs1.mp3",
+        "A1": "A1.mp3",
+        "C2": "C2.mp3",
+        "D#2": "Ds2.mp3",
+        "F#2": "Fs2.mp3",
+        "A2": "A2.mp3",
+        "C3": "C3.mp3",
+        "D#3": "Ds3.mp3",
+        "F#3": "Fs3.mp3",
+        "A3": "A3.mp3",
+        "C4": "C4.mp3",
+        "D#4": "Ds4.mp3",
+        "F#4": "Fs4.mp3",
+        "A4": "A4.mp3",
+        "C5": "C5.mp3",
+        "D#5": "Ds5.mp3",
+        "F#5": "Fs5.mp3",
+        "A5": "A5.mp3",
+        "C6": "C6.mp3",
+        "D#6": "Ds6.mp3",
+        "F#6": "Fs6.mp3",
+        "A6": "A6.mp3",
+        "C7": "C7.mp3",
+        "D#7": "Ds7.mp3",
+        "F#7": "Fs7.mp3",
+        "A7": "A7.mp3",
+        "C8": "C8.mp3"
+      },
+      "registro": [
+        36,
+        96
+      ],
+      "fuente": "salamander/*.mp3",
+      "licencia": "CC BY 3.0 — Alexander Holm",
+      "enLista": false,
+      "categoria": "Teclados"
+    }
+  }
+}
