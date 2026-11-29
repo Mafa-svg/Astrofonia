@@ -53,8 +53,6 @@ Respondemos al reto 07 de la hackathon CoAfina, **«El universo suena»**, propu
 
 ### [Explorar experiencia interactiva completa ↗](https://wissbegierde.github.io/Hackathon/)
 
-### [Leer documento de Propuesta de Valor ↗](https://docs.google.com/document/d/1y8uajk7G3IuaALuDx3nFPblZpkDmVfZV5AD-7dIIoJc/view)
-
 ---
 
 
