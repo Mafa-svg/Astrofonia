@@ -1,187 +1,214 @@
-# Hackathon CoAfina · Observatorio 3D de Cascadas de Rayos Cósmicos
+# Astrofonía
 
-> **Español** | [English below](#english)
+## Escuchar la orquesta silenciosa del universo: sonificación interactiva de cascadas de rayos cósmicos
+
+![Astrofonía - Sonido y Astropartículas](Image/image_b94079.png)
+
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![Licencia](https://img.shields.io/badge/Licencia-CC%20BY%204.0-lightgrey)
+![Reto](https://img.shields.io/badge/CoAfina-Reto%2007%20·%20El%20universo%20suena-purple)
+[![Hecho en Colombia](https://img.shields.io/badge/Hecho%20en-Colombia-yellow)](https://github.com/Mafa-svg/Astrofonia)
 
 ---
 
-## Español
+## Tabla de contenidos
 
-Visualizador 3D interactivo de **cascadas atmosféricas de rayos cósmicos** simuladas con CORSIKA 7.8010.  
-Desarrollado para el **Hackathon CoAfina** de sonificación de astropartículas.
+- [Descripción del proyecto](#descripción-del-proyecto)
+- [Galería visual](#galería-visual)
+- [El problema](#el-problema)
+- [Propuesta de valor](#propuesta-de-valor)
+- [Objetivos](#objetivos)
+- [Mapeo de sonificación](#mapeo-de-sonificación)
+- [Funcionalidades principales](#funcionalidades-principales)
+- [Estructura del repositorio](#estructura-del-repositorio)
+- [Metodología](#metodología)
+- [Equipo](#equipo)
+- [Requisitos e instalación](#requisitos-e-instalación)
+- [Fuentes principales](#fuentes-principales)
+- [Licencia](#licencia)
+- [Cita recomendada](#cita-recomendada)
 
-### Demo en vivo
+---
 
-**https://wissbegierde.github.io/Hackathon/visor/**
+## Descripción del proyecto
 
-### Dos modos de visualización
+Astrofonía es una experiencia interactiva que convierte cascadas de partículas en sonido. Cuando un rayo cósmico choca con la atmósfera, genera millones de partículas secundarias. Esas cascadas son invisibles para nosotros. Astrofonía las hace audibles: cada tipo de partícula es un instrumento y cada magnitud física (energía, altura, tiempo, posición) controla una propiedad del sonido.
 
-| Modo | Descripción |
+El visitante puede escuchar dos cascadas y compararlas: una a la izquierda y otra a la derecha. También puede cambiar las correspondencias entre datos y sonido sin perder de vista **los datos y sus unidades**.
+
+Respondemos al reto 07 de la hackathon CoAfina, **«El universo suena»**, propuesto por el **GIRG (Grupo de Investigación en Relatividad y Gravitación, UIS)** y el **Planetario Halley**.
+
+> **Nota importante:** los datos son simulaciones (CORSIKA), no mediciones de un detector real.
+
+**Video:** _[enlace pendiente]_ · **Demo:** _[enlace pendiente]_ · **Propuesta de valor:** _[enlace pendiente]_
+
+---
+
+## Galería visual
+
+### Evolución 3D de la cascada atmosférica
+
+![Evolución 3D de la cascada atmosférica](Image/Cascada.gif)
+
+*Desarrollo temporal de la cascada atmosférica en el visor 3D, sincronizado cuadro a cuadro con el motor de sonificación.*
+
+### Exploración dentro del domo y estaciones narrativas
+
+![Exploración dentro del domo - Estación 01 El Escudo y el Impacto](Image/domo.gif)
+
+*Vista en primera persona dentro de la cúpula protectora: recorrido por las estaciones narrativas, trazas de partículas e impactos sobre el domo.*
+
+---
+
+## El problema
+
+> **Poco conocimiento de la investigación científica local.**
+> Causa directa: no hay experiencias interactivas que acerquen la ciencia al público.
+
+| Causas | Efectos |
 |---|---|
-| **Dentro del Domo · 1ª Persona** | Caminas bajo un domo geodésico protector mientras las cascadas chocan contra la cúpula y generan ondas de impacto. Cinco estaciones narrativas aparecen como texto flotante al acercarte o mirarlas. La animación solo avanza hacia adelante. |
-| **Vista 3D Externa · Modo Científico** | Cámara orbital con la columna de la cascada, piso detector con mapa de retardos Δt, regla de altitud, perfil longitudinal 2D y comparación A vs B. Con **Frente vivo** activo, el ciclo incluye una fase de reversa. |
+| **Datos:** partículas invisibles, escalas difíciles de imaginar, miles de datos simulados | Incomprensión e infravaloración de la ciencia |
+| **Personas:** usuarios inexpertos, baja visión o ceguera, barrera del lenguaje técnico | Miedo a lo complejo, desconexión de los conceptos |
+| **Contexto:** recursos limitados | Pocos montajes de la investigación local, exclusión |
 
-Las cinco estaciones: **01** El Escudo y el Impacto · **02** Lluvia de 3 Familias · **03** El Suelo y el Subsuelo · **04** Duelo: Fotón vs Hierro · **05** Laboratorio Abierto.
+### Lo que encontramos (encuesta a personas no expertas, N = 75)
 
-### Controles
+- El **81 %** no podría explicar qué es un rayo cósmico.
+- El **69 %** no conocía los grupos de investigación locales. Solo el **29 %** ha visitado el Planetario Halley.
+- El **63 %** pierde el interés ante demasiado texto, y el **57 %** ante el lenguaje técnico.
+- El **63 %** aprende mejor escuchando y el **76 %** con imágenes. El **52 %** va acompañado a las actividades científicas.
+- El **19 %** reporta alguna condición visual.
 
-| Tecla / acción | Efecto |
-|---|---|
-| `W A S D` / flechas | Caminar dentro del domo (`Shift` para correr) |
-| Mover el puntero / arrastrar | Mirar alrededor en el domo |
-| `Espacio` | Reproducir / pausar |
-| `R` | Reiniciar la animación |
-| `V` | Activar / desactivar Frente vivo |
-| `F` / `O` | Seguir el frente / órbita automática (solo vista 3D) |
-| `H` | Ocultar / mostrar el HUD |
-| `M` | Entrar / salir del domo |
-| `1`–`5` | Estaciones (domo) o vistas 3D / planta / perfil (vista externa) |
+---
 
-### Datos disponibles
+## Propuesta de valor
 
-- **7 primarias:** fotón, protón, helio, carbono, oxígeno, silicio, hierro.
-- **5 energías:** 100 GeV, 300 GeV, 1 TeV, 3 TeV, 10 TeV.
-- **3 familias de partículas:** electromagnética (EM), muones (μ) y hadrones (hd).
+_Astrofonía permite que cualquier persona, sin formación científica y con o sin visión, **escuche y compare** cascadas de rayos cósmicos simuladas en Bucaramanga, y entienda **qué dato produce cada sonido**._
 
-### Estructura del proyecto
+**Lo que nos diferencia de otras sonificaciones (Cosmophone, entre otras):**
 
-```
-Hackathon/
-├── .github/workflows/
-│   └── deploy-pages.yml      # CI/CD — deploy automático de src/ a GitHub Pages
+1. **Mapeo explícito:** siempre se muestra qué variable física produce qué sonido, con sus unidades (por ejemplo, energía en GeV controla el volumen).
+2. **La música no oculta los datos:** el modo Experimental reproduce los datos sin embellecerlos.
+3. **Comparación A/B en estéreo** entre dos cascadas.
+4. **Accesible desde el sonido**, no solo desde la imagen.
+5. **Ciencia local:** datos del GIRG y divulgación del Halley.
+
+---
+
+## Objetivos
+
+1. **Traducir** las variables de cascadas simuladas (energía, tipo de partícula, tiempo, posición x/y/z) en parámetros sonoros (volumen, tono, duración, timbre, paneo) con un mapeo físicamente coherente.
+2. **Integrar** la sonificación con el visor 3D de cascadas, de modo que se pueda ver y oír al mismo tiempo.
+3. **Permitir** que el visitante compare eventos y modifique las correspondencias entre datos y sonido.
+4. **Evaluar** con público no experto si la experiencia ayuda a comprender el fenómeno.
+
+---
+
+## Mapeo de sonificación
+
+| Dato físico | Propiedad sonora | Detalle |
+|---|---|---|
+| Tipo de partícula | Timbre (instrumento) | γ piano · e⁻ saxofón · e⁺ violín · μ contrabajo · hadrones corno |
+| Energía (GeV) | Volumen | Escala log₁₀ con exponente 1.3; se puede invertir |
+| Altura Z | Tono | Cuantizado a una escala musical seleccionable |
+| Energía / tiempo | Duración | 0.06 s – 2.5 s |
+| Cascada A / B | Paneo | A a la izquierda, B a la derecha |
+| Tiempo de llegada | Ritmo | Unas 14 notas por segundo por tipo de partícula |
+
+**Modos:**
+- **Didáctico:** el mapeo es simplificado y guiado, con una narrativa de introducción.
+- **Experimental:** el visitante tiene control total de las correspondencias y escucha los datos sin embellecer.
+
+> **Sugerencia de GIF / imagen aquí:** un GIF corto mostrando el panel de sonificación mientras se cambian los instrumentos por partícula o la escala musical ayudaría a visualizar cómo se configura el mapeo en tiempo real.
+
+---
+
+## Funcionalidades principales
+
+1. **Visor 3D de cascadas** (desarrollado por [Wissbegierde](https://github.com/Wissbegierde/Hackathon)).
+2. **Sonificación por tipo de partícula**, con instrumentos diferenciables.
+3. **Comparación A/B en estéreo** de dos cascadas.
+4. **Interruptor Didáctico / Experimental**, siempre visible.
+5. **Panel de mapeo editable**, que muestra la variable, las unidades y el rango.
+6. **Leyenda de datos y unidades** junto a cada sonido.
+7. **Narrativa de introducción** («la orquesta silenciosa»).
+8. **Diseño accesible:** se puede usar con teclado, con lector de pantalla y con poco texto.
+
+> **Sugerencia de GIF / imagen aquí:** un GIF mostrando la comparación A/B entre dos cascadas (por ejemplo, fotón vs. hierro) en la vista externa sería ideal para ilustrar la comparación lado a lado.
+
+---
+
+## Estructura del repositorio
+
+```text
+Astrofonia/
+├── Image/                  # Logo, capturas y GIFs del proyecto
+├── Cascadas_FULL/          # Muestras completas de cascadas simuladas (CORSIKA)
 ├── src/
-│   ├── visor/                # Aplicación web 3D (ES Modules + Three.js r163)
-│   │   ├── index.html
-│   │   ├── styles.css
-│   │   ├── app.js            # Orquestador principal, loop WebGL y barra de reproducción
-│   │   ├── modules/          # Módulos ES desacoplados
-│   │   │   ├── config.js     # Constantes físicas, primarias, energías y URLs
-│   │   │   ├── utils.js      # Funciones matemáticas y formateo
-│   │   │   ├── parser.js     # Decodificador binario .c3d y parser CSV
-│   │   │   ├── loader.js     # Descarga asíncrona y caché de datasets
-│   │   │   ├── shaders.js    # Funciones GLSL de paletas (energía, familia, especie, Δt)
-│   │   │   ├── materials.js  # ShaderMaterials (segmentos, puntas y huella)
-│   │   │   ├── geometry.js   # Construcción y liberación de BufferGeometry en GPU
-│   │   │   ├── environment.js# Campo estelar, disco de observación, regla y huella
-│   │   │   ├── scene.js      # Renderer, OrbitControls y EffectComposer (Bloom)
-│   │   │   ├── simulation.js # Cinemática temporal, frente de onda y estadísticas
-│   │   │   ├── profile.js    # Grilla acumulada t×z y gráfico 2D longitudinal
-│   │   │   ├── dome.js       # Domo protector, recorte esférico GLSL, ondas de impacto y lluvia envolvente
-│   │   │   ├── navigation.js # Cámara en 1ª persona (WASD + puntero) y transición domo ↔ vista 3D
-│   │   │   ├── cards.js      # Texto flotante evanescente de las estaciones
-│   │   │   └── story.js      # Guion narrativo y presets de las 5 estaciones
-│   │   └── vendor/three/     # Three.js r163 (local, sin CDN)
-│   └── datos/                # Dataset CORSIKA (muestras .c3d y diccionarios CSV)
-│       ├── README.md
-│       └── DATOS_CSV/
-│           ├── seguimiento/muestras_visor/   # *.c3d — datos binarios del visor
-│           ├── diccionario.csv               # Glosario de columnas
-│           └── categorias.csv                # Categorías de partículas
+│   ├── css/                # Estilos generales
+│   ├── data/               # Recursos y metadatos
+│   ├── datos/              # Datos procesados para el visor
+│   ├── img/                # Recursos gráficos de interfaz
+│   ├── js/                 # Lógica general de la aplicación
+│   └── visor/              # Visor 3D de cascadas y módulo de sonificación
+│       ├── modules/        # Módulos 3D, shaders, domo y navegación
+│       └── sonido/         # Motor de sonificación datos -> sonido
 └── README.md
 ```
 
-### Correr localmente
+---
 
-```bash
-# Desde la carpeta src/
-python -m http.server 8000
-# Abrir: http://localhost:8000/visor/
-```
+## Metodología
 
-> Los navegadores bloquean `fetch()` al abrir `index.html` con `file://`; usa siempre un servidor local.
+Seguimos el proceso de **design thinking**:
 
-### Dataset completo
-
-El dataset CORSIKA completo (350 cascadas, 7 especies, 5 energías) está disponible en Releases:
-
-| Edición | Tamaño | Contenido |
-|---|---|---|
-| [STARTER](https://github.com/rmartinezra/Datos-Simulaciones-Hackathon-CoAfina/releases/download/multiespecie-v1.0/CORSIKA_MULTIESPECIE_STARTER.zip) | 9 MB | Una cascada por condición |
-| [LITE](https://github.com/rmartinezra/Datos-Simulaciones-Hackathon-CoAfina/releases/download/multiespecie-v1.0/CORSIKA_MULTIESPECIE_LITE.zip) | ~2 GB (extraído) | 44 cascadas con llegadas y perfiles |
-| FULL | ~11 GB (extraído) | Todas las 350 cascadas |
-
-### Cambios recientes
-
-- Eliminada la animación de reversa dentro del domo (solo avance continuo).
-- Barra de reproducción más estable: arrastre sin interferencias, foco devuelto al visor y atajos que no se bloquean tras usar un desplegable.
-- Las cascadas envolventes del domo se pausan junto con la simulación.
-- Eliminados los destellos fantasma sobre la cúpula; estaciones más cercanas al jugador.
-- Ajustes de mirada en 1ª persona (rango vertical más amplio y retorno suave tras arrastrar).
-- Controles exclusivos de la vista orbital desactivados dentro del domo.
-- Selector de energía completo (hasta 10 TeV) y precarga que cancela cargas obsoletas.
-- Textos corregidos a UTF-8.
+| Etapa | Resultados |
+|---|---|
+| **Empatizar** | Lluvia de palabras, card sorting, árbol del problema, análisis de lo existente, encuesta (N = 75) |
+| **Definir** | Insights, requerimientos priorizados con MoSCoW (R1–R16), propuesta de valor |
+| **Idear** | Alternativas de solución por requerimiento, mapeo de sonificación |
+| **Prototipar** | Visor 3D con sonificación integrada |
+| **Evaluar** | _[pendiente]_ |
 
 ---
 
-<a name="english"></a>
+## Equipo
 
-## English
-
-Interactive 3D visualizer of **cosmic ray atmospheric showers** simulated with CORSIKA 7.8010.  
-Built for the **CoAfina Hackathon** on astroparticle sonification.
-
-### Live Demo
-
-* **Experiencia completa (Astrofonía + Sonificación + Visor 3D):** https://wissbegierde.github.io/Hackathon/
-* **Visor 3D directo (pantalla completa):** https://wissbegierde.github.io/Hackathon/visor/
-
-### Two viewing modes
-
-| Mode | Description |
+| Integrante | Rol |
 |---|---|
-| **Inside the Dome · First Person** | Walk under a protective geodesic dome while showers hit the canopy and trigger impact waves. Five narrative stations appear as floating text as you approach or look at them. Playback only runs forward. |
-| **External 3D View · Scientific Mode** | Orbital camera with the shower column, a detector floor showing arrival delays Δt, an altitude ruler, a 2D longitudinal profile and A vs B comparison. With **Live front** enabled, the cycle includes a reverse phase. |
+| **Mafa** ([@Mafa-svg](https://github.com/Mafa-svg)) | Diseño industrial, UX/UI, investigación de usuarios, diseño de la sonificación |
+| **[Nombre]** ([@Wissbegierde](https://github.com/Wissbegierde)) | Visor 3D de cascadas |
+| **[Nombre]** | [Rol] |
+| **[Nombre]** | [Rol] |
 
-### Controls
+---
 
-| Key / action | Effect |
-|---|---|
-| `W A S D` / arrows | Walk inside the dome (`Shift` to sprint) |
-| Move pointer / drag | Look around in the dome |
-| `Space` | Play / pause |
-| `R` | Restart animation |
-| `V` | Toggle Live front |
-| `F` / `O` | Follow the front / auto-orbit (3D view only) |
-| `H` | Hide / show the HUD |
-| `M` | Enter / leave the dome |
-| `1`–`5` | Stations (dome) or 3D / top / side views (external view) |
-
-### Available data
-
-- **7 primaries:** photon, proton, helium, carbon, oxygen, silicon, iron.
-- **5 energies:** 100 GeV, 300 GeV, 1 TeV, 3 TeV, 10 TeV.
-- **3 particle families:** electromagnetic (EM), muons (μ) and hadrons (hd).
-
-### Project Structure
-
-```
-Hackathon/
-├── .github/workflows/        # CI/CD — auto-deploy to GitHub Pages
-├── src/                      # All project files
-│   ├── visor/                # 3D web app (HTML + CSS + JS + Three.js)
-│   ├── datos/                # CORSIKA dataset (viewer data + docs)
-│   ├── notebooks/            # Jupyter analysis notebooks
-│   ├── scripts/              # Python utilities
-│   └── ejemplos/             # Sample CSV files
-└── README.md                 # This file
-```
-
-### Run locally
+## Requisitos e instalación
 
 ```bash
-# From the src/ folder
-python -m http.server 8000
-# Open: http://localhost:8000/visor/
+git clone [https://github.com/Mafa-svg/Astrofonia.git](https://github.com/Mafa-svg/Astrofonia.git)
+cd Astrofonia
+pip install -r requirements.txt
+python -m http.server 8000   # Abrir http://localhost:8000
 ```
 
-> Browsers block `fetch()` when `index.html` is opened via `file://`; always use a local server.
+---
 
-### Tech Stack
+## Fuentes principales
 
-- **Three.js r163** (WebGL renderer, local vendor)
-- **CORSIKA 7.8010** simulation data
-- **GitHub Pages** (auto-deploy via Actions)
-- **Python 3** (data preparation scripts)
+- Datos: simulaciones CORSIKA proporcionadas por el GIRG – UIS.
+- Cosmophone: sonificación de rayos cósmicos (referencia del reto).
+- Banguera Valencia et al. (2025). Realidad aumentada y aprendizaje.
+- _[Completar con la tabla de análisis de lo existente]_
 
-### License
+---
 
-Data and code licenses are proposed in `src/datos/DATOS_CSV/LICENSE_*.txt` pending adoption by their holders.
+## Licencia
+
+Este proyecto se distribuye bajo la licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+---
+
+## Cita recomendada
+
+> [Apellidos, Nombres del equipo] (2026). *Astrofonía: sonificación interactiva de cascadas de rayos cósmicos*. Hackathon CoAfina, Reto 07 «El universo suena» (GIRG – Planetario Halley). https://github.com/Mafa-svg/Astrofonia
