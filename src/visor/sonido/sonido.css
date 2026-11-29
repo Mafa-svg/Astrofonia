@@ -190,8 +190,11 @@ body.hud-hidden .snd-barra { display: none; }
 .snd-pistas-card .snd-rec { margin-top: 8px; font-size: 11px; padding: 4px 6px; }
 @media (max-width: 700px) { .snd.snd-col { top: calc(var(--snd-top, 64px) + 46px); bottom: auto; } }
 @media (prefers-reduced-motion: reduce) { .snd-props, .snd-plegar svg { transition: none; } }
-/* plegado: todo centrado a lo ancho de la caja */
-.snd-props:not(.abierto) { text-align: center; }
-.snd-props:not(.abierto) .snd-prop-t, .snd-props:not(.abierto) .snd-chips { justify-content: center; }
-.snd-props:not(.abierto) .snd-props-pie { justify-content: center; }
-.snd-props:not(.abierto) .snd-pie-chk { align-items: center; }
+/* caja de propiedades semitransparente; ritmo vertical: título pegado a sus cajas, aire entre propiedades */
+.snd-card.snd-props { background: rgba(10, 17, 34, 0.55); backdrop-filter: blur(8px); }
+.snd-props .snd-props-cab { line-height: 1.2; }
+.snd-props .snd-prop { margin-top: 12px; }
+.snd-props .snd-prop-t { line-height: 1.2; }
+.snd-props .snd-chips { margin-top: 4px; }
+.snd-props .snd-escala-nom { margin-top: 4px; }
+.snd-props .snd-props-pie { margin-top: 12px; }

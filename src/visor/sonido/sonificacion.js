@@ -471,6 +471,7 @@ export class SonificacionVisor {
       c.exp = !c.exp;
       modo.setAttribute("aria-checked", String(c.exp));
       exp.hidden = !c.exp; ubicarPanel();
+      document.body.classList.toggle("snd-exp", c.exp);         // resaltados del visor en morado (ajustes-visor.css)
       if (!c.exp) this.detenerGrabacion?.();
       this.dibujarPistas(); this.dibujarLeyenda();
       if (this.ctx) this.pistasActuales().forEach(e => this.cargarInst(c.pistas[e].instrumento));

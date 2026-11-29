@@ -19,6 +19,7 @@ import { SonificacionVisor, particulasDe } from "./sonificacion.js";
 import { fetchDatasetIfNeeded } from "../modules/loader.js";
 import { getCompareTimes } from "../modules/simulation.js";
 import { cacheKey, BASE_DURATION_SEC } from "../modules/config.js";
+import { aplicarAjustesVisor } from "./ajustes-visor.js";
 
 // si el visor ya trae el panel por otra vía (p. ej. las líneas antiguas en app.js), no se duplica
 if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
@@ -31,6 +32,9 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
     const css = document.createElement("link");
     css.rel = "stylesheet"; css.href = aqui + "sonido.css"; css.dataset.sonido = "";
     document.head.appendChild(css);
+    const css2 = document.createElement("link");             // ajustes visuales del visor (ver ajustes-visor.css)
+    css2.rel = "stylesheet"; css2.href = aqui + "ajustes-visor.css"; css2.dataset.sonido = "";
+    document.head.appendChild(css2);
   }
 
   const $ = id => document.getElementById(id);
@@ -43,6 +47,7 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
   if (faltan.length) console.warn("[sonido] el visor cambió: no encuentro", faltan.join(", "));
 
   const sonido = new SonificacionVisor({ base: aqui });
+  aplicarAjustesVisor(sonido);
 
   /* ---- cascadas: solo se guarda lo que el sonido necesita (partículas + ventanas de tiempo) ---- */
   const listas = {}, pedidas = {};

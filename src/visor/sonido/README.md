@@ -128,12 +128,26 @@ src/visor/sonido/
   sonificacion.js        módulo (clase SonificacionVisor): mapeos, panel, reproducción
   iconos.js              íconos de los instrumentos (SVG de líneas, dibujos propios)
   partitura.js           grabación → partitura (ABC) y archivo MIDI
+  ajustes-visor.js/.css  ajustes visuales del visor (brillo, colores por modo, leyendas) sin tocar sus archivos
   vendor/abcjs/          abcjs 6.7.3 (MIT), dibuja la partitura
   sonido.css             estilos del panel (misma estética glass-panel del visor)
   samples/               instrumentos recomendados + mapping.json
   instrumentos/          los 20 instrumentos elegibles (catalogo.json + mp3 por nota, ~9 MB)
   instrumentos/preparar_instrumentos.py   cómo se generaron a partir de tonejs-instruments
 ```
+
+## Ajustes visuales del visor (`ajustes-visor.js` y `ajustes-visor.css`)
+Se aplican solo al abrir `visor/sonido/` y **no modifican** los archivos del visor; si el equipo los adopta
+en el visor, se pueden borrar de aquí.
+1. **Brillo**: la barra «Brillo» baja hasta −1. De 0 hacia la derecha sigue siendo el resplandor de siempre;
+   de 0 hacia la izquierda el resplandor queda en 0 y baja la exposición (de 1,08 a 0,16) para ver con
+   delicadeza los colores donde las trazas se superponen.
+2. y 3. **Cargar CSV** separado de Vista 3D / Planta / Perfil por un divisor y en color claro.
+4. y 5. En **Didáctico** los resaltados siguen amarillos; en **Experimental** pasan a morado la etiqueta del
+   estado de visualización, ♪ Sonido, Reproducir y Entrar al domo.
+6. En **Experimental** la curva del «Perfil longitudinal» (cascada A) pasa a morado.
+7. Barras de color de las leyendas de 4 px.
+8. Leyenda «Especies» en una sola fila; las pistas del panel de sonido no se montan sobre las leyendas.
 
 ## Partitura (modo Experimental)
 En el panel «Modo experimental», **● Grabar** guarda cada nota que suena (momento, nota, intensidad,
