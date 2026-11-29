@@ -353,29 +353,28 @@ export class SonificacionVisor {
     const chips = (k, ops) => ops.map(([v, t]) => `<label class="snd-chip"><input class="snd-sr" type="radio" name="snd-${k}" data-k="${k}" value="${v}"${c[k] === v ? " checked" : ""}><span>${esc(t)}</span></label>`).join("");
     raiz.innerHTML = `
       <div class="hud-card glass-panel snd-card snd-props">
-        <button type="button" class="snd-plegar" aria-expanded="false" aria-label="Ver todas las opciones" title="Ver todas las opciones"><svg viewBox="0 0 10 20" aria-hidden="true"><path d="M8 2L2 10l6 8z" fill="currentColor"/></svg></button>
-        <div class="snd-props-cab"><b>Propiedades</b><small class="snd-solo-abierto">Qué controla cada propiedad</small></div>
+        <div class="snd-props-cab"><b>Propiedades</b></div>
         <div class="snd-prop" role="group" aria-label="Duración">
           <div class="snd-prop-t">${CANDADO}Duración</div>
           <div class="snd-chips"><span class="snd-chip snd-chip-fijo" title="Fija: la duración siempre sigue al tiempo de vida">Tiempo de vida</span></div>
         </div>
-        <div class="snd-prop" role="radiogroup" aria-label="Intensidad">
-          <div class="snd-prop-t">Intensidad</div>
+        <div class="snd-prop" data-prop="intensidad" role="radiogroup" aria-label="Intensidad">
+          <div class="snd-prop-t" role="button" tabindex="0" aria-expanded="false">Intensidad</div>
           <div class="snd-chips">${chips("intensidad", [["const", "Constante"], ["vida", "Tiempo de vida"], ["E", "Energía"]])}</div>
         </div>
-        <div class="snd-prop" role="radiogroup" aria-label="Altura de la nota">
-          <div class="snd-prop-t">Altura</div>
+        <div class="snd-prop" data-prop="altura" role="radiogroup" aria-label="Altura de la nota">
+          <div class="snd-prop-t" role="button" tabindex="0" aria-expanded="false">Altura</div>
           <div class="snd-chips">${chips("altura", [["E", "Energía"], ["vida", "Tiempo de vida"], ["z", "Altura Z"], ["r", "Radio r"]])}</div>
         </div>
-        <div class="snd-prop" role="radiogroup" aria-label="Escala musical">
-          <div class="snd-prop-t">Escala musical</div>
+        <div class="snd-prop" data-prop="escala" role="radiogroup" aria-label="Escala musical">
+          <div class="snd-prop-t" role="button" tabindex="0" aria-expanded="false">Escala musical</div>
           <div class="snd-chips snd-escalas">${Object.keys(NOMBRE_ESCALA).map(id => `<label class="snd-chip snd-escala" title="${NOMBRE_ESCALA[id]}"><input class="snd-sr" type="radio" name="snd-escala" data-k="escala" value="${id}"${c.escala === id ? " checked" : ""} aria-label="${NOMBRE_ESCALA[id]}">${iconoEscala(id)}</label>`).join("")}</div>
           <div class="snd-escala-nom snd-solo-abierto">${NOMBRE_ESCALA[c.escala]}</div>
         </div>
         <div class="snd-props-pie">
           <button type="button" class="snd-i" aria-label="Correspondencias y equivalencias" aria-expanded="false" aria-haspopup="dialog" title="Correspondencias y equivalencias">i</button>
           <span class="snd-pie-chk"><label class="snd-chk"><input data-k="alturaLog" type="checkbox"${c.alturaLog ? " checked" : ""}> escala log₁₀</label>
-          <label class="snd-chk snd-solo-abierto"><input data-k="invertir" type="checkbox"${c.invertir ? " checked" : ""}> invertir (mayor = más grave)</label></span>
+          <label class="snd-chk"><input data-k="invertir" type="checkbox"${c.invertir ? " checked" : ""}> invertir (mayor = más grave)</label></span>
         </div>
       </div>
       <div class="hud-card glass-panel snd-card snd-pistas-card">
@@ -391,12 +390,56 @@ export class SonificacionVisor {
           <label class="snd-sel-vol">Volumen <input type="range" min="0" max="1.5" step="0.05" class="snd-sel-gan"></label>
         </div>
       </div>`;
-    // desplegable: plegado muestra solo lo elegido; abierto, todas las opciones
-    const props = raiz.querySelector(".snd-props"), pleg = raiz.querySelector(".snd-plegar");
-    pleg.addEventListener("click", () => {
-      const ab = props.classList.toggle("abierto");
-      pleg.setAttribute("aria-expanded", String(ab));
-      const t = ab ? "Mostrar solo lo elegido" : "Ver todas las opciones"; pleg.setAttribute("aria-label", t); pleg.title = t;
+
+    // Cada propiedad (Intensidad, Altura, Escala musical) despliega solo sus opciones al pulsar su valor o título
+    const props = raiz.querySelector(".snd-props");
+    const cerrarProps = () => {
+      props.querySelectorAll(".snd-prop.abierto").forEach(p => {
+        p.classList.remove("abierto");
+        p.querySelector(".snd-prop-t")?.setAttribute("aria-expanded", "false");
+      });
+    };
+    const abrirProp = prop => {
+      const yaAbierta = prop.classList.contains("abierto");
+      cerrarProps();
+      if (!yaAbierta) {
+        prop.classList.add("abierto");
+        prop.querySelector(".snd-prop-t")?.setAttribute("aria-expanded", "true");
+      }
+    };
+    props.addEventListener("click", ev => {
+      if (ev.target.tagName === "INPUT" && ev.detail > 0) return; // ignora el clic sintético del <label>
+      const prop = ev.target.closest(".snd-prop[data-prop]");
+      if (!prop) {
+        cerrarProps();
+        return;
+      }
+      const chip = ev.target.closest(".snd-chip");
+      if (chip) {
+        if (!prop.classList.contains("abierto")) {
+          ev.preventDefault();
+          abrirProp(prop);
+        } else {
+          setTimeout(cerrarProps, 0);
+        }
+        return;
+      }
+      if (ev.target.closest(".snd-prop-t")) {
+        abrirProp(prop);
+      }
+    });
+    props.addEventListener("keydown", ev => {
+      const prop = ev.target.closest(".snd-prop[data-prop]");
+      if (ev.key === "Escape" && prop?.classList.contains("abierto")) {
+        ev.stopPropagation();
+        cerrarProps();
+        prop.querySelector(".snd-prop-t")?.focus();
+        return;
+      }
+      if ((ev.key === "Enter" || ev.key === " ") && ev.target.classList.contains("snd-prop-t") && prop) {
+        ev.preventDefault();
+        abrirProp(prop);
+      }
     });
     (this.op.contenedor || document.body).appendChild(raiz);
     // panel «Modo experimental»: aparte, a la izquierda, solo visible en modo Experimental
@@ -432,7 +475,37 @@ export class SonificacionVisor {
     window.addEventListener("resize", ubicarPanel);
     if (cab && window.ResizeObserver) new ResizeObserver(ubicarPanel).observe(cab);   // la barra cambia de alto al entrar/salir del domo
     ubicarPanel();
-    bt.onclick = () => { raiz.hidden = !raiz.hidden; bt.classList.toggle("on", !raiz.hidden); ubicarPanel(); if (raiz.hidden) { this.cerrarSelector?.(); this.cerrarInfo?.(); } };
+    const cerrarPanel = () => {
+      if (raiz.hidden) return;
+      raiz.hidden = true;
+      bt.classList.remove("on");
+      cerrarProps();
+      this.cerrarSelector?.();
+      this.cerrarInfo?.();
+    };
+    bt.onclick = () => {
+      if (!raiz.hidden) {
+        cerrarPanel();
+      } else {
+        raiz.hidden = false;
+        bt.classList.add("on");
+        ubicarPanel();
+      }
+    };
+    document.addEventListener("pointerdown", ev => {
+      if (raiz.hidden) return;
+      if (
+        ev.target.closest("#panelSonido .snd-card") ||
+        ev.target.closest(".snd-barra") ||
+        ev.target.closest(".snd-sel") ||
+        ev.target.closest(".snd-info")
+      ) {
+        if (!ev.target.closest(".snd-props")) cerrarProps();
+        return;
+      }
+      cerrarPanel();
+    });
+
     const barra = this.barraEl = document.createElement("div");
     barra.className = "snd-barra"; barra.setAttribute("role", "group"); barra.setAttribute("aria-label", "Sonido");
     barra.appendChild(bt); document.body.appendChild(barra);
@@ -462,7 +535,17 @@ export class SonificacionVisor {
       }
       this.dibujarLeyenda();
     };
-    raiz.addEventListener("input", alCambiar); exp.addEventListener("input", alCambiar);
+    raiz.addEventListener("keydown", ev => {
+      ev.stopPropagation();
+      if (ev.key === "Escape") {
+        if (props.querySelector(".snd-prop.abierto")) {
+          cerrarProps();
+        } else {
+          cerrarPanel();
+          bt.focus();
+        }
+      }
+    });
     this.prepararPartitura(exp);
     exp.addEventListener("keydown", ev => ev.stopPropagation());
     // interruptor Aprendiz ↔ Experimental: en Aprendiz el sonido usa los ajustes de fábrica

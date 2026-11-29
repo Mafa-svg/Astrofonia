@@ -31,10 +31,10 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
   let currentPitch = 0.45;
   let walkPhase = 0.0;
 
-  let curNx = 0.0;
-  let curNy = 0.0;
-  let anchorNx = 0.0;
-  let anchorNy = 0.0;
+  // Mirada con el ratón mediante Pointer Lock: el cursor queda oculto y fijo en el centro,
+  // y la cámara se mueve con los desplazamientos del ratón (movementX / movementY).
+  let lookNotified = false;   // ya se avisó de que el usuario giró la vista por su cuenta
+  let lookTurnAccum = 0.0;    // giro acumulado (rad) desde la última visita a una estación
 
   let isDraggingLook = false;
   let lastDragX = 0;
@@ -75,50 +75,100 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
   window.addEventListener("keyup", e => pressed.delete(e.code));
   window.addEventListener("blur", () => { pressed.clear(); isDraggingLook = false; });
 
-  wrapEl.addEventListener("pointermove", e => {
-    if (mode !== "dome") return;
-    const rect = wrapEl.getBoundingClientRect();
-    curNx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-    curNy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
+  // ── Pointer Lock ────────────────────────────────────────────
+  const LOOK_SENS_X = 0.0024;
+  const LOOK_SENS_Y = 0.0022;
+  const isLocked = () => document.pointerLockElement === wrapEl;
 
-    if (isDraggingLook) {
-      const dx = e.clientX - lastDragX;
-      const dy = e.clientY - lastDragY;
-      lastDragX = e.clientX;
-      lastDragY = e.clientY;
-      if (Math.hypot(dx, dy) > 1.5) dragMoved = true;
-      baseYaw -= dx * 0.0055;
-      basePitch = THREE.MathUtils.clamp(basePitch - dy * 0.0045, -1.35, 1.45);
-      anchorNx = curNx;
-      anchorNy = curNy;
-      pointerYawOff = 0.0;
-      pointerPitchOff = 0.0;
-      if (dragMoved && onManualMove) onManualMove();
-      return;
+  const styleEl = document.createElement("style");
+  styleEl.id = "pointerLockStyle";
+  styleEl.textContent = `
+    body.pointer-locked #topbar,
+    body.pointer-locked #profilePanel,
+    body.pointer-locked #legendsWrap,
+    body.pointer-locked #bottombar,
+    body.pointer-locked #storyDock,
+    body.pointer-locked #panelSonido,
+    body.pointer-locked #panelSonidoExp,
+    body.pointer-locked #wrap > *:not(#cv):not(#spatialCardsLayer):not(#spatialConnectors):not(#statusBanner):not(#lookHint) { display: none !important; }
+    body.pointer-locked, body.pointer-locked * { cursor: none !important; }
+    body.hud-hidden #lookHint { display: none; }
+    #lookHint {
+      position: fixed; left: 50%; top: 112px; transform: translateX(-50%); z-index: 12;
+      padding: 6px 12px; border-radius: 8px; background: rgba(8, 14, 28, 0.72);
+      color: #cfe3ff; font: 12px system-ui, sans-serif; pointer-events: none;
+      opacity: 0; transition: opacity 0.25s;
     }
+    #lookHint.is-visible { opacity: 1; }
+  `;
+  document.head.appendChild(styleEl);
 
-    if (transition?.type === "headTurn") return;
+  const hintEl = document.createElement("div");
+  hintEl.id = "lookHint";
+  document.body.appendChild(hintEl);
+  let hintTimer = null;
+  let lockTs = 0;
 
-    // Movimiento suave relativo al punto donde quedó el cursor al enfocar o soltar arrastre
-    pointerYawOff = THREE.MathUtils.clamp(-(curNx - anchorNx) * 0.90, -1.10, 1.10);
-    pointerPitchOff = THREE.MathUtils.clamp(-(curNy - anchorNy) * 1.05, -1.25, 1.35);
+  function refreshHint() {
+    clearTimeout(hintTimer);
+    if (mode !== "dome") {
+      hintEl.classList.remove("is-visible");
+    } else if (isLocked()) {
+      hintEl.textContent = "Esc: liberar el puntero · M: salir del domo";
+      hintEl.classList.add("is-visible");
+      hintTimer = setTimeout(() => hintEl.classList.remove("is-visible"), 3500);
+    } else {
+      hintEl.textContent = "Clic en la escena para mirar con el ratón";
+      hintEl.classList.add("is-visible");
+    }
+  }
+
+  function requestLook() {
+    if (mode !== "dome" || isLocked()) return;
+    try {
+      const r = wrapEl.requestPointerLock();
+      if (r && typeof r.catch === "function") r.catch(() => {});
+    } catch (_) { /* el navegador puede rechazarlo; se reintenta con otro clic */ }
+  }
+
+  function releaseLook() {
+    if (isLocked()) document.exitPointerLock();
+  }
+
+  document.addEventListener("pointerlockchange", () => {
+    const locked = isLocked();
+    if (locked) lockTs = performance.now();
+    document.body.classList.toggle("pointer-locked", locked);
+    isDraggingLook = false;
+    refreshHint();
   });
 
+  // Al bloquear: HUD oculto y cursor fijo en el centro. Esc (nativo del navegador) lo libera.
+  document.addEventListener("mousemove", e => {
+    if (!isLocked() || mode !== "dome" || transition) return;
+    // Ignorar el instante en que el navegador centra el cursor al bloquear
+    if (performance.now() - lockTs < 150) return;
+    // Algunos navegadores emiten un salto espurio al iniciar el bloqueo
+    if (Math.abs(e.movementX) > 150 || Math.abs(e.movementY) > 150) return;
+
+    baseYaw -= e.movementX * LOOK_SENS_X;
+    basePitch = THREE.MathUtils.clamp(basePitch - e.movementY * LOOK_SENS_Y, -1.35, 1.45);
+
+    // Si el usuario gira bastante, la tarjeta forzada se libera para que mande la mirada
+    if (!lookNotified) {
+      lookTurnAccum += Math.abs(e.movementX) * LOOK_SENS_X + Math.abs(e.movementY) * LOOK_SENS_Y;
+      if (lookTurnAccum > 0.35) {
+        lookNotified = true;
+        if (onManualMove) onManualMove();
+      }
+    }
+  });
+
+  // Un clic sobre la escena bloquea el puntero (no mueve la vista). Esc lo libera.
   wrapEl.addEventListener("pointerdown", e => {
-    if (mode !== "dome") return;
-    if (e.target.closest("#topbar, #storyDock, #bottombar, #profilePanel, #legendsWrap, .spatial-card, #welcomeOverlay")) return;
-    isDraggingLook = true;
-    dragMoved = false;
-    lastDragX = e.clientX;
-    lastDragY = e.clientY;
-  });
-
-  window.addEventListener("pointerup", () => {
-    if (isDraggingLook) {
-      isDraggingLook = false;
-      anchorNx = curNx;
-      anchorNy = curNy;
-    }
+    if (mode !== "dome" || isLocked()) return;
+    if (e.target.closest("#topbar, #storyDock, #bottombar, #profilePanel, #legendsWrap, .spatial-card, #welcomeOverlay, #panelSonido, #panelSonidoExp, .snd-barra, .snd-sel, .snd-info")) return;
+    requestLook();
   });
 
   controls.addEventListener("start", () => {
@@ -145,25 +195,36 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
 
   function lookAtPointInDome(worldPoint, duration = 700) {
     if (mode !== "dome") return;
+    isDraggingLook = false;
+
+    // Partimos siempre de la orientación realmente visible (incluye el desfase del puntero),
+    // así la cámara no retrocede ni salta al iniciar el giro
+    const fromYaw = currentYaw;
+    const fromPitch = THREE.MathUtils.clamp(currentPitch, -1.35, 1.45);
+
     const dx = worldPoint.x - playerPos.x;
     const dy = worldPoint.y - playerPos.y;
     const dz = worldPoint.z - playerPos.z;
     const horiz = Math.max(1e-4, Math.hypot(dx, dz));
-    const desiredYaw = Math.atan2(-dx, -dz);
+    // Yaw equivalente más cercano para evitar vueltas largas de 360°
+    const rawYaw = Math.atan2(-dx, -dz);
+    const desiredYaw = fromYaw + Math.atan2(Math.sin(rawYaw - fromYaw), Math.cos(rawYaw - fromYaw));
     const desiredPitch = THREE.MathUtils.clamp(Math.atan2(dy, horiz), -1.35, 1.45);
 
-    // Anclar el cursor actual para que al mover el ratón después no haya salto vertical
-    anchorNx = curNx;
-    anchorNy = curNy;
+    pointerYawOff = 0.0;
+    pointerPitchOff = 0.0;
+    lookNotified = false;
+    lookTurnAccum = 0.0;
+    requestLook();
 
     transition = {
       type: "headTurn",
-      startYaw: baseYaw,
+      startYaw: fromYaw,
       endYaw: desiredYaw,
-      startPitch: basePitch,
+      startPitch: fromPitch,
       endPitch: desiredPitch,
-      startOffYaw: pointerYawOff,
-      startOffPitch: pointerPitchOff,
+      startOffYaw: 0.0,
+      startOffPitch: 0.0,
       startAlpha: domeAlpha,
       endAlpha: 1.0,
       startTs: performance.now(),
@@ -175,6 +236,9 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
     if (nextMode !== "dome" && nextMode !== "orbit") return;
     const prevMode = mode;
     mode = nextMode;
+    if (nextMode === "orbit") releaseLook();
+    else requestLook();
+    refreshHint();
     pressed.clear();
     playerVel.set(0, 0, 0);
 
@@ -197,8 +261,6 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
         basePitch = 0.45;
         pointerYawOff = 0.0;
         pointerPitchOff = 0.0;
-        anchorNx = curNx;
-        anchorNy = curNy;
         currentYaw = 0.0;
         currentPitch = 0.45;
       }
@@ -336,6 +398,7 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
   }
 
   applyFirstPersonPose(1.0);
+  refreshHint();
 
   return {
     getMode: () => mode,
