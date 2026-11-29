@@ -63,7 +63,7 @@ Respondemos al reto 07 de la hackathon CoAfina, **«El universo suena»**, propu
 ## El problema
 
 > **Poco conocimiento de la investigación científica local.**
-> Causa directa: no hay experiencias interactivas que acerquen la ciencia al público.
+> Causa directa: Escasas experiencias interactivas que acerquen el conocimiento sobre rayos cósmicos al público.
 
 | Causas | Efectos |
 |---|---|
@@ -83,7 +83,7 @@ Respondemos al reto 07 de la hackathon CoAfina, **«El universo suena»**, propu
 
 ## Propuesta de valor
 
-_Astrofonía permite que cualquier persona, sin formación científica y con o sin visión, **escuche y compare** cascadas de rayos cósmicos simuladas en Bucaramanga, y entienda **qué dato produce cada sonido**._
+_Astrofonía permite que cualquier persona, sin formación científica y con o sin visión, **escuche y compare** cascadas de rayos cósmicos simuladas y entienda **qué dato produce cada sonido**._
 
 **Lo que nos diferencia de otras sonificaciones (Cosmophone, entre otras):**
 
@@ -177,16 +177,15 @@ Seguimos el proceso de **design thinking**:
 | Integrante | Rol |
 |---|---|
 | **Mafa** ([@Mafa-svg](https://github.com/Mafa-svg)) | Diseño industrial, UX/UI, investigación de usuarios, diseño de la sonificación |
-| **[Nombre]** ([@Wissbegierde](https://github.com/Wissbegierde)) | Visor 3D de cascadas |
-| **[Nombre]** | [Rol] |
-| **[Nombre]** | [Rol] |
+| **Juan Mena** ([@Wissbegierde](https://github.com/Wissbegierde)) | Visor 3D de cascadas |
+| **Juan Ruiz** ([@Juandaaviid](https://github.com/Juandaaviid)) | Diseño app web |
 
 ---
 
 ## Requisitos e instalación
 
 ```bash
-git clone [https://github.com/Mafa-svg/Astrofonia.git](https://github.com/Mafa-svg/Astrofonia.git)
+git clone [https://github.com/Wissbegierde/Hackathon.git](https://github.com/Wissbegierde/Hackathon.git)
 cd Astrofonia
 pip install -r requirements.txt
 python -m http.server 8000   # Abrir http://localhost:8000
@@ -211,4 +210,4 @@ Este proyecto se distribuye bajo la licencia [CC BY 4.0](https://creativecommons
 
 ## Cita recomendada
 
-> [Apellidos, Nombres del equipo] (2026). *Astrofonía: sonificación interactiva de cascadas de rayos cósmicos*. Hackathon CoAfina, Reto 07 «El universo suena» (GIRG – Planetario Halley). https://github.com/Mafa-svg/Astrofonia
+> Mafa, Juan Mena, Juan Ruiz (2026). *Astrofonía: sonificación interactiva de cascadas de rayos cósmicos*. Hackathon CoAfina, Reto 07 «El universo suena» (GIRG – Planetario Halley). https://github.com/Mafa-svg/Astrofonia
