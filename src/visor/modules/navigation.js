@@ -31,16 +31,10 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
   let currentPitch = 0.45;
   let walkPhase = 0.0;
 
-  // Mirada con el ratón mediante Pointer Lock: el cursor queda oculto y fijo en el centro,
-  // y la cámara se mueve con los desplazamientos del ratón (movementX / movementY).
-  let lookNotified = false;   // ya se avisó de que el usuario giró la vista por su cuenta
-  let lookTurnAccum = 0.0;    // giro acumulado (rad) desde la última visita a una estación
+  let lookNotified = false;
+  let lookTurnAccum = 0.0;
 
   let isDraggingLook = false;
-  let lastDragX = 0;
-  let lastDragY = 0;
-  let dragMoved = false;
-
   let transition = null;
 
   const pressed = new Set();
@@ -75,7 +69,7 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
   window.addEventListener("keyup", e => pressed.delete(e.code));
   window.addEventListener("blur", () => { pressed.clear(); isDraggingLook = false; });
 
-  // ── Pointer Lock ────────────────────────────────────────────
+  // ── Pointer Lock + HUD de atajos arriba a la izquierda ───────
   const LOOK_SENS_X = 0.0024;
   const LOOK_SENS_Y = 0.0022;
   const isLocked = () => document.pointerLockElement === wrapEl;
@@ -90,9 +84,8 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
     body.pointer-locked #storyDock,
     body.pointer-locked #panelSonido,
     body.pointer-locked #panelSonidoExp,
-    body.pointer-locked #wrap > *:not(#cv):not(#spatialCardsLayer):not(#spatialConnectors):not(#statusBanner):not(#lookHint) { display: none !important; }
+    body.pointer-locked #wrap > *:not(#cv):not(#spatialCardsLayer):not(#spatialConnectors):not(#statusBanner):not(#lookHint):not(#shortcutsHud) { display: none !important; }
     body.pointer-locked, body.pointer-locked * { cursor: none !important; }
-    body.hud-hidden #lookHint { display: none; }
     #lookHint {
       position: fixed; left: 50%; top: 112px; transform: translateX(-50%); z-index: 12;
       padding: 6px 12px; border-radius: 8px; background: rgba(8, 14, 28, 0.72);
@@ -100,12 +93,77 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
       opacity: 0; transition: opacity 0.25s;
     }
     #lookHint.is-visible { opacity: 1; }
+    body.hud-hidden #lookHint { display: none; }
+
+    #shortcutsHud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 26;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(8, 14, 28, 0.80);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(118, 158, 224, 0.30);
+      color: #d7e6ff;
+      font: 11.5px/1.35 system-ui, -apple-system, sans-serif;
+      pointer-events: none;
+      max-width: min(320px, calc(100vw - 24px));
+    }
+    body.in-dome.pointer-locked #shortcutsHud,
+    body.in-dome.hud-hidden #shortcutsHud {
+      display: flex;
+    }
+    #shortcutsHud .sh-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #66e3ff;
+      margin-bottom: 1px;
+    }
+    #shortcutsHud .sh-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+    }
+    #shortcutsHud kbd {
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      color: #fff3d6;
+    }
   `;
   document.head.appendChild(styleEl);
 
   const hintEl = document.createElement("div");
   hintEl.id = "lookHint";
   document.body.appendChild(hintEl);
+
+  const shortcutsEl = document.createElement("aside");
+  shortcutsEl.id = "shortcutsHud";
+  shortcutsEl.setAttribute("aria-label", "Atajos de teclado y control");
+  shortcutsEl.innerHTML = `
+    <div class="sh-title">Atajos rápidos</div>
+    <div class="sh-line">
+      <span><kbd>Esc</kbd> liberar puntero</span>
+      <span><kbd>M</kbd> salir/entrar domo</span>
+      <span><kbd>H</kbd> HUD</span>
+    </div>
+    <div class="sh-line">
+      <span><kbd>WASD</kbd> caminar</span>
+      <span><kbd>1–5</kbd> estaciones</span>
+    </div>
+  `;
+  document.body.appendChild(shortcutsEl);
+
   let hintTimer = null;
   let lockTs = 0;
 
@@ -114,11 +172,11 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
     if (mode !== "dome") {
       hintEl.classList.remove("is-visible");
     } else if (isLocked()) {
-      hintEl.textContent = "Esc: liberar el puntero · M: salir del domo";
+      hintEl.textContent = "Esc: liberar puntero · M: salir del domo · H: ocultar/mostrar HUD";
       hintEl.classList.add("is-visible");
-      hintTimer = setTimeout(() => hintEl.classList.remove("is-visible"), 3500);
+      hintTimer = setTimeout(() => hintEl.classList.remove("is-visible"), 4000);
     } else {
-      hintEl.textContent = "Clic en la escena para mirar con el ratón";
+      hintEl.textContent = "Clic en la escena para mirar con el ratón · M: salir del domo · H: HUD";
       hintEl.classList.add("is-visible");
     }
   }
@@ -128,7 +186,7 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
     try {
       const r = wrapEl.requestPointerLock();
       if (r && typeof r.catch === "function") r.catch(() => {});
-    } catch (_) { /* el navegador puede rechazarlo; se reintenta con otro clic */ }
+    } catch (_) {}
   }
 
   function releaseLook() {
@@ -143,18 +201,14 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
     refreshHint();
   });
 
-  // Al bloquear: HUD oculto y cursor fijo en el centro. Esc (nativo del navegador) lo libera.
   document.addEventListener("mousemove", e => {
     if (!isLocked() || mode !== "dome" || transition) return;
-    // Ignorar el instante en que el navegador centra el cursor al bloquear
     if (performance.now() - lockTs < 150) return;
-    // Algunos navegadores emiten un salto espurio al iniciar el bloqueo
     if (Math.abs(e.movementX) > 150 || Math.abs(e.movementY) > 150) return;
 
     baseYaw -= e.movementX * LOOK_SENS_X;
     basePitch = THREE.MathUtils.clamp(basePitch - e.movementY * LOOK_SENS_Y, -1.35, 1.45);
 
-    // Si el usuario gira bastante, la tarjeta forzada se libera para que mande la mirada
     if (!lookNotified) {
       lookTurnAccum += Math.abs(e.movementX) * LOOK_SENS_X + Math.abs(e.movementY) * LOOK_SENS_Y;
       if (lookTurnAccum > 0.35) {
@@ -164,10 +218,9 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
     }
   });
 
-  // Un clic sobre la escena bloquea el puntero (no mueve la vista). Esc lo libera.
   wrapEl.addEventListener("pointerdown", e => {
     if (mode !== "dome" || isLocked()) return;
-    if (e.target.closest("#topbar, #storyDock, #bottombar, #profilePanel, #legendsWrap, .spatial-card, #welcomeOverlay, #panelSonido, #panelSonidoExp, .snd-barra, .snd-sel, .snd-info")) return;
+    if (e.target.closest("#topbar, #storyDock, #bottombar, #profilePanel, #legendsWrap, .spatial-card, #welcomeOverlay, #panelSonido, #panelSonidoExp, .snd-barra, .snd-sel, .snd-info, #shortcutsHud")) return;
     requestLook();
   });
 
@@ -197,8 +250,6 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
     if (mode !== "dome") return;
     isDraggingLook = false;
 
-    // Partimos siempre de la orientación realmente visible (incluye el desfase del puntero),
-    // así la cámara no retrocede ni salta al iniciar el giro
     const fromYaw = currentYaw;
     const fromPitch = THREE.MathUtils.clamp(currentPitch, -1.35, 1.45);
 
@@ -206,7 +257,6 @@ export function createObservatoryNavigation(camera, controls, wrapEl, callbacks 
     const dy = worldPoint.y - playerPos.y;
     const dz = worldPoint.z - playerPos.z;
     const horiz = Math.max(1e-4, Math.hypot(dx, dz));
-    // Yaw equivalente más cercano para evitar vueltas largas de 360°
     const rawYaw = Math.atan2(-dx, -dz);
     const desiredYaw = fromYaw + Math.atan2(Math.sin(rawYaw - fromYaw), Math.cos(rawYaw - fromYaw));
     const desiredPitch = THREE.MathUtils.clamp(Math.atan2(dy, horiz), -1.35, 1.45);

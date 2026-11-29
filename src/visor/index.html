@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Observatorio 3D de Cascadas Atmosféricas · CoAfina</title>
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
   <script type="importmap">
     {
       "imports": {
@@ -31,7 +31,6 @@
         </div>
 
         <div class="inline-group">
-          <!-- Cascada A: energía + primaria · Cascada B (comparación): su propia energía + primaria -->
           <span class="cmp-col" role="group" aria-label="Cascada A">
             <label class="field-lbl" for="energySel">E:</label>
             <select id="energySel" title="Energía de la cascada A">
@@ -99,7 +98,7 @@
 
     <button id="hudRestoreBtn" type="button" hidden>Mostrar HUD (H)</button>
 
-    <!-- Panel izquierdo: Perfil longitudinal (activo dentro y fuera del domo) -->
+    <!-- Panel izquierdo: Perfil longitudinal -->
     <aside id="profilePanel" class="hud-card">
       <div class="panel-head">
         <span>Perfil longitudinal</span>
@@ -108,7 +107,7 @@
       <canvas id="profileCv" width="224" height="112"></canvas>
     </aside>
 
-    <!-- Leyendas derechas (activas dentro y fuera del domo) -->
+    <!-- Leyendas derechas -->
     <aside id="legendsWrap">
       <div id="energyLegend" class="hud-card">
         <div class="panel-head">
@@ -151,7 +150,7 @@
     <section id="storyDock" aria-label="Estaciones del Observatorio">
       <div id="storySteps" class="story-steps"></div>
       <div class="story-controls-row">
-        <span class="wasd-hint"><kbd>Puntero</kbd> mirar arriba/abajo · <kbd>W A S D</kbd> caminar en el piso · <kbd>M</kbd> salir/entrar del domo</span>
+        <span class="wasd-hint"><kbd>Esc</kbd> liberar puntero · <kbd>WASD</kbd> caminar · <kbd>M</kbd> salir/entrar domo · <kbd>H</kbd> HUD · <kbd>1–5</kbd> estaciones</span>
       </div>
     </section>
 
@@ -194,7 +193,7 @@
         <div class="welcome-kicker">OBSERVATORIO INVISIBLE · DATOS ABIERTOS DE RAYOS CÓSMICOS</div>
         <h1>Dentro de la cúpula de una cascada atmosférica</h1>
         <p>
-          Estás parado sobre la plataforma de cristal de un detector. Mueve el puntero para mirar hacia lo alto de la bóveda o hacia el pozo subterráneo bajo tus pies, y camina con <strong>W A S D</strong> mientras las partículas perforan el domo con destellos de luz.
+          Estás parado sobre la plataforma de cristal de un detector. Usa <strong>Esc</strong> para liberar o bloquear el puntero, <strong>WASD</strong> para caminar, <strong>M</strong> para salir o entrar del domo y <strong>H</strong> para ocultar o mostrar el HUD.
         </p>
         <div class="welcome-actions">
           <button id="btnStartTour" type="button" class="primary-btn">Entrar al Domo (Recorrido)</button>

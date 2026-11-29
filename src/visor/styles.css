@@ -469,7 +469,6 @@ kbd {
 
 #timeline { flex: 1 1 180px; accent-color: var(--accent); height: 18px; cursor: pointer; }
 
-/* Controles exclusivos de la vista orbital, desactivados dentro del domo */
 button:disabled,
 .toggle-chip input:disabled + span { opacity: .35; cursor: not-allowed; }
 .mono-time { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent); font-size: 12px; }
@@ -567,5 +566,5 @@ button:disabled,
   #profilePanel { display: none; }
   #legendsWrap { min-width: 190px; }
 }
-/* Comparación: cada cascada con su propia energía (E: [energía] [primaria] vs E: [energía] [primaria]) */
+
 .cmp-col { display: inline-flex; align-items: center; gap: 6px; }
