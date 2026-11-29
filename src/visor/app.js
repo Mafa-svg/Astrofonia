@@ -307,25 +307,27 @@ async function visitStation(stationId) {
   cardsCtrl.setFocusedStation(stationId);
   syncStoryDockHighlight(stationId);
 
+  const p = st.preset;
+
   if (nav.getMode() !== "dome") {
-    nav.setMode("dome", compareKey !== "none", 950);
+    nav.setMode("dome", p.compare !== "none", 950);
   }
   if (st.lookAt) {
     nav.lookAtPointInDome(new THREE.Vector3(st.lookAt[0], st.lookAt[1], st.lookAt[2]), 750);
   }
 
-  const p = st.preset;
   const needReload =
     selectedEnergy !== p.energy ||
     activeKey !== p.primary ||
     compareKey !== p.compare ||
     (p.compare !== "none" && selectedEnergyB !== p.energy);
 
-  const needReloadB = selectedEnergyB !== p.energy;
   selectedEnergy = p.energy;
   energySel.value = String(p.energy);
-  selectedEnergyB = p.energy;
-  if (energySelB) energySelB.value = String(p.energy);
+  if (p.compare !== "none") {
+    selectedEnergyB = p.energy;
+    if (energySelB) energySelB.value = String(p.energy);
+  }
 
   activeKey = p.primary;
   primarySel.value = p.primary;
@@ -350,12 +352,10 @@ async function visitStation(stationId) {
   chkMu.checked = true;
   chkHd.checked = true;
 
-  if (needReload || needReloadB || !getDataset(activeKey) || (compareKey !== "none" && !getDatasetB())) {
+  if (needReload || !getDataset(activeKey) || (compareKey !== "none" && !getDatasetB())) {
     await loadActiveSelection();
-  } else {
-    attachAllActiveDatasets();
-    restartAnim();
   }
+  restartAnim();
 }
 
 function updateDelayLegend(mode, dtP95) {
