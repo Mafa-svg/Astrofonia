@@ -44,9 +44,10 @@ Respondemos al reto 07 de la hackathon CoAfina, **«El universo suena»**, propu
 
 ## Accesos principales del proyecto
 
-
 ### Video de presentación y demostración
-[![Ver video de presentación de Astrofonía en YouTube](https://img.youtube.com/vi/toVKB2COx28/maxresdefault.jpg)]([(https://www.youtube.com/watch?v=toVKB2COx28)])
+
+[![Ver video de presentación de Astrofonía en YouTube](https://img.youtube.com/vi/toVKB2COx28/hqdefault.jpg)](https://www.youtube.com/watch?v=toVKB2COx28)
+
 *Haz clic en la imagen para reproducir el video en YouTube.*
 
 
