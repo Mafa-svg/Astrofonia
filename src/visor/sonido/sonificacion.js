@@ -14,6 +14,7 @@
  *   altura      ← energía (o vida, altura z, distancia al eje), ajustada a una escala musical
  */
 import { icono } from "./iconos.js";
+import { particulasDe } from "./particulas.js";
 import { aABC, aMIDI, cargarAbcjs, descargar, TEMPO, MAX_ACORDE } from "./partitura.js";
 
 
@@ -41,7 +42,7 @@ const FAMILIA_DE = { gamma: "em", electron: "em", positron: "em", muon: "mu", ha
 const CORTO = { gamma: "γ", electron: "e⁻", positron: "e⁺", muon: "μ±", hadron: "hd", em: "EM", mu: "μ", hd: "hd" };
 const RECOMENDADO = { gamma: "gamma", electron: "electron", positron: "positron", muon: "muon", hadron: "hadron", em: "em", mu: "muon", hd: "hadron" };
 /* modo experimental: valores de fábrica (con el modo apagado el sonido usa siempre estos) */
-const FABRICA = { momento: "t0", expo: 1.3, durMin: 0.06, durMax: 2.5, pistasPor: "tipo", radio: 0, tolE: 3 };
+const FABRICA = { momento: "t0", expo: 1.3, durMin: 0.06, durMax: 2.5, duracionNota: "vida", pistasPor: "tipo", radio: 0, tolE: 3 };
 const EXPONENTES = [0.7, 1, 1.3, 1.5, 1.7, 2];
 const DUR_MIN = [0.03, 0.06, 0.1, 0.2, 0.4];
 const RADIOS = [0, 5, 10, 25, 50, 100, 250];
@@ -71,38 +72,8 @@ const dB = a => (20 * Math.log10(a)).toFixed(0).replace("-", "−");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = v => { if (!isFinite(v)) return "∞"; const a = Math.abs(v); return a !== 0 && (a < 1e-2 || a >= 1e4) ? v.toExponential(1).replace("e+", "·10^").replace("e-", "·10^-") : (+v.toPrecision(3)).toString(); };
 
-/* ---------- partículas a partir de los segmentos del visor ----------
- * El visor guarda pasos de transporte [x0,y0,z0,x1,y1,z1,t0,t1,E,sp] (m, µs, GeV). Un paso continúa la
- * partícula anterior si es de la misma especie, empieza donde y cuando terminó ese paso y conserva al menos
- * la mitad de la energía. Así cada partícula tiene un nacimiento (cuándo suena) y una vida (cuánto dura). */
-export function particulasDe(d) {
-  const segs = [];
-  for (const fam of ["em", "mu", "hd"]) for (const s of d.segments[fam] || []) segs.push(s);
-  segs.sort((a, b) => a[6] - b[6]);
-  const k = (sp, x, y, z) => `${sp}|${Math.round(x * 100)}|${Math.round(y * 100)}|${Math.round(z * 100)}`;
-  const abiertas = new Map(), P = [];
-  for (const s of segs) {
-    const clave = k(s[9], s[0], s[1], s[2]);
-    let j = abiertas.get(clave);
-    if (j !== undefined && Math.abs(P[j].t1 - s[6]) < 1e-4 && s[8] >= 0.5 * P[j].Eu) {
-      abiertas.delete(clave); P[j].t1 = s[7]; P[j].Eu = s[8];          // continúa la misma partícula
-    } else {
-      P.push({ sp: s[9], E: s[8], Eu: s[8], x: s[0], y: s[1], z: s[2], t0: s[6], t1: s[7] });
-      j = P.length - 1;                                                 // nace una partícula
-    }
-    abiertas.set(k(s[9], s[3], s[4], s[5]), j);
-  }
-  // la primaria (la más energética entre las primeras) recorre decenas de km antes de interactuar: no suena
-  const tmin = P.length ? P[0].t0 : 0;
-  let prim = -1; P.forEach((p, i) => { if (p.t0 === tmin && (prim < 0 || p.E > P[prim].E)) prim = i; });
-  if (prim >= 0) P[prim].primaria = true;
-  for (const p of P) { p.vida = Math.max(0, p.t1 - p.t0); p.r = Math.hypot(p.x, p.y); p.esp = ESPECIES[p.sp] || "hadron"; }
-  P.sort((a, b) => a.t0 - b.t0);
-  const t0s = Float64Array.from(P, p => p.t0);
-  const Pf = P.slice().sort((a, b) => a.t1 - b.t1);                     // para sonar en la muerte (t_f)
-  const t1s = Float64Array.from(Pf, p => p.t1);
-  return { P, t0s, Pf, t1s, segmentos: segs.length };
-}
+/* las partículas se arman a partir de los segmentos del visor en particulas.js (también lo usa el cargador en segundo plano) */
+export { particulasDe };
 
 export class SonificacionVisor {
   constructor(op = {}) {
@@ -111,7 +82,7 @@ export class SonificacionVisor {
     this.base = this.op.base;
     this.inst = new Map(); this.buf = {}; this.cargas = {};
     this.cfg = {
-      activo: false, volumen: 0.8,
+      activo: true, volumen: 0.25,
       intensidad: "E", duracionNota: "vida", durMax: 2.5, durMin: 0.06,
       altura: "E", alturaLog: true, invertir: false, escala: "pentatonica",
       densidad: 14, pistas: {},
@@ -142,6 +113,7 @@ export class SonificacionVisor {
       this.fijarRegistro(this.cfg.pistas[e]);
     }
     this.dibujarPanel();
+    if (this.cfg.activo && this._pedirArranque) this._pedirArranque();   // conectar.js intenta arrancar el audio
   }
 
   /* ajustes en uso: los del modo experimental si está encendido; si no, los de fábrica */
@@ -168,14 +140,24 @@ export class SonificacionVisor {
 
   pistaDe(esp) { return this.ef().pistasPor === "componente" ? FAMILIA_DE[esp] : esp; }
 
+  /* nivel actual de la salida (0…1, raíz cuadrática media) */
+  nivel() {
+    if (!this.analizador) return 0;
+    this.analizador.getFloatTimeDomainData(this.muestras);
+    let t = 0; for (const x of this.muestras) t += x * x;
+    return Math.sqrt(t / this.muestras.length);
+  }
+
   fijarRegistro(p) { const r = (this.inst.get(p.instrumento) || {}).registro || [48, 72]; p.min = r[0]; p.max = r[1]; }
 
   async desbloquear() {
     if (!this.ctx) {
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       this.comp = this.ctx.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4;
-      this.master = this.ctx.createGain(); this.master.gain.value = this.cfg.volumen;
-      this.comp.connect(this.master); this.master.connect(this.ctx.destination);
+      this.master = this.ctx.createGain(); this.master.gain.value = this.cfg.activo ? this.cfg.volumen : 0;
+      // el analizador mide el nivel de lo que suena (lo usa el recorrido para dibujar la onda «Sonando»)
+      this.analizador = this.ctx.createAnalyser(); this.analizador.fftSize = 1024; this.muestras = new Float32Array(1024);
+      this.comp.connect(this.master); this.master.connect(this.analizador); this.analizador.connect(this.ctx.destination);
     }
     if (this.ctx.state !== "running") await this.ctx.resume();
     await Promise.all(this.pistasActuales().map(e => this.cargarInst(this.cfg.pistas[e].instrumento)));
@@ -206,7 +188,7 @@ export class SonificacionVisor {
         this.rangos = null; this.ubicar(c, t);
       }
       if (c.momento !== this.ef().momento) this.ubicar(c, t);           // cambió nacimiento ↔ muerte
-      const tocar = reproduciendo && this.cfg.activo && this.ctx;
+      const tocar = reproduciendo && this.cfg.activo && this.ctx && this.ctx.state === "running";
       if (!tocar || t < c.tPrev - 1e-9) { this.ubicar(c, t); c.tPrev = t; return; }  // pausa o retroceso: reubica sin sonar
       const muerte = c.momento === "tf", P = muerte ? c.datos.Pf : c.datos.P, clave = muerte ? "t1" : "t0", ini = c.k;
       while (c.k < P.length && P[c.k][clave] <= t) c.k++;
@@ -296,7 +278,8 @@ export class SonificacionVisor {
     let u = c.altura === "const" ? 0.5 : this.norm(p, c.altura, !c.alturaLog); if (c.invertir) u = 1 - u;
     const vol = (c.intensidad === "const" ? 0.7 : volumenDe(this.norm(p, c.intensidad), c.expo)) * refuerzo(cuantas);
     // la duración sigue a la velocidad del visor: a 0.5× las notas duran el doble, a 2× la mitad
-    const dur = Math.min(8, (c.durMin + (c.durMax - c.durMin) * this.norm(p, "vida")) / velocidad);
+    const uDur = c.duracionNota === "const" ? 0.5 : this.norm(p, c.duracionNota === "E" ? "E" : "vida");
+    const dur = Math.min(8, (c.durMin + (c.durMax - c.durMin) * uDur) / velocidad);
     const src = this.ctx.createBufferSource();
     let midiNota = null;
     if (m.tipo === "sampler") {
@@ -354,9 +337,10 @@ export class SonificacionVisor {
     raiz.innerHTML = `
       <div class="hud-card glass-panel snd-card snd-props">
         <div class="snd-props-cab"><b>Propiedades</b></div>
-        <div class="snd-prop" role="group" aria-label="Duración">
-          <div class="snd-prop-t">${CANDADO}Duración</div>
-          <div class="snd-chips"><span class="snd-chip snd-chip-fijo" title="Fija: la duración siempre sigue al tiempo de vida">Tiempo de vida</span></div>
+        <div class="snd-prop" data-prop="duracionNota" role="group" aria-label="Duración">
+          <div class="snd-prop-t" role="button" tabindex="0" aria-expanded="false"><span class="snd-solo-aprendiz">${CANDADO}</span>Duración</div>
+          <div class="snd-chips snd-solo-aprendiz"><span class="snd-chip snd-chip-fijo" title="Fija en el Modo Aprendiz: la duración sigue al tiempo de vida. Se desbloquea en el Modo Experimental">Tiempo de vida</span></div>
+          <div class="snd-chips snd-solo-exp" role="radiogroup" aria-label="Duración de la nota">${chips("duracionNota", [["const", "Constante"], ["vida", "Tiempo de vida"], ["E", "Energía"]])}</div>
         </div>
         <div class="snd-prop" data-prop="intensidad" role="radiogroup" aria-label="Intensidad">
           <div class="snd-prop-t" role="button" tabindex="0" aria-expanded="false">Intensidad</div>
@@ -446,24 +430,16 @@ export class SonificacionVisor {
     const exp = this.expPanel = document.createElement("section");
     exp.id = "panelSonidoExp"; exp.className = "hud-card glass-panel snd snd-expl"; exp.hidden = !c.exp;
     exp.setAttribute("aria-label", "Sonido: modo experimental");
-    exp.innerHTML = `
-      <h3 class="snd-exp-t snd-part-t">Partitura</h3>
-      <p class="snd-nota">Graba lo que suena y míralo en pentagramas (uno por pista) o descárgalo en MIDI. Mejor en fragmentos de 5–20 s o con «Vel» 0,25×.</p>
-      <div class="snd-part-ctl"><button type="button" class="snd-grabar" aria-pressed="false">● Grabar</button>
-        <span class="snd-part-estado" aria-live="polite">Sin grabación</span></div>
-      <div class="snd-part-acc" hidden><button type="button" class="snd-part-ver">Ver partitura</button><button type="button" class="snd-part-midi">Descargar MIDI</button></div>
-      <hr class="snd-sep">
-          <h3 class="snd-exp-t">Modo experimental</h3>
-          <p class="snd-nota">Cambia cómo se traducen los datos. Al volver a Aprendiz se usan los ajustes de fábrica (entre paréntesis).</p>
-          <label class="snd-fila">Momento ← <select data-k="momento">${L([["t0", "Nacimiento t₀"], ["tf", "Muerte t_f = t₀ + vida"]], c.momento)}</select></label>
-          <label class="snd-fila">Curva de intensidad (exponente) <select data-k="expo" data-num>${L(EXPONENTES.map(v => [v, coma(v) + (v === FABRICA.expo ? " (fábrica)" : "")]), c.expo)}</select></label>
-          <label class="snd-fila">Duración máx. <input data-k="durMax" type="range" min="0.3" max="5" step="0.1" value="${c.durMax}"> <b data-v="durMax">${coma(c.durMax)} s</b></label>
-          <label class="snd-fila">Duración mín. <select data-k="durMin" data-num>${L(DUR_MIN.map(v => [v, coma(v) + " s" + (v === FABRICA.durMin ? " (fábrica)" : "")]), c.durMin)}</select></label>
-          <label class="snd-fila">Pistas por <select data-k="pistasPor">${L([["tipo", "Tipo de partícula (γ, e⁻, e⁺, μ, hadrones)"], ["componente", "Componente (EM, μ, hd)"]], c.pistasPor)}</select></label>
-          <label class="snd-fila">Agrupar en radio <select data-k="radio" data-num>${L(RADIOS.map(v => [v, v ? v + " m" : "No agrupar (fábrica)"]), c.radio)}</select></label>
-          <label class="snd-fila">con energía hasta <select data-k="tolE" data-num>${L(TOL_E.map(v => [v, "×" + v + " menor" + (v === FABRICA.tolE ? " (fábrica)" : "")]), c.tolE)}</select></label>
-          <p class="snd-nota">Agrupar: las partículas del mismo tipo que aparecen dentro del radio, en el mismo cuadro y con energía parecida suenan como una sola nota, más intensa cuantas más sean (×1 + 0,35·log₂ n, máx. ×2,5).</p>
-`;
+    exp.innerHTML = `<div class="snd-mapeo"></div>
+      <div class="snd-part-sec">
+        <hr class="snd-sep">
+        <h3 class="snd-exp-t snd-part-t">Partitura</h3>
+        <p class="snd-nota">Graba lo que suena y míralo en pentagramas (uno por pista) o descárgalo en MIDI. Mejor en fragmentos de 5–20 s o con «Vel» 0,25×.</p>
+        <div class="snd-part-ctl"><button type="button" class="snd-grabar" aria-pressed="false">● Grabar</button>
+          <span class="snd-part-estado" aria-live="polite">Sin grabación</span></div>
+        <div class="snd-part-acc" hidden><button type="button" class="snd-part-ver">Ver partitura</button><button type="button" class="snd-part-midi">Descargar MIDI</button></div>
+      </div>`;
+    this.dibujarMapeo(chips);
     (this.op.contenedor || document.body).appendChild(exp);
     this.dibujarPistas();
     // botones «parlante» y «♪ Sonido»: bajo la barra del visor, a la derecha, encima del panel
@@ -498,7 +474,9 @@ export class SonificacionVisor {
         ev.target.closest("#panelSonido .snd-card") ||
         ev.target.closest(".snd-barra") ||
         ev.target.closest(".snd-sel") ||
-        ev.target.closest(".snd-info")
+        ev.target.closest(".snd-info") ||
+        // el panel experimental, la partitura, el interruptor de modo y el recorrido no cierran este panel
+        ev.target.closest("#panelSonidoExp, .snd-partitura, .snd-modo, .tour-capa, .tour-ctl")
       ) {
         if (!ev.target.closest(".snd-props")) cerrarProps();
         return;
@@ -519,17 +497,22 @@ export class SonificacionVisor {
     const fila1 = cab && (cab.querySelector(".primary-row .brand-group") || cab.querySelector(".top-row") || cab);
     if (fila1) fila1.prepend(modo); else document.body.prepend(modo);
     this.prepararInfo();
+    this.trasCambio = k => {                         // lo que hay que actualizar después de cambiar un ajuste
+      if (k === "volumen" && this.master) this.master.gain.value = c.activo ? c.volumen : 0;
+      if (k === "escala") { const n = raiz.querySelector(".snd-escala-nom"); if (n) n.textContent = NOMBRE_ESCALA[c.escala]; }
+      if (k === "pistasPor") {
+        this.dibujarPistas();
+        if (this.ctx) this.pistasActuales().forEach(e => this.cargarInst(c.pistas[e].instrumento));
+      }
+      this.dibujarLeyenda();
+    };
     const alCambiar = ev => {
       const t = ev.target;
+      if (t.dataset.paso) return;                    // deslizadores por pasos: los maneja dibujarMapeo
       if (t.dataset.k) {
         const k = t.dataset.k; c[k] = t.type === "checkbox" ? t.checked : (t.type === "range" || "num" in t.dataset) ? +t.value : t.value;
-        if (k === "volumen" && this.master) this.master.gain.value = c.volumen;
-        const b = ev.currentTarget.querySelector(`[data-v="${k}"]`); if (b) b.textContent = coma(c[k]) + " s";
-        if (k === "escala") { const n = raiz.querySelector(".snd-escala-nom"); if (n) n.textContent = NOMBRE_ESCALA[c.escala]; }
-        if (k === "pistasPor") {
-          this.dibujarPistas();
-          if (this.ctx) this.pistasActuales().forEach(e => this.cargarInst(c.pistas[e].instrumento));
-        }
+        this.trasCambio(k);
+        return;
       } else if (t.dataset.pk) {
         const p = c.pistas[t.dataset.e]; p[t.dataset.pk] = t.type === "checkbox" ? t.checked : +t.value;
       }
@@ -546,6 +529,8 @@ export class SonificacionVisor {
         }
       }
     });
+    raiz.addEventListener("input", alCambiar); exp.addEventListener("input", alCambiar);
+    raiz.addEventListener("change", alCambiar); exp.addEventListener("change", alCambiar);   // sin esto los cambios del panel no se aplican
     this.prepararPartitura(exp);
     exp.addEventListener("keydown", ev => ev.stopPropagation());
     // interruptor Aprendiz ↔ Experimental: en Aprendiz el sonido usa los ajustes de fábrica
@@ -560,7 +545,6 @@ export class SonificacionVisor {
       if (this.ctx) this.pistasActuales().forEach(e => this.cargarInst(c.pistas[e].instrumento));
     });
     // la tecla espacio del visor no debe saltar cuando se escribe en el buscador
-    raiz.addEventListener("keydown", ev => ev.stopPropagation());
     this.prepararSelector();
     this.dibujarLeyenda();
   }
@@ -585,9 +569,10 @@ export class SonificacionVisor {
       btn.setAttribute("aria-pressed", String(!mudo)); w.classList.toggle("mudo", mudo);
       rng.value = mudo ? 0 : c.volumen; rng.style.setProperty("--v", (mudo ? 0 : c.volumen) * 100 + "%");
       rng.setAttribute("aria-valuetext", mudo ? "silenciado" : Math.round(c.volumen * 100) + " %");
-      if (this.master) this.master.gain.value = c.volumen;
+      if (this.master) this.master.gain.value = mudo ? 0 : c.volumen;
     };
-    this.activarSonido = async () => { if (c.activo && c.volumen > 0) return; c.activo = true; if (c.volumen <= 0) c.volumen = 0.8; pintar(); await this.desbloquear(); pintar(); };
+    this.fijarVolumen = v => { c.volumen = v; pintar(); };
+    this.activarSonido = async () => { c.activo = true; if (c.volumen <= 0) c.volumen = 0.8; pintar(); await this.desbloquear(); pintar(); };
     btn.onclick = async () => {
       if (c.activo && c.volumen > 0) c.activo = false;
       else { c.activo = true; if (c.volumen <= 0) c.volumen = 0.8; pintar(); await this.desbloquear(); }
@@ -602,6 +587,101 @@ export class SonificacionVisor {
     w.addEventListener("keydown", ev => ev.stopPropagation());   // flechas y espacio no mueven el visor
     if (lugar) lugar.insertBefore(w, antesDe); else document.body.appendChild(w);
     pintar();
+  }
+
+  /* ---------- panel «Ajusta el mapeo de datos» (modo Experimental) ----------
+     Perillas para la duración (la mínima solo en sus valores discretos), botones para pistas y momento,
+     deslizadores por pasos para agrupar, energía y curva, y «Restablecer valores de fábrica». */
+  dibujarMapeo(chips = this._chips) {
+    this._chips = chips;
+    const c = this.cfg, cont = this.expPanel.querySelector(".snd-mapeo");
+    const sMs = v => coma(v) + " s";
+    const PASOS = {
+      radio: { vals: RADIOS, fmt: v => (v ? v + " m" : "No"), nombre: "Agrupar en radio" },
+      tolE: { vals: TOL_E, fmt: v => "×" + v, nombre: "Energía hasta" },
+      expo: { vals: EXPONENTES, fmt: coma, nombre: "Curva de intensidad (exponente)" },
+    };
+    const PERILLAS = {
+      durMax: { min: 0.3, max: 5, paso: 0.1, fmt: sMs, nombre: "Duración máxima" },
+      durMin: { vals: DUR_MIN, fmt: sMs, nombre: "Duración mínima" },
+    };
+    const paso = k => { const d = PASOS[k], i = Math.max(0, d.vals.indexOf(c[k])), n = d.vals.length;
+      return `<div class="snd-paso" style="--p:${(i / (n - 1)) * 100}%">
+        <input type="range" min="0" max="${n - 1}" step="1" value="${i}" data-paso="${k}" aria-label="${d.nombre}" aria-valuetext="${d.fmt(c[k])}">
+        <div class="snd-paso-et" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${d.vals.map(v => `<span class="${v === FABRICA[k] ? "fab" : ""}${v === c[k] ? " act" : ""}">${d.fmt(v)}</span>`).join("")}</div>
+      </div>`; };
+    cont.innerHTML = `
+      <h3 class="snd-mapeo-t">Ajusta el mapeo de datos</h3>
+      <h4>1 · Duración de las notas</h4>
+      <div class="snd-perillas">${Object.keys(PERILLAS).map(k => `<div class="snd-perilla" data-perilla="${k}" role="slider" tabindex="0" aria-label="${PERILLAS[k].nombre}"></div>`).join("")}</div>
+      <h4>2 · Tipo de pistas</h4>
+      <div class="snd-chips snd-chips-exp" role="radiogroup" aria-label="Tipo de pistas">${chips("pistasPor", [["tipo", "Tipo de partícula"], ["componente", "Componente"]])}</div>
+      <h4>3 · Momento de las notas</h4>
+      <div class="snd-chips snd-chips-exp" role="radiogroup" aria-label="Momento de las notas">${chips("momento", [["t0", "Posición inicial"], ["tf", "Posición final"]])}</div>
+      <p class="snd-nota">Inicial: suena cuando la partícula nace (t₀). Final: cuando termina (t_f = t₀ + vida).</p>
+      <h4>Agrupar en radio</h4>${paso("radio")}
+      <h4>Energía hasta</h4>${paso("tolE")}
+      <p class="snd-nota">Agrupar: las partículas del mismo tipo que aparecen dentro del radio, en el mismo cuadro y con energía parecida suenan como una sola nota, más intensa cuantas más sean (×1 + 0,35·log₂ n, máx. ×2,5).</p>
+      <hr class="snd-sep">
+      <h4>Curva de intensidad</h4>${paso("expo")}
+      <button type="button" class="snd-restablecer">Restablecer valores de fábrica</button>`;
+
+    // perillas: arco de 270°, se giran arrastrando, con la rueda o con las flechas del teclado
+    const A0 = -135, A1 = 135, R0 = 30;
+    const punto = (a, r = R0) => { const t = a * Math.PI / 180; return [40 + r * Math.sin(t), 40 - r * Math.cos(t)]; };
+    const arco = (a, b) => { const [x0, y0] = punto(a), [x1, y1] = punto(b); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${R0} ${R0} 0 ${b - a > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+    const fraccion = (d, v) => d.vals ? Math.max(0, d.vals.indexOf(v)) / (d.vals.length - 1) : (v - d.min) / (d.max - d.min);
+    const desdeFraccion = (d, f) => { f = Math.min(1, Math.max(0, f));
+      if (d.vals) return d.vals[Math.round(f * (d.vals.length - 1))];
+      return +(Math.round((d.min + f * (d.max - d.min)) / d.paso) * d.paso).toFixed(2); };
+    const pintar = el => {
+      const k = el.dataset.perilla, d = PERILLAS[k], f = fraccion(d, c[k]), a = A0 + f * (A1 - A0), [nx, ny] = punto(a, 17);
+      const marcas = d.vals ? d.vals.map((v, i) => { const am = A0 + (i / (d.vals.length - 1)) * (A1 - A0), [x0, y0] = punto(am, 35), [x1, y1] = punto(am, 39);
+        return `<line class="marca${v === c[k] ? " act" : ""}" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/>`; }).join("") : "";
+      const ext = d.vals ? [d.vals[0], d.vals[d.vals.length - 1]] : [d.min, d.max];
+      el.innerHTML = `<svg viewBox="0 0 80 80" aria-hidden="true"><path class="pista" d="${arco(A0, A1)}"/>${f > 0.001 ? `<path class="valor" d="${arco(A0, a)}"/>` : ""}${marcas}
+          <circle class="centro" cx="40" cy="40" r="21"/><line class="aguja" x1="40" y1="40" x2="${nx.toFixed(2)}" y2="${ny.toFixed(2)}"/></svg>
+        <span class="snd-perilla-ext"><span>${d.fmt(ext[0])}</span><span>${d.fmt(ext[1])}</span></span>
+        <b class="snd-perilla-v">${d.fmt(c[k])}</b><span class="snd-perilla-n">${d.nombre}</span>`;
+      el.setAttribute("aria-valuetext", d.fmt(c[k]) + (c[k] === FABRICA[k] ? " (fábrica)" : ""));
+      el.setAttribute("aria-valuenow", String(c[k])); el.setAttribute("aria-valuemin", String(ext[0])); el.setAttribute("aria-valuemax", String(ext[1]));
+    };
+    const fijar = (el, v) => { const k = el.dataset.perilla; if (v === c[k]) return; c[k] = v; pintar(el); this.trasCambio(k); };
+    cont.querySelectorAll("[data-perilla]").forEach(el => {
+      const d = PERILLAS[el.dataset.perilla]; pintar(el);
+      const desdePuntero = ev => { const r = el.querySelector("svg").getBoundingClientRect();
+        let a = Math.atan2(ev.clientX - (r.left + r.width / 2), -(ev.clientY - (r.top + r.height / 2))) * 180 / Math.PI;
+        if (a > A1 && a <= 180) a = A1; if (a < A0 && a >= -180) a = A0;
+        fijar(el, desdeFraccion(d, (a - A0) / (A1 - A0))); };
+      el.addEventListener("pointerdown", ev => { el.setPointerCapture(ev.pointerId); el.focus(); desdePuntero(ev); });
+      el.addEventListener("pointermove", ev => { if (el.hasPointerCapture(ev.pointerId)) desdePuntero(ev); });
+      const mover = s => { const k = el.dataset.perilla;
+        if (d.vals) { const i = Math.max(0, d.vals.indexOf(c[k])); fijar(el, d.vals[Math.min(d.vals.length - 1, Math.max(0, i + s))]); }
+        else fijar(el, +Math.min(d.max, Math.max(d.min, c[k] + s * d.paso)).toFixed(2)); };
+      el.addEventListener("wheel", ev => { ev.preventDefault(); mover(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
+      el.addEventListener("keydown", ev => {
+        const s = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[ev.key];
+        if (s) { ev.preventDefault(); mover(s); }
+        else if (ev.key === "Home") { ev.preventDefault(); fijar(el, d.vals ? d.vals[0] : d.min); }
+        else if (ev.key === "End") { ev.preventDefault(); fijar(el, d.vals ? d.vals[d.vals.length - 1] : d.max); }
+      });
+    });
+    // deslizadores por pasos: solo los valores permitidos
+    cont.querySelectorAll("[data-paso]").forEach(inp => inp.addEventListener("input", () => {
+      const k = inp.dataset.paso, d = PASOS[k], v = d.vals[+inp.value], caja = inp.closest(".snd-paso");
+      c[k] = v; caja.style.setProperty("--p", (+inp.value / (d.vals.length - 1)) * 100 + "%");
+      inp.setAttribute("aria-valuetext", d.fmt(v));
+      caja.querySelectorAll(".snd-paso-et span").forEach((sp, i) => sp.classList.toggle("act", i === +inp.value));
+      this.trasCambio(k);
+    }));
+    cont.querySelector(".snd-restablecer").addEventListener("click", () => {
+      const antes = c.pistasPor;
+      Object.assign(c, FABRICA);
+      const r = this.raiz.querySelector(`input[data-k="duracionNota"][value="${c.duracionNota}"]`); if (r) r.checked = true;
+      this.dibujarMapeo();
+      if (antes !== c.pistasPor) this.trasCambio("pistasPor"); else this.trasCambio("todo");
+      this.expPanel.querySelector(".snd-restablecer")?.focus();
+    });
   }
 
   /* ---------- partitura (modo Experimental): grabar lo que suena, verlo en pentagramas, descargar MIDI ---------- */
@@ -818,7 +898,7 @@ export class SonificacionVisor {
     el.innerHTML = `
       <p><b>Intensidad</b> ← ${c.intensidad === "const" ? "constante" : `${VARS[c.intensidad].toLowerCase()}: ${rng(c.intensidad)}`}</p>
       <p><b>Momento</b> ← ${c.momento === "tf" ? "muerte de la partícula, t_f = t₀ + vida" : "nacimiento de la partícula, t₀"} (µs del visor)</p>
-      <p><b>Duración</b> ← tiempo de vida: ${rng("vida")} = ${coma(c.durMin)} → ${coma(c.durMax)} s a 1×</p>
+      <p><b>Duración</b> ← ${c.duracionNota === "const" ? `constante: ${coma(+((c.durMin + c.durMax) / 2).toFixed(2))} s a 1×` : `${c.duracionNota === "E" ? "energía" : "tiempo de vida"}: ${rng(c.duracionNota === "E" ? "E" : "vida")} = ${coma(c.durMin)} → ${coma(c.durMax)} s a 1×`}</p>
       <p><b>Altura</b> ← ${VARS[c.altura].toLowerCase()}${c.alturaLog ? " (log)" : ""}: ${rng(c.altura)} = ${c.invertir ? "agudo → grave" : "grave → agudo"}</p>
       ${this.equivalencias()}
       ${c.radio > 0 ? `<p><b>Cantidad</b> ← grupos de partículas del mismo tipo a menos de ${c.radio} m y energía hasta ×${c.tolE} menor; volumen × (1 + 0,35·log₂ n)</p>` : `<p><b>Cantidad</b> ← hasta ${c.densidad} notas/s por pista, primero las más energéticas</p>`}

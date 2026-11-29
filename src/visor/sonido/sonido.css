@@ -35,7 +35,7 @@ body.hud-hidden .snd-partitura { display: none !important; }
 /* modo experimental */
 /* panel «Modo experimental»: a la izquierda, bajo la barra, encima del perfil longitudinal */
 .snd.snd-expl { left: 12px; right: auto; width: min(300px, calc(100vw - 28px)); border-top: 3px solid #b388ff;
-  max-height: calc(100vh - var(--snd-top, 64px) - 330px); min-height: 120px; }
+  max-height: calc(100vh - var(--snd-top, 64px) - var(--snd-izq-libre, 330px)); min-height: 120px; }
 body.hud-hidden #panelSonidoExp { display: none !important; }
 @media (max-width: 700px) { .snd.snd-expl { top: var(--snd-top, 64px); bottom: auto; left: 8px; max-height: 45vh; } }
 /* interruptor Aprendiz ↔ Experimental (amarillo = aprendiz, violeta = experimental) */
@@ -208,3 +208,41 @@ body.snd-exp .snd-prop-t:focus-visible { outline-color: #b388ff; }
 .snd-props .snd-chips { margin-top: 4px; }
 .snd-props .snd-escala-nom { margin-top: 4px; }
 .snd-props .snd-props-pie { margin-top: 12px; }
+
+/* ---------- Duración: con candado en Aprendiz, elegible en Experimental ---------- */
+body:not(.snd-exp) .snd-solo-exp, body.snd-exp .snd-solo-aprendiz { display: none !important; }
+
+/* ---------- panel «Ajusta el mapeo de datos» (modo Experimental) ---------- */
+.snd-mapeo-t { margin: 2px 0 10px; font-size: 14px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #c9a8ff; }
+.snd-expl h4 { margin: 12px 0 6px; font-size: 12.5px; font-weight: 700; color: #e8eefc; }
+.snd-perillas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.snd-perilla { display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: grab; touch-action: none; border-radius: 10px; padding: 2px 0 4px; outline: none; }
+.snd-perilla:active { cursor: grabbing; }
+.snd-perilla:focus-visible { box-shadow: 0 0 0 2px #b388ff; }
+.snd-perilla svg { width: 86px; height: 86px; overflow: visible; }
+.snd-perilla .pista { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 6; stroke-linecap: round; }
+.snd-perilla .valor { fill: none; stroke: #b388ff; stroke-width: 6; stroke-linecap: round; }
+.snd-perilla .centro { fill: #0d1428; stroke: rgba(118, 158, 224, 0.45); stroke-width: 1.5; }
+.snd-perilla .aguja { stroke: #f3f6fc; stroke-width: 2.4; stroke-linecap: round; }
+.snd-perilla .marca { stroke: rgba(232, 238, 252, 0.45); stroke-width: 1.6; stroke-linecap: round; }
+.snd-perilla .marca.act { stroke: #ffffff; stroke-width: 2.4; }
+.snd-perilla-ext { display: flex; justify-content: space-between; width: 92px; margin-top: -8px; font-size: 10px; color: #8fa0c8; }
+.snd-perilla-v { font-size: 13px; color: #f3f6fc; font-variant-numeric: tabular-nums; }
+.snd-perilla-n { font-size: 11.5px; color: #b7c6e4; text-align: center; }
+.snd-chips-exp { justify-content: flex-start; gap: 8px; }
+.snd-chips-exp .snd-chip { flex: 1; min-height: 32px; font-size: 13px; }
+.snd-paso { margin: 2px 0 4px; }
+.snd-paso input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; margin: 0; cursor: pointer; }
+.snd-paso input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, #b388ff var(--p), rgba(255, 255, 255, 0.18) var(--p)); }
+.snd-paso input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, #b388ff var(--p), rgba(255, 255, 255, 0.18) var(--p)); }
+.snd-paso input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: #f3f6fc; border: 3px solid #b388ff; }
+.snd-paso input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #f3f6fc; border: 3px solid #b388ff; }
+.snd-paso input[type=range]:focus-visible { outline: 2px solid #b388ff; outline-offset: 3px; border-radius: 4px; }
+.snd-paso-et { display: grid; margin: 2px -9px 0; font-size: 10.5px; color: #8fa0c8; text-align: center; font-variant-numeric: tabular-nums; }
+.snd-paso-et .fab { text-decoration: underline dotted; text-underline-offset: 3px; }
+.snd-paso-et .act { color: #f3f6fc; font-weight: 700; }
+.snd-restablecer { width: 100%; margin-top: 14px; min-height: 34px; font-weight: 600; }
+.snd-part-sec .snd-sep { margin-top: 14px; }
+
+/* Duración: en Aprendiz está fija (candado), así que su título no despliega opciones */
+body:not(.snd-exp) .snd-prop[data-prop="duracionNota"] .snd-prop-t { pointer-events: none; cursor: default; }

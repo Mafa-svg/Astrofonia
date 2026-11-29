@@ -20,6 +20,7 @@ import { fetchDatasetIfNeeded } from "../modules/loader.js";
 import { getCompareTimes } from "../modules/simulation.js";
 import { cacheKey, BASE_DURATION_SEC, ENERGY_LABELS } from "../modules/config.js";
 import { aplicarAjustesVisor } from "./ajustes-visor.js";
+import { prepararRecorrido } from "./recorrido.js";
 
 // si el visor ya trae el panel por otra vía (p. ej. las líneas antiguas en app.js), no se duplica
 if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
@@ -35,6 +36,9 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
     const css2 = document.createElement("link");             // ajustes visuales del visor (ver ajustes-visor.css)
     css2.rel = "stylesheet"; css2.href = aqui + "ajustes-visor.css"; css2.dataset.sonido = "";
     document.head.appendChild(css2);
+    const css3 = document.createElement("link");             // recorrido inicial (Modo Aprendiz)
+    css3.rel = "stylesheet"; css3.href = aqui + "recorrido.css"; css3.dataset.sonido = "";
+    document.head.appendChild(css3);
   }
 
   const $ = id => document.getElementById(id);
@@ -47,7 +51,45 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
   if (faltan.length) console.warn("[sonido] el visor cambió: no encuentro", faltan.join(", "));
 
   const sonido = new SonificacionVisor({ base: aqui });
+  /* el sonido empieza activo: el navegador solo deja arrancar el audio tras un gesto (clic o tecla) */
+  let desbloqueado = false;
+  const arrancarAudio = () => {
+    if (!sonido.cfg.activo) return;
+    sonido.desbloquear().then(() => { desbloqueado = sonido.ctx?.state === "running"; }).catch(() => {});
+  };
+  sonido._pedirArranque = arrancarAudio;
+  arrancarAudio();
+  const enInteraccion = () => {
+    if (!sonido.cfg.activo) return;
+    sonido.activarSonido?.().then(() => { desbloqueado = sonido.ctx?.state === "running"; }).catch(() => {});
+  };
+  window.addEventListener("pointerdown", enInteraccion, { passive: true, capture: true });
+  window.addEventListener("keydown", enInteraccion, { passive: true, capture: true });
+  for (const id of ["btnStartTour", "btnExploreFree", "btnJumpOrbit"]) $(id)?.addEventListener("click", enInteraccion);
   aplicarAjustesVisor(sonido);
+  // recorrido inicial: la bienvenida del visor queda para después; el recorrido empieza cuando el panel está listo
+  const bienvenida = $("welcomeOverlay"); if (bienvenida) bienvenida.hidden = true;
+  sonido.listo.then(() => { sonido.recorrido = prepararRecorrido(sonido); sonido.recorrido.empezar(); })
+    .catch(e => console.error("[sonido] recorrido", e));
+
+  /* ---- carga de cascadas en un worker (fuera del hilo principal); si el navegador no puede, se hace aquí ---- */
+  let worker = null, nPed = 0; const espera = new Map();
+  try {
+    worker = new Worker(new URL("./cargador-worker.js", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }) => { const p = espera.get(data.id); if (!p) return; espera.delete(data.id); data.ok ? p.ok(data) : p.mal(new Error(data.error)); };
+    worker.onerror = e => { console.warn("[sonido] sin cargador en segundo plano", e.message || e); worker = null; for (const p of espera.values()) p.reintentar(); espera.clear(); };
+  } catch (e) { worker = null; }
+  function cargarAqui(clave, energia) {
+    return fetchDatasetIfNeeded(clave, energia, {}).then(d => ({ t_full: d.t_full, t_core: d.t_core, label: d.label, sonido: particulasDe(d) }));
+  }
+  function cargarEnSegundoPlano(clave, energia) {
+    if (!worker) return cargarAqui(clave, energia);
+    return new Promise((ok, mal) => {
+      const id = ++nPed;
+      espera.set(id, { ok, mal, reintentar: () => cargarAqui(clave, energia).then(ok, mal) });
+      worker.postMessage({ id, clave, energia, base: location.href });
+    });
+  }
 
   /* ---- cascadas: solo se guarda lo que el sonido necesita (partículas + ventanas de tiempo) ---- */
   const listas = {}, pedidas = {};
@@ -55,10 +97,10 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
     if (!clave || clave === "none" || clave.startsWith("custom_")) return null;   // CSV propios: sin sonido
     const ck = cacheKey(clave, energia);
     if (listas[ck]) return listas[ck];
-    const quiere = sonido.cfg.activo || (sonido.raiz && !sonido.raiz.hidden);   // sonido activo o panel abierto
+    const quiere = sonido.cfg.activo || sonido.precargar || (sonido.raiz && !sonido.raiz.hidden);   // sonido activo, recorrido o panel abierto
     if (!pedidas[ck] && quiere) {                          // no se carga mientras nadie la necesita
-      pedidas[ck] = fetchDatasetIfNeeded(clave, energia, {})
-        .then(d => { listas[ck] = { t_full: d.t_full, t_core: d.t_core, label: `${d.label} ${ENERGY_LABELS[energia] || energia + " GeV"}`, __sonido: particulasDe(d) }; })
+      pedidas[ck] = cargarEnSegundoPlano(clave, energia)
+        .then(d => { listas[ck] = { t_full: d.t_full, t_core: d.t_core, label: `${d.label} ${ENERGY_LABELS[energia] || energia + " GeV"}`, __sonido: d.sonido }; })
         .catch(e => { console.error("[sonido]", e); delete pedidas[ck]; });
     }
     return null;
@@ -97,7 +139,7 @@ if (SonificacionVisor.instancias > 0 || document.getElementById("btnSonido")) {
     const { tA, tB, isReversing } = getCompareTimes(progreso, !!ui.live?.checked && !enDomo, dA, dB, ui.scope?.value || "full");
     sonido.actualizar({
       dA, dB, tA, tB,
-      reproduciendo: reproduciendo && !isReversing && !arrastrando,
+      reproduciendo: reproduciendo && !isReversing && !arrastrando && (desbloqueado || sonido.ctx?.state === "running"),
       velocidad: vel * escala,
       familias: { em: ui.em?.checked !== false, mu: ui.mu?.checked !== false, hd: ui.hd?.checked !== false },
     });
