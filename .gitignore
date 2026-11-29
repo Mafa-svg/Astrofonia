@@ -71,3 +71,6 @@ src/_pgbackup/
 src/_pginfo/
 src/pinegrow.json
 Datos-Simulaciones-Hackathon-CoAfina/
+
+# Volcados temporales de revision
+dump_*.txt

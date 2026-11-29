@@ -198,7 +198,7 @@ input[type="range"] {
 
 .kicker-lime {
     display: block;
-    font-size: 13ppx;
+    font-size: 13px;
     letter-spacing: 0.12em;
     color: var(--lime);
     margin-bottom: 10px;
@@ -1177,7 +1177,7 @@ main,
     font-size: 14px;
     color: var(--ink-muted);
     flex: 1;
-    border-top-width: 3;
+    border-top-width: 3px;
 }
 
 .pipe-tag {
