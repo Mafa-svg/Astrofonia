@@ -67,7 +67,7 @@ Correspondencias (panel **♪ Sonido**):
 | Escala musical | pentatónica, mayor, menor, cromática, hexatónica (tonos enteros) o continua |
 
 ### Modo experimental
-Interruptor **Didáctico ↔ Experimental** de la esquina superior izquierda de la barra; en Experimental se abre a la izquierda el panel «Modo experimental» con sus ajustes. En Didáctico el sonido usa siempre los ajustes de fábrica.
+Interruptor **Aprendiz ↔ Experimental** de la esquina superior izquierda de la barra; en Experimental se abre a la izquierda el panel «Modo experimental» con sus ajustes. En Aprendiz el sonido usa siempre los ajustes de fábrica.
 
 | Sonido | Dato (unidad) | Opciones | De fábrica |
 |---|---|---|---|
@@ -143,7 +143,7 @@ en el visor, se pueden borrar de aquí.
    de 0 hacia la izquierda el resplandor queda en 0 y baja la exposición (de 1,08 a 0,16) para ver con
    delicadeza los colores donde las trazas se superponen.
 2. y 3. **Cargar CSV** separado de Vista 3D / Planta / Perfil por un divisor y en color claro.
-4. y 5. En **Didáctico** los resaltados siguen amarillos; en **Experimental** pasan a morado la etiqueta del
+4. y 5. En **Aprendiz** los resaltados siguen amarillos; en **Experimental** pasan a morado la etiqueta del
    estado de visualización, ♪ Sonido, Reproducir y Entrar al domo.
 6. En **Experimental** la curva del «Perfil longitudinal» (cascada A) pasa a morado.
 7. Barras de color de las leyendas de 4 px.

@@ -411,7 +411,7 @@ export class SonificacionVisor {
       <div class="snd-part-acc" hidden><button type="button" class="snd-part-ver">Ver partitura</button><button type="button" class="snd-part-midi">Descargar MIDI</button></div>
       <hr class="snd-sep">
           <h3 class="snd-exp-t">Modo experimental</h3>
-          <p class="snd-nota">Cambia cómo se traducen los datos. Al volver a Didáctico se usan los ajustes de fábrica (entre paréntesis).</p>
+          <p class="snd-nota">Cambia cómo se traducen los datos. Al volver a Aprendiz se usan los ajustes de fábrica (entre paréntesis).</p>
           <label class="snd-fila">Momento ← <select data-k="momento">${L([["t0", "Nacimiento t₀"], ["tf", "Muerte t_f = t₀ + vida"]], c.momento)}</select></label>
           <label class="snd-fila">Curva de intensidad (exponente) <select data-k="expo" data-num>${L(EXPONENTES.map(v => [v, coma(v) + (v === FABRICA.expo ? " (fábrica)" : "")]), c.expo)}</select></label>
           <label class="snd-fila">Duración máx. <input data-k="durMax" type="range" min="0.3" max="5" step="0.1" value="${c.durMax}"> <b data-v="durMax">${coma(c.durMax)} s</b></label>
@@ -437,11 +437,11 @@ export class SonificacionVisor {
     barra.className = "snd-barra"; barra.setAttribute("role", "group"); barra.setAttribute("aria-label", "Sonido");
     barra.appendChild(bt); document.body.appendChild(barra);
     this.prepararVolumen(barra, bt);
-    // interruptor Didáctico ↔ Experimental en la barra superior (fuera del panel), antes del parlante
+    // interruptor Aprendiz ↔ Experimental en la barra superior (fuera del panel), antes del parlante
     const modo = this.modoEl = document.createElement("button");
     modo.type = "button"; modo.className = "snd-modo"; modo.setAttribute("role", "switch"); modo.setAttribute("aria-checked", String(c.exp));
-    modo.setAttribute("aria-label", "Modo experimental del sonido"); modo.title = "Didáctico: ajustes de fábrica · Experimental: cambia cómo se traducen los datos";
-    modo.innerHTML = `<span class="snd-modo-a">Didáctico</span><span class="snd-modo-pista" aria-hidden="true"><span class="snd-modo-bola"></span></span><span class="snd-modo-b">Experimental</span>`;
+    modo.setAttribute("aria-label", "Modo experimental del sonido"); modo.title = "Aprendiz: ajustes de fábrica · Experimental: cambia cómo se traducen los datos";
+    modo.innerHTML = `<span class="snd-modo-a">Aprendiz</span><span class="snd-modo-pista" aria-hidden="true"><span class="snd-modo-bola"></span></span><span class="snd-modo-b">Experimental</span>`;
     // esquina superior izquierda: primer elemento de la primera fila de la barra del visor
     const fila1 = cab && (cab.querySelector(".primary-row .brand-group") || cab.querySelector(".top-row") || cab);
     if (fila1) fila1.prepend(modo); else document.body.prepend(modo);
@@ -465,7 +465,7 @@ export class SonificacionVisor {
     raiz.addEventListener("input", alCambiar); exp.addEventListener("input", alCambiar);
     this.prepararPartitura(exp);
     exp.addEventListener("keydown", ev => ev.stopPropagation());
-    // interruptor Didáctico ↔ Experimental: en Didáctico el sonido usa los ajustes de fábrica
+    // interruptor Aprendiz ↔ Experimental: en Aprendiz el sonido usa los ajustes de fábrica
     modo.addEventListener("keydown", ev => ev.stopPropagation());   // Espacio/Enter no llegan al visor
     modo.addEventListener("click", () => {
       c.exp = !c.exp;

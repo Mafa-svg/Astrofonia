@@ -1,9 +1,11 @@
 /* Ajustes visuales del visor aplicados desde la capa de sonido (sin modificar los archivos del visor).
  * Los carga conectar.js. Si el equipo los adopta en el visor, este archivo y ajustes-visor.css se pueden quitar.
  *
- *  1. Brillo: la barra «Brillo» baja ahora de 0 (hasta −1). Por encima de 0 sigue controlando el resplandor
+ *  1. Brillo: la barra «Brillo» va de −1 a 0,8 (antes 0 a 1,6) y es la mitad de ancha. Por encima de 0 sigue controlando el resplandor
  *     (bloom) como siempre; por debajo de 0 el resplandor queda en 0 y además baja la exposición del render,
  *     para distinguir con delicadeza los colores de las trazas donde se superponen.
+ *  - La etiqueta del estado de visualización ya no dice «· MODO CIENTÍFICO».
+ *  - «Ocultar HUD» pasa a «Ocultar HUD (h)» y se mueve junto a Vista 3D / Planta / Perfil.
  *  6. Modo Experimental: la curva del «Perfil longitudinal» (cascada A) pasa a morado.
  *  8. Las pistas del panel de sonido no se montan sobre las leyendas de abajo a la derecha.
  *  (2, 3, 4, 5, 7 y 8 de estilo están en ajustes-visor.css)
@@ -28,7 +30,8 @@ export function aplicarAjustesVisor(sonido) {
   const sl = $("bloomSlider");
   if (sl && typeof sl.oninput === "function") {
     const delVisor = sl.oninput;
-    sl.min = "-1";
+    sl.min = "-1"; sl.max = "0.8";                       // recorrido recortado: el máximo del visor (1,6) era demasiado
+    if (Number(sl.value) > 0.8) { sl.value = "0.8"; delVisor.call(sl, new Event("input")); }
     sl.title = "Brillo: a la derecha de 0, más resplandor; a la izquierda de 0, menos exposición (colores más delicados)";
     sl.oninput = ev => {
       const v = Number(sl.value);
@@ -52,6 +55,18 @@ export function aplicarAjustesVisor(sonido) {
     Object.defineProperty(ctx, "fillStyle", { configurable: true, get() { return dF.get.call(this); },
       set(v) { dF.set.call(this, exp() && v === "rgba(255, 190, 85, 0.16)" ? MORADO_RELLENO : v); } });
   }
+
+  /* ---- etiqueta del estado de visualización sin «· MODO CIENTÍFICO» ---- */
+  const badge = $("modeBadge");
+  if (badge) {
+    const limpiar = () => { const t = badge.textContent, n = t.replace(/\s*·\s*MODO CIENT[IÍ]FICO/i, ""); if (n !== t) badge.textContent = n; };
+    limpiar(); new MutationObserver(limpiar).observe(badge, { childList: true, characterData: true, subtree: true });
+  }
+
+  /* ---- «Ocultar HUD (h)» junto a Vista 3D / Planta / Perfil ---- */
+  const hud = $("btnToggleHud"), perfil = $("btnSide");
+  if (hud) { hud.textContent = "Ocultar HUD (h)"; hud.title = "Ocultar los paneles (tecla H)"; }
+  if (hud && perfil && perfil.parentNode) perfil.parentNode.insertBefore(hud, perfil.nextSibling);
 
   /* ---- 8. las pistas no tapan las leyendas de abajo a la derecha ---- */
   const leyendas = $("legendsWrap");
