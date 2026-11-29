@@ -40,9 +40,24 @@ Respondemos al reto 07 de la hackathon CoAfina, **«El universo suena»**, propu
 
 > **Nota importante:** los datos son simulaciones (CORSIKA), no mediciones de un detector real.
 
-**Video:** _[enlace pendiente]_ · **Demo:** [Abrir demo interactiva](https://wissbegierde.github.io/Hackathon/) · **Propuesta de valor:** _[enlace pendiente]_
+---
+
+## Accesos principales del proyecto
+
+
+### Video de presentación y demostración
+[![Ver video de presentación de Astrofonía en YouTube](https://img.youtube.com/vi/V9j4J6ql1kY/maxresdefault.jpg)](https://www.youtube.com/watch?v=V9j4J6ql1kY)
+*Haz clic en la imagen para reproducir el video en YouTube.*
+
+
+### [Explorar experiencia interactiva completa ↗](https://wissbegierde.github.io/Hackathon/)
+
+### [Leer documento de Propuesta de Valor ↗](https://docs.google.com/document/d/1y8uajk7G3IuaALuDx3nFPblZpkDmVfZV5AD-7dIIoJc/view)
 
 ---
+
+
+
 
 ## Galería visual
 
