@@ -1,0 +1,200 @@
+/* Panel de sonificación: usa la misma estética «glass-panel» del visor */
+#btnSonido.on { background: rgba(255, 209, 102, 0.22); border-color: rgba(255, 209, 102, 0.6); color: #ffd166; }
+.snd {
+  position: fixed; top: var(--snd-top, 64px); right: 12px; width: min(340px, calc(100vw - 28px));
+  max-height: calc(100vh - var(--snd-top, 64px) - 96px); overflow-y: auto; padding: 10px 12px; pointer-events: auto;
+  font-size: 12.5px; color: #e8eefc; z-index: 21;
+  background: var(--panel-strong, rgba(10, 17, 34, 0.92)); backdrop-filter: blur(12px);
+  border: 1px solid var(--border, rgba(118, 158, 224, 0.24)); border-radius: 10px;
+}
+.snd[hidden] { display: none; }
+.snd h3 { font-size: 11px; font-weight: 600; color: #e8ddd0; margin: 10px 0 5px; }
+.snd-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
+.snd-fila { display: flex; align-items: center; gap: 6px; margin: 5px 0; flex-wrap: wrap; color: #b7c6e4; }
+.snd-fila select { flex: 1 1 120px; }
+.snd-fila input[type=range] { flex: 1 1 90px; accent-color: #ffd166; }
+.snd-fila b { color: #e8eefc; font-weight: 600; }
+.snd-chk { display: inline-flex; align-items: center; gap: 4px; color: #9cb0d4; margin-right: 8px; font-size: 12px; }
+.snd-nota { color: #9cb0d4; font-size: 11.5px; margin: 4px 0; line-height: 1.4; }
+.snd-rec { margin-top: 8px; width: 100%; }
+.snd-ley p { margin: 3px 0; color: #b7c6e4; line-height: 1.4; }
+.snd-ley b { color: #e8eefc; }
+@media (max-width: 700px) { .snd { top: auto; bottom: 120px; right: 8px; max-height: 50vh; } }
+
+/* «Ocultar HUD» del visor también oculta el panel de sonido */
+body.hud-hidden #panelSonido { display: none !important; }
+.snd select, .snd button { font-size: 12px; }
+.snd-eq { width: 100%; border-collapse: collapse; font-size: 11px; margin: 2px 0 4px; color: #b7c6e4; }
+.snd-eq th, .snd-eq td { text-align: left; padding: 3px 4px; border-bottom: 1px solid rgba(255,255,255,.08); vertical-align: top; }
+.snd-eq thead th { color: #9cb0d4; font-weight: 500; }
+.snd-eq tbody th { color: #e8eefc; white-space: nowrap; font-weight: 600; }
+/* modo experimental */
+/* panel «Modo experimental»: a la izquierda, bajo la barra, encima del perfil longitudinal */
+.snd.snd-expl { left: 12px; right: auto; width: min(300px, calc(100vw - 28px)); border-top: 3px solid #b388ff;
+  max-height: calc(100vh - var(--snd-top, 64px) - 330px); min-height: 120px; }
+body.hud-hidden #panelSonidoExp { display: none !important; }
+@media (max-width: 700px) { .snd.snd-expl { top: var(--snd-top, 64px); bottom: auto; left: 8px; max-height: 45vh; } }
+/* interruptor Aprendiz ↔ Experimental (amarillo = aprendiz, violeta = experimental) */
+.snd-modo { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; height: 30px; flex: none; cursor: pointer; white-space: nowrap;
+  font-size: 12.5px; font-weight: 600; color: #8fa0c8; background: rgba(10, 17, 34, 0.7); border: 1px solid rgba(118, 158, 224, 0.28); border-radius: 999px; }
+.snd-modo-a { color: #f3f6fc; }
+.snd-modo-pista { position: relative; flex: none; width: 40px; height: 22px; border-radius: 999px; background: #ffbe4d; transition: background .2s; }
+.snd-modo-bola { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #0b1020; box-shadow: 0 0 0 2px #fff inset; transition: transform .2s; }
+.snd-modo[aria-checked="true"] .snd-modo-a { color: #8fa0c8; }
+.snd-modo[aria-checked="true"] .snd-modo-b { color: #f3f6fc; }
+.snd-modo[aria-checked="true"] .snd-modo-pista { background: #b388ff; }
+.snd-modo[aria-checked="true"] .snd-modo-bola { transform: translateX(18px); }
+body.hud-hidden .snd-modo { display: none; }
+.snd-modo:hover { border-color: rgba(118, 158, 224, 0.5); }
+.snd-modo:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .snd-modo-pista, .snd-modo-bola { transition: none; } }
+
+/* ---------- pistas: ícono del instrumento + nombre del tipo de partícula ----------
+   Paleta del panel (vidrio oscuro) y colores de la leyenda «Especies» del visor.
+   Encendida: nombre relleno con el color del tipo. Apagada: solo el borde y el texto en ese color. */
+.snd-pistas { display: grid; gap: 7px; }
+.snd-pista { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 9px; align-items: center; }
+.snd-ico { width: 46px; height: 46px; padding: 10px; display: grid; place-items: center; cursor: pointer;
+  background: rgba(255, 255, 255, 0.05); color: var(--ci, var(--c)); border: 2px solid var(--ci, var(--c)); border-radius: 9px; transition: background .15s, transform .15s; }
+.snd-ico svg { width: 100%; height: 100%; }
+.snd-ico:hover { background: color-mix(in srgb, var(--c) 16%, transparent); transform: translateY(-1px); }
+.snd-tipo { min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  font-size: 14px; font-weight: 600; color: var(--t, #0b1020); background: var(--c); border: 2px solid var(--c);
+  border-radius: 10px; transition: background .15s, color .15s; }
+.snd-tipo small { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 1px 5px; border-radius: 4px; background: var(--t, #0b1020); color: var(--c); }
+.snd-pista.off .snd-tipo { background: rgba(10, 17, 34, 0.55); color: var(--ci, var(--c)); border-color: var(--ci, var(--c)); font-weight: 500; }
+.snd-pista.off .snd-ico { opacity: .55; }
+.snd-pista.muda:not(.off) .snd-tipo, .snd-pista.muda:not(.off) .snd-ico { opacity: .45; }   /* otra pista está en «solo» */
+.snd-ico:focus-visible, .snd-tipo:focus-visible, .snd-sel-op:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+.snd-rec { margin-top: 8px; width: 100%; }
+
+/* ---------- selector de instrumento: rejilla de íconos junto a la pista ---------- */
+.snd-sel { position: fixed; z-index: 60; width: min(300px, calc(100vw - 16px)); max-height: min(560px, calc(100vh - 16px));
+  display: flex; flex-direction: column; gap: 8px; padding: 10px; pointer-events: auto; color: #e8eefc; font-size: 12.5px;
+  background: var(--panel-strong, rgba(10, 17, 34, 0.96)); backdrop-filter: blur(12px);
+  border: 1px solid var(--border, rgba(118, 158, 224, 0.24)); border-top: 4px solid var(--c, #ffd166); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+.snd-sel[hidden] { display: none; }
+.snd-sel-cab { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; }
+.snd-sel-x { background: transparent; border: 0; color: #e8eefc; font-size: 15px; cursor: pointer; padding: 2px 6px; }
+.snd-sel-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow-y: auto; padding: 2px; }
+.snd-sel-op { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 5px 3px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.05); color: #cfd8ea; border: 1px solid rgba(125, 150, 200, 0.26); border-radius: 8px; }
+.snd-sel-op svg { width: 42%; height: auto; }
+.snd-sel-op span { font-size: 10px; line-height: 1.1; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.snd-sel-op small { font-size: 9px; color: #9cb0d4; }
+.snd-sel-op:hover { border-color: var(--ci, var(--c)); color: #fff; }
+.snd-sel-op.act { border: 2px solid var(--ci, var(--c)); color: var(--ci, var(--c)); background: color-mix(in srgb, var(--c) 22%, transparent); }
+.snd-sel-pie { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 12px; border-top: 1px solid rgba(255, 255, 255, .1); padding-top: 8px; color: #b7c6e4; }
+.snd-sel-vol { display: flex; align-items: center; gap: 6px; flex: 1; }
+.snd-sel-vol input { flex: 1; accent-color: #ffd166; }
+@media (prefers-reduced-motion: reduce) { .snd-ico, .snd-ico:hover { transform: none; transition: none; } .snd-tipo { transition: none; } }
+
+/* ---------- volumen en la barra superior (como YouTube): parlante + deslizador que se abre al pasar ---------- */
+.snd-vol { display: inline-flex; align-items: center; gap: 2px; border-radius: 9px; padding-right: 2px; }
+.snd-vol-btn { width: 36px; height: 32px; padding: 0; display: grid; place-items: center; color: #ffd166; }
+.snd-vol-btn svg { width: 21px; height: 21px; }
+.snd-vol.mudo .snd-vol-btn { color: #9cb0d4; }
+.snd-vol-rng { width: 0; opacity: 0; margin: 0; cursor: pointer; accent-color: #ffd166; transition: width .2s ease, opacity .2s ease; }
+.snd-vol:hover .snd-vol-rng, .snd-vol:focus-within .snd-vol-rng { width: 86px; opacity: 1; margin: 0 6px 0 2px; }
+.snd-vol-btn:focus-visible, .snd-vol-rng:focus-visible, .snd-i:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+body.hud-hidden .snd-vol { display: none; }
+
+/* ---------- botón «i» y ventana de correspondencias ---------- */
+.snd-i { width: 26px; height: 26px; padding: 0; border-radius: 50%; font: italic 700 14px/1 Georgia, "Times New Roman", serif; color: #e8eefc; display: grid; place-items: center; }
+.snd-i.on { background: rgba(255, 209, 102, 0.22); border-color: rgba(255, 209, 102, 0.6); color: #ffd166; }
+.snd-info { position: fixed; z-index: 60; width: min(340px, calc(100vw - 16px)); max-height: min(70vh, calc(100vh - 16px)); overflow-y: auto;
+  padding: 10px 12px; pointer-events: auto; color: #e8eefc; font-size: 12.5px;
+  background: var(--panel-strong, rgba(10, 17, 34, 0.96)); backdrop-filter: blur(12px);
+  border: 1px solid var(--border, rgba(118, 158, 224, 0.24)); border-top: 4px solid #ffd166; border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+.snd-info[hidden] { display: none; }
+.snd-info .snd-ley h3 { font-size: 11px; font-weight: 600; color: #e8ddd0; margin: 10px 0 5px; }
+.snd-info .snd-nota { color: #9cb0d4; font-size: 11.5px; margin: 4px 0; line-height: 1.4; }
+.snd .snd-exp-t { color: #c9a8ff; margin: 0 0 4px; font-size: 12px; }
+
+/* ---------- partitura (modo Experimental) ---------- */
+.snd .snd-part-t { margin-top: 0; }
+.snd-part-ctl { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.snd-grabar { min-width: 96px; font-weight: 600; }
+.snd-grabar.rec { background: rgba(255, 92, 92, 0.2); border-color: rgba(255, 92, 92, 0.7); color: #ff8a8a; }
+.snd-part-estado { color: #b7c6e4; font-size: 12px; font-variant-numeric: tabular-nums; }
+.snd-part-acc { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.snd-part-acc[hidden] { display: none; }
+.snd-sep { border: 0; border-top: 1px dashed rgba(179, 136, 255, 0.4); margin: 10px 0 8px; }
+.snd-partitura { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(2, 4, 10, 0.72); pointer-events: auto; }
+.snd-partitura[hidden] { display: none; }
+.snd-part-caja { width: min(1180px, 96vw); max-height: 90vh; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; color: #e8eefc; font-size: 13px;
+  background: var(--panel-strong, rgba(10, 17, 34, 0.97)); border: 1px solid var(--border, rgba(118, 158, 224, 0.24)); border-top: 4px solid #b388ff; border-radius: 12px; box-shadow: 0 16px 48px rgba(0, 0, 0, .6); }
+.snd-part-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
+.snd-part-botones { display: flex; gap: 6px; }
+.snd-part-x { background: transparent; border: 0; color: #e8eefc; font-size: 16px; cursor: pointer; padding: 2px 8px; }
+.snd-part-info { margin: 0; color: #9cb0d4; font-size: 12px; line-height: 1.45; }
+.snd-part-papel { overflow: auto; background: #fbfaf6; color: #111; border-radius: 8px; padding: 8px 12px; min-height: 200px; }
+
+/* ======================================================================
+   Panel principal desplegable (columna a la derecha, bajo la barra del visor)
+   ====================================================================== */
+.snd-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* barra con el parlante y «♪ Sonido» (fuera del panel) */
+.snd-barra { position: fixed; top: var(--snd-top, 64px); right: 12px; z-index: 22; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+.snd-barra .snd-vol { background: var(--panel-strong, rgba(10, 17, 34, 0.92)); border: 1px solid var(--border, rgba(118, 158, 224, 0.24)); border-radius: 9px; padding: 2px; }
+body.hud-hidden .snd-barra { display: none; }
+
+/* la columna no tiene fondo propio: sus tarjetas sí */
+.snd.snd-col { top: calc(var(--snd-top, 64px) + 46px); width: auto; max-width: calc(100vw - 24px); padding: 0; overflow: visible; max-height: none;
+  background: none; border: 0; backdrop-filter: none; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+.snd.snd-col[hidden] { display: none; }
+.snd-card { position: relative; pointer-events: auto; color: #e8eefc; font-size: 12.5px; padding: 10px 12px;
+  background: var(--panel-strong, rgba(10, 17, 34, 0.92)); backdrop-filter: blur(12px);
+  border: 1px solid var(--border, rgba(118, 158, 224, 0.24)); border-radius: 10px; }
+
+/* propiedades: plegado = solo lo elegido; abierto = todas las opciones */
+.snd-props { min-width: 168px; max-width: min(330px, calc(100vw - 24px)); text-align: right; transition: width .2s; }
+.snd-props-cab b { display: block; font-size: 13px; }
+.snd-props-cab small { display: block; color: #9cb0d4; font-size: 11px; margin-top: 1px; }
+.snd-prop { margin-top: 9px; }
+.snd-prop-t { font-weight: 700; font-size: 12.5px; display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.snd-candado { width: 12px; height: 12px; color: #9cb0d4; }
+.snd-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-top: 4px; }
+.snd-chip { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 24px; padding: 2px 8px; border-radius: 5px; cursor: pointer;
+  font-size: 12px; color: #9cb0d4; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(125, 150, 200, 0.22); white-space: nowrap; }
+.snd-chip:hover { color: #e8eefc; border-color: rgba(125, 150, 200, 0.5); }
+.snd-chip:has(input:checked), .snd-chip-fijo { color: #e8eefc; background: rgba(77, 120, 214, 0.32); border-color: rgba(120, 160, 235, 0.55); }
+.snd-chip-fijo { cursor: default; }
+.snd-chip:has(input:focus-visible) { outline: 2px solid #ffd166; outline-offset: 2px; }
+.snd-escalas { gap: 6px; }
+.snd-escala { width: 34px; height: 34px; padding: 5px; border-radius: 7px; }
+.snd-escala svg { width: 100%; height: 100%; }
+.snd-escala:has(input:checked) { background: rgba(255, 255, 255, 0.1); border: 2px solid #e8eefc; color: #fff; }
+.snd-escala-nom { font-size: 11px; color: #b7c6e4; margin-top: 3px; }
+.snd-props-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.snd-pie-chk { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.snd-pie-chk .snd-chk { margin: 0; font-size: 11px; }
+.snd-props:not(.abierto) .snd-solo-abierto { display: none; }
+.snd-props:not(.abierto) .snd-chip:not(.snd-chip-fijo):not(:has(input:checked)) { display: none; }
+.snd-props.abierto { width: 300px; }
+/* pestaña para desplegar (a la izquierda del panel) */
+.snd-plegar { position: absolute; left: -15px; top: 50%; transform: translateY(-50%); width: 14px; height: 34px; padding: 0; display: grid; place-items: center;
+  color: #9cb0d4; background: var(--panel-strong, rgba(10, 17, 34, 0.92)); border: 1px solid var(--border, rgba(118, 158, 224, 0.24)); border-right: 0; border-radius: 6px 0 0 6px; cursor: pointer; }
+.snd-plegar svg { width: 8px; height: 16px; transition: transform .2s; }
+.snd-plegar[aria-expanded="true"] svg { transform: scaleX(-1); }
+.snd-plegar:hover { color: #e8eefc; }
+.snd-plegar:focus-visible { outline: 2px solid #ffd166; outline-offset: 1px; }
+
+/* pistas: tarjeta propia, compacta y sin textos */
+.snd-pistas-card { width: 236px; padding: 8px; }
+.snd-pistas-card .snd-pistas { gap: 6px; }
+.snd-pistas-card .snd-pista { grid-template-columns: 34px minmax(0, 1fr); gap: 7px; }
+.snd-pistas-card .snd-ico { width: 34px; height: 34px; padding: 6px; border-radius: 7px; }
+.snd-pistas-card .snd-tipo { min-height: 34px; font-size: 12.5px; border-radius: 8px; }
+.snd-pistas-card .snd-rec { margin-top: 8px; font-size: 11px; padding: 4px 6px; }
+@media (max-width: 700px) { .snd.snd-col { top: calc(var(--snd-top, 64px) + 46px); bottom: auto; } }
+@media (prefers-reduced-motion: reduce) { .snd-props, .snd-plegar svg { transition: none; } }
+/* caja de propiedades semitransparente; ritmo vertical: título pegado a sus cajas, aire entre propiedades */
+.snd-card.snd-props { background: rgba(10, 17, 34, 0.55); backdrop-filter: blur(8px); }
+.snd-props .snd-props-cab { line-height: 1.2; }
+.snd-props .snd-prop { margin-top: 12px; }
+.snd-props .snd-prop-t { line-height: 1.2; }
+.snd-props .snd-chips { margin-top: 4px; }
+.snd-props .snd-escala-nom { margin-top: 4px; }
+.snd-props .snd-props-pie { margin-top: 12px; }

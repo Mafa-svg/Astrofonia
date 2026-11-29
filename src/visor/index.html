@@ -28,22 +28,35 @@
         <div class="brand-group">
           <span id="modeBadge" class="badge dome-badge">DENTRO DEL DOMO · 1ª PERSONA</span>
           <strong id="energyTitle">100 GeV</strong>
-          <select id="primarySel" title="Partícula primaria A"></select>
         </div>
 
         <div class="inline-group">
-          <label class="field-lbl" for="energySel">E:</label>
-          <select id="energySel" title="Energía primaria">
-            <option value="100" selected>100 GeV</option>
-            <option value="300">300 GeV</option>
-            <option value="1000">1 TeV</option>
-            <option value="3000">3 TeV</option>
-            <option value="10000">10 TeV</option>
-          </select>
+          <!-- Cascada A: energía + primaria · Cascada B (comparación): su propia energía + primaria -->
+          <span class="cmp-col" role="group" aria-label="Cascada A">
+            <label class="field-lbl" for="energySel">E:</label>
+            <select id="energySel" title="Energía de la cascada A">
+              <option value="100" selected>100 GeV</option>
+              <option value="300">300 GeV</option>
+              <option value="1000">1 TeV</option>
+              <option value="3000">3 TeV</option>
+              <option value="10000">10 TeV</option>
+            </select>
+            <select id="primarySel" title="Partícula primaria A"></select>
+          </span>
           <span class="vs-sep">vs</span>
-          <select id="compareSel" title="Comparar con primaria B">
-            <option value="none" selected>Ninguna</option>
-          </select>
+          <span class="cmp-col" role="group" aria-label="Cascada B">
+            <label class="field-lbl" for="energySelB">E:</label>
+            <select id="energySelB" title="Energía de la cascada B">
+              <option value="100" selected>100 GeV</option>
+              <option value="300">300 GeV</option>
+              <option value="1000">1 TeV</option>
+              <option value="3000">3 TeV</option>
+              <option value="10000">10 TeV</option>
+            </select>
+            <select id="compareSel" title="Comparar con primaria B">
+              <option value="none" selected>Ninguna</option>
+            </select>
+          </span>
           <select id="scopeSel" title="Alcance espacial">
             <option value="core" selected>Núcleo (p1–p99)</option>
             <option value="full">Cascada completa</option>

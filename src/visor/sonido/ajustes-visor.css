@@ -1,0 +1,50 @@
+/* Ajustes visuales del visor aplicados desde la capa de sonido (sin modificar styles.css del visor).
+   Los carga conectar.js. Ver ajustes-visor.js. */
+
+/* 2 y 3. «Cargar CSV» separado de los botones de vista (Vista 3D, Planta, Perfil) y con otro color */
+#btnLoadCsv { position: relative; margin-left: 22px; background: #e8eefc; color: #0b1020; border-color: #e8eefc; font-weight: 700; }
+#btnLoadCsv:hover { background: #ffffff; border-color: #ffffff; }
+#btnLoadCsv::before { content: ""; position: absolute; left: -12px; top: 15%; height: 70%; border-left: 1px solid rgba(118, 158, 224, 0.4); pointer-events: none; }
+
+/* 4. Aprendiz: se conservan los resaltados amarillos del visor.
+   5. Experimental: los resaltados pasan a morado (estado de visualización, ♪ Sonido, Reproducir, Entrar al domo) */
+body.snd-exp #modeBadge, body.snd-exp #modeBadge.dome-badge { background: rgba(179, 136, 255, 0.16); border-color: rgba(179, 136, 255, 0.55); color: #dcc8ff; }
+body.snd-exp #btnPlay.primary-btn { background: linear-gradient(135deg, #b388ff, #8b5cf6); color: #0b0716; }
+body.snd-exp #btnPlay.primary-btn:hover { background: linear-gradient(135deg, #c8a8ff, #a07bff); }
+body.snd-exp #btnPerspectiveSwitch { background: rgba(179, 136, 255, 0.16); border-color: rgba(179, 136, 255, 0.6); color: #ece0ff; }
+body.snd-exp #btnSonido.on { background: rgba(179, 136, 255, 0.22); border-color: rgba(179, 136, 255, 0.6); color: #dcc8ff; }
+
+/* 7. barras de color de las leyendas (energía, huella base) más delgadas: 4 px */
+#legendsWrap .grad-bar { height: 4px; }
+
+/* 8. leyenda «Especies» en una sola fila horizontal */
+#speciesLegend .species-grid { display: flex; flex-wrap: nowrap; gap: 4px 12px; white-space: nowrap; }
+
+/* las pistas del panel de sonido se desplazan si no caben sobre las leyendas */
+.snd-pistas-card { overflow-y: auto; }
+
+/* 1. barra de brillo a la mitad de ancho */
+#bloomSlider { width: 64px; }
+
+/* Experimental: todo lo amarillo del visor pasa a morado (barra de reproducción, tiempo, Xmáx, «escala log₁₀»,
+   «llegadas en base», pestañas del recorrido, etiquetas…). El visor usa la variable --accent para casi todo. */
+body.snd-exp { --accent: #c4a1ff; }
+body.snd-exp .badge { background: rgba(179, 136, 255, 0.16); border-color: rgba(179, 136, 255, 0.5); }
+body.snd-exp .sc-tab.is-active, body.snd-exp .story-step-btn.is-active { background: rgba(179, 136, 255, 0.18); border-color: rgba(179, 136, 255, 0.58); color: #ece0ff; }
+/* y lo amarillo del panel de sonido */
+body.snd-exp .snd-vol-btn { color: #c4a1ff; }
+body.snd-exp .snd-vol-rng, body.snd-exp .snd-sel-vol input, body.snd-exp .snd-fila input[type=range] { accent-color: #b388ff; }
+body.snd-exp .snd-i.on { background: rgba(179, 136, 255, 0.22); border-color: rgba(179, 136, 255, 0.6); color: #dcc8ff; }
+body.snd-exp .snd-info { border-top-color: #b388ff; }
+body.snd-exp .snd-ico:focus-visible, body.snd-exp .snd-tipo:focus-visible, body.snd-exp .snd-sel-op:focus-visible,
+body.snd-exp .snd-chip:has(input:focus-visible), body.snd-exp .snd-modo:focus-visible { outline-color: #b388ff; }
+
+/* pistas un poco más anchas: «Volver a los instrumentos recomendados» en una línea */
+.snd-pistas-card { width: 272px; }
+.snd-pistas-card .snd-rec { white-space: nowrap; }
+.snd-pistas-card { padding: 7px 8px; }
+.snd-pistas-card .snd-pistas { gap: 5px; }
+.snd-pistas-card .snd-pista { grid-template-columns: 31px minmax(0, 1fr); }
+.snd-pistas-card .snd-ico { width: 31px; height: 31px; padding: 5px; }
+.snd-pistas-card .snd-tipo { min-height: 31px; }
+.snd-pistas-card .snd-rec { margin-top: 6px; }

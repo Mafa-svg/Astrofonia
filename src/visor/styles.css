@@ -567,3 +567,5 @@ button:disabled,
   #profilePanel { display: none; }
   #legendsWrap { min-width: 190px; }
 }
+/* Comparación: cada cascada con su propia energía (E: [energía] [primaria] vs E: [energía] [primaria]) */
+.cmp-col { display: inline-flex; align-items: center; gap: 6px; }
